@@ -14,7 +14,6 @@ import type { SetupStepKey } from "@/modules/clinic/domain/setup";
 
 export const STEP_TINTS: Record<SetupStepKey | "done", string> = {
   clinic: "from-sky-400 to-blue-600",
-  doctor: "from-teal-400 to-emerald-600",
   prefs: "from-violet-400 to-fuchsia-600",
   prices: "from-amber-400 to-orange-500",
   done: "from-emerald-400 to-green-600",

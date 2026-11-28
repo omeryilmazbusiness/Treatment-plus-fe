@@ -1,13 +1,12 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   Building2,
   Check,
   ChevronRight,
   Palette as PaletteIcon,
-  Stethoscope,
   Tags,
   type LucideIcon,
 } from "lucide-react";
@@ -26,18 +25,68 @@ import {
 import { Mark } from "@/ui/mark";
 
 import { deferSetupAction, type SetupCatalog } from "./actions";
+import {
+  LiquidGlassTypewriter,
+  type GlassWord,
+} from "./liquid-glass-typewriter";
 import { AppIcon, GlassGroup, PillButton, StepHero } from "./setup-glass";
 import {
   ClinicStep,
-  DoctorStep,
   PricesStep,
   PrefsStep,
-  Segmented,
 } from "./steps";
+
+type Greeting = GlassWord & {
+  locale: Locale;
+  cta: string;
+  hint: string;
+  label: string;
+};
+
+/** Her dil kendi yazısıyla döner; tıklanan / ekrandaki dil seçilir (WODI pattern). */
+const GREETINGS: readonly Greeting[] = [
+  {
+    text: "Hoş geldiniz",
+    lang: "tr",
+    dir: "ltr",
+    locale: "tr",
+    cta: "Devam et",
+    hint: "Türkçe olarak kur",
+    label: "Türkçe",
+  },
+  {
+    text: "Welcome",
+    lang: "en",
+    dir: "ltr",
+    locale: "en",
+    cta: "Continue",
+    hint: "Set up in English",
+    label: "English",
+  },
+  {
+    text: "أهلاً وسهلاً",
+    lang: "ar",
+    dir: "rtl",
+    locale: "ar",
+    cta: "متابعة",
+    hint: "إعداد بالعربية",
+    label: "العربية",
+  },
+  {
+    text: "Добро пожаловать",
+    lang: "ru",
+    dir: "ltr",
+    locale: "ru",
+    cta: "Продолжить",
+    hint: "Настроить на русском",
+    label: "Русский",
+  },
+];
+
+const FADE_OUT_MS = 480;
 
 const STEP_META: Record<SetupStepKey, { icon: LucideIcon; label: string }> = {
   clinic: { icon: Building2, label: "Klinik" },
-  doctor: { icon: Stethoscope, label: "Hekim" },
   prefs: { icon: PaletteIcon, label: "Tercihler" },
   prices: { icon: Tags, label: "Fiyatlar" },
 };
@@ -62,11 +111,8 @@ export function SetupScreen({
   settings: ClinicSettings;
   catalog: SetupCatalog;
 }) {
-  const initialOverview = buildSetupOverview(initialSettings, {
-    treatmentCount: initialCatalog.treatments.length,
-    prefsConfirmed: !needsSetup(initialSettings, initialCatalog.treatments.length),
-  });
-  const [intro, setIntro] = useState(!initialOverview.completed);
+  // Her /setup ziyaretinde dil seçiminden başla.
+  const [intro, setIntro] = useState(true);
   const [locale, setLocale] = useState<Locale>(initialSettings.locale);
 
   return (
@@ -94,11 +140,10 @@ export function SetupScreen({
   );
 }
 
-/* ── Karşılama ────────────────────────────────────────────────────────── */
+/* ── Karşılama (WODI dil typewriter) ──────────────────────────────────── */
 
 function Intro({
   clinicName,
-  locale,
   onLocale,
   onDone,
 }: {
@@ -107,69 +152,145 @@ function Intro({
   onLocale: (l: Locale) => void;
   onDone: () => void;
 }) {
+  const [word, setWord] = useState(0);
+  const [holding, setHolding] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const onWordChange = useCallback((index: number) => setWord(index), []);
+  const current = GREETINGS[word] ?? GREETINGS[0]!;
 
-  function proceed() {
+  function proceed(nextLocale: Locale = current.locale) {
     if (leaving) return;
+    onLocale(nextLocale);
     setLeaving(true);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(onDone, still ? 0 : 420);
+    window.setTimeout(onDone, still ? 0 : FADE_OUT_MS);
   }
 
   return (
     <div
       data-testid="setup-intro"
+      data-leaving={leaving || undefined}
       className={cx(
-        "mx-auto flex min-h-dvh max-w-3xl flex-col items-center justify-center px-6 py-16 text-center transition duration-[420ms] ease-out",
-        leaving ? "pointer-events-none scale-[1.04] opacity-0 blur-md" : "animate-setup-card-in"
+        "transition-[opacity,filter,transform] duration-500 ease-out motion-reduce:transition-opacity",
+        leaving && "pointer-events-none scale-[1.03] opacity-0 blur-md"
       )}
     >
-      <span className="setup-glass mb-8 inline-flex size-16 items-center justify-center rounded-[20px]">
-        <Mark light className="size-9" />
-      </span>
-      <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white/55 sm:text-[13px]">
-        Treatment Plus
-      </p>
-      <h1 className="setup-title mt-3 text-balance text-[44px] font-semibold leading-[1.08] tracking-[-0.045em] sm:text-6xl">
-        {clinicName ? `Hoş geldiniz, ${clinicName}` : "Hoş geldiniz"}
-      </h1>
-      <p className="mx-auto mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-white/60 sm:text-[17px]">
-        Kliniğinizi birkaç adımda kuralım: klinik kimliği, hekim bilgisi, tercihler ve fiyat
-        listesi. Yaklaşık iki dakika sürer.
-      </p>
-
-      <div className="mt-10 w-full max-w-md space-y-2 text-left">
-        <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/50">
-          Rapor dili
+      <section className="relative z-10 mx-auto flex min-h-[42dvh] max-w-3xl flex-col items-center justify-end px-6 pb-6 pt-16 text-center sm:min-h-[38dvh]">
+        <span className="setup-glass mb-6 inline-flex size-14 items-center justify-center rounded-[18px] sm:size-16 sm:rounded-[20px]">
+          <Mark light className="size-8 sm:size-9" />
+        </span>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white/55 sm:text-[13px]">
+          Treatment Plus
         </p>
-        <Segmented
-          label="Rapor dili"
-          testId="setup-lang"
-          value={locale}
-          onChange={onLocale}
-          options={[
-            { value: "tr" as Locale, label: "Türkçe" },
-            { value: "en" as Locale, label: "English" },
-            { value: "ar" as Locale, label: "Arabic" },
-            { value: "ru" as Locale, label: "Russia" },
-          ]}
-        />
-      </div>
+        <h1 className="setup-title mt-3 text-balance text-[28px] font-semibold leading-[1.1] tracking-[-0.04em] sm:text-[40px]">
+          {clinicName ? clinicName : "Klinik kurulumu"}
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-pretty text-[14px] leading-relaxed text-white/55 sm:text-[16px]">
+          Dil seçin — yazı her dilde sırayla yazılır. Ekrandaki dile veya
+          dil adına tıklayınca o dilde devam ederiz.
+        </p>
+      </section>
 
-      <button
-        type="button"
-        onClick={proceed}
-        disabled={leaving}
-        data-testid="setup-continue"
-        className="group relative mt-12 flex h-14 min-w-[220px] cursor-pointer items-center justify-center gap-2.5 overflow-hidden rounded-full border border-white/20 bg-white/[0.12] px-8 text-[17px] font-semibold tracking-[-0.01em] text-white backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_24px_48px_-24px_rgba(56,189,248,0.55)] transition duration-200 hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/[0.18] active:scale-95 disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050816]"
+      <section
+        aria-label={GREETINGS.map((g) => g.hint).join(" / ")}
+        className="relative z-20 flex min-h-[58dvh] flex-col items-center justify-center gap-12 overflow-hidden px-6 pb-20 pt-4 text-center sm:gap-14"
+        data-testid="setup-language"
       >
-        Kuruluma Başla
-        <ArrowRight
-          className="h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-x-0.5"
-          strokeWidth={2.2}
-          aria-hidden
-        />
-      </button>
+        <button
+          type="button"
+          onClick={() => proceed(current.locale)}
+          className="cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70"
+          aria-label={current.hint}
+          data-testid="setup-lang-typewriter"
+        >
+          <LiquidGlassTypewriter
+            words={GREETINGS}
+            paused={holding || leaving}
+            onWordChange={onWordChange}
+            className="text-[clamp(48px,11vw,140px)]"
+          />
+        </button>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-x-7">
+          {GREETINGS.map((g, i) => {
+            const active = i === word;
+            return (
+              <button
+                key={g.locale}
+                type="button"
+                lang={g.lang}
+                dir={g.dir}
+                onClick={() => proceed(g.locale)}
+                onPointerEnter={() => setHolding(true)}
+                onPointerLeave={() => setHolding(false)}
+                className={cx(
+                  "cursor-pointer bg-transparent px-0.5 py-1 text-[14px] font-semibold tracking-[-0.01em] transition duration-200",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                  active
+                    ? "text-white"
+                    : "text-white/40 hover:text-white/75"
+                )}
+                data-testid={`setup-lang-${g.locale}`}
+                aria-current={active ? "true" : undefined}
+              >
+                {g.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-col items-center gap-4">
+          <button
+            type="button"
+            lang={current.lang}
+            dir={current.dir}
+            onClick={() => proceed(current.locale)}
+            onPointerEnter={() => setHolding(true)}
+            onPointerLeave={() => setHolding(false)}
+            onFocus={() => setHolding(true)}
+            onBlur={() => setHolding(false)}
+            disabled={leaving}
+            aria-label={current.hint}
+            aria-busy={leaving || undefined}
+            data-testid="setup-continue"
+            data-lang={current.lang}
+            className={cx(
+              "group relative flex h-14 min-w-[220px] cursor-pointer items-center justify-center gap-2.5 overflow-hidden rounded-full border border-white/20 bg-white/[0.12] px-8 text-[17px] font-semibold tracking-[-0.01em] text-white backdrop-blur-2xl transition-all duration-300",
+              "shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_24px_48px_-24px_rgba(56,189,248,0.55)]",
+              "hover:border-white/35 hover:bg-white/[0.18] active:scale-[0.97] disabled:opacity-70",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050816]"
+            )}
+          >
+            <span
+              key={current.lang}
+              className="animate-setup-lang-in flex items-center gap-2.5"
+            >
+              {current.cta}
+              {leaving ? (
+                <span
+                  aria-hidden
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/80 border-t-transparent motion-reduce:animate-none"
+                />
+              ) : (
+                <ArrowRight
+                  className="h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-x-0.5"
+                  strokeWidth={2.2}
+                  aria-hidden
+                />
+              )}
+            </span>
+          </button>
+          <p
+            key={current.lang}
+            lang={current.lang}
+            dir={current.dir}
+            className="animate-setup-lang-in text-[13px] font-medium text-white/50"
+            aria-hidden
+          >
+            {current.hint}
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
@@ -185,24 +306,31 @@ function StepDock({
   active: SetupStepKey | null;
   onSelect: (key: SetupStepKey) => void;
 }) {
-  const settled = overview.steps.filter((s) => s.status === "done").length;
-  const fill =
-    overview.steps.length > 1
-      ? Math.min(settled, overview.steps.length - 1) / (overview.steps.length - 1)
-      : 0;
+  const count = overview.steps.length;
+  const activeIndex = active
+    ? Math.max(0, overview.steps.findIndex((s) => s.key === active))
+    : count - 1;
+  // Çizgi daire merkezleri arasında; aktif (veya tamam) adıma kadar dolar.
+  const fill = count > 1 ? activeIndex / (count - 1) : 0;
+  // n sütunda ilk/son daire merkezleri: 50/n % … 100−50/n %
+  const railInset = `${50 / Math.max(count, 1)}%`;
 
   return (
     <nav aria-label="Kurulum adımları" className="relative mx-auto w-full max-w-[520px]">
       <div
         aria-hidden
-        className="absolute inset-x-[12.5%] top-[22px] h-[2px] overflow-hidden rounded-full bg-white/[0.12]"
+        className="absolute top-[22px] h-[2px] overflow-hidden rounded-full bg-white/[0.12]"
+        style={{ left: railInset, right: railInset }}
       >
         <div
           className="h-full rounded-full bg-gradient-to-r from-sky-300 via-white to-violet-200 transition-[width] duration-700 ease-out"
           style={{ width: `${fill * 100}%` }}
         />
       </div>
-      <ol className="relative grid grid-cols-4">
+      <ol
+        className="relative grid"
+        style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+      >
         {overview.steps.map((step, i) => {
           const meta = STEP_META[step.key];
           const Icon = meta.icon;
@@ -348,15 +476,6 @@ function Flow({
               onSaved={(next) => {
                 setSettings(next);
                 advance("clinic");
-              }}
-            />
-          ) : step === "doctor" ? (
-            <DoctorStep
-              settings={settings}
-              onBack={goBack}
-              onSaved={(next) => {
-                setSettings(next);
-                advance("doctor");
               }}
             />
           ) : step === "prefs" ? (

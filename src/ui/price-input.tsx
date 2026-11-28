@@ -11,6 +11,11 @@ export interface PriceInputProps {
   step?: number; // minor units to step by on ArrowUp / ArrowDown, default 100 (1 TL)
   id?: string;
   "aria-label"?: string;
+  autoFocus?: boolean;
+  /** Called after internal blur handling (e.g. close inline editors). */
+  onBlurComplete?: () => void;
+  /** Called on Enter / Escape after value is committed. */
+  onCommit?: () => void;
 }
 
 /**
@@ -93,6 +98,9 @@ export function PriceInput({
   step = 100, // 100 kuruş = 1 TL
   id,
   "aria-label": ariaLabel,
+  autoFocus = false,
+  onBlurComplete,
+  onCommit,
 }: PriceInputProps) {
   const [text, setText] = useState(() => formatMinorUnitsToDisplay(value));
   const [isFocused, setIsFocused] = useState(false);
@@ -121,9 +129,20 @@ export function PriceInput({
     const parsed = parseDisplayToMinorUnits(text);
     onChange(parsed);
     setText(formatMinorUnitsToDisplay(parsed));
+    onBlurComplete?.();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      const parsed = parseDisplayToMinorUnits(text);
+      onChange(parsed);
+      setText(formatMinorUnitsToDisplay(parsed));
+      setIsFocused(false);
+      (e.target as HTMLInputElement).blur();
+      onCommit?.();
+      return;
+    }
     if (e.key === "ArrowUp") {
       e.preventDefault();
       const current = parseDisplayToMinorUnits(text);
@@ -155,6 +174,7 @@ export function PriceInput({
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
       autoComplete="off"
+      autoFocus={autoFocus}
       className={className}
     />
   );

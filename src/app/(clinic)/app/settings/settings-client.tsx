@@ -279,12 +279,12 @@ export function SettingsClient({
     settings.locale === "tr"
       ? "Türkçe"
       : settings.locale === "en"
-      ? "English"
-      : settings.locale === "ar"
-      ? "Arabic (العربية)"
-      : settings.locale === "ru"
-      ? "Russian (Русский)"
-      : "Türkçe";
+        ? "English"
+        : settings.locale === "ar"
+          ? "Arabic (العربية)"
+          : settings.locale === "ru"
+            ? "Russian (Русский)"
+            : "Türkçe";
 
   return (
     <div
@@ -428,7 +428,7 @@ export function SettingsClient({
                 icon={Building2}
                 tone="indigo"
                 title="Klinik"
-                description="Klinik profili, antet ve şablon ayarları."
+                description="Klinik profili ve PDF şablon ayarları."
               />
               <Group>
                 <Row
@@ -439,10 +439,10 @@ export function SettingsClient({
                   chevron
                 />
                 <Row
-                  href="/app/clinic"
+                  href="/app/template"
                   icon={<Glyph icon={FileText} tone="indigo" />}
-                  title="Antet & Şablon"
-                  subtitle="Teklif ve rapor görünümü"
+                  title="PDF Şablonu"
+                  subtitle="Dil, renk, yazılar ve önizleme"
                   chevron
                 />
                 <Row

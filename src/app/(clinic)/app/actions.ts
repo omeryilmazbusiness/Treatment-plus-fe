@@ -19,6 +19,12 @@ import {
 } from "@/modules/subscription/domain/subscription";
 import { resolveActiveSession } from "@/platform/auth/session";
 import type { ID } from "@/shared/id";
+import {
+  formatBytes,
+  isBodySizeLimitError,
+  MEDIA_MAX_BYTES,
+  validateImageFile,
+} from "@/shared/media";
 import { ensureStandard3DTreatments, seedDefaultCatalog } from "./plans/actions";
 
 export type ActionResult<T> = {
@@ -248,6 +254,7 @@ export async function updateClinicSettingsAction(
     );
     revalidatePath("/app");
     revalidatePath("/app/clinic");
+    revalidatePath("/app/template");
     revalidatePath("/app/plans");
     revalidatePath("/app/plans/[id]", "page");
     return { success: true, data: updated };
@@ -261,6 +268,12 @@ export async function uploadMediaAction(
   formData: FormData
 ): Promise<ActionResult<{ key: string; kind: string }>> {
   try {
+    const file = formData.get("file");
+    if (file instanceof File) {
+      const sizeError = validateImageFile(file);
+      if (sizeError) return { success: false, error: sizeError };
+    }
+
     const runtime = getRuntime();
     const session = await resolveActiveSession(runtime.config, runtime.backend);
     if (!session) {
@@ -287,6 +300,12 @@ export async function uploadMediaAction(
     const data = (await res.json()) as { key: string; kind: string };
     return { success: true, data };
   } catch (err: unknown) {
+    if (isBodySizeLimitError(err)) {
+      return {
+        success: false,
+        error: `Dosya çok büyük. En fazla ${formatBytes(MEDIA_MAX_BYTES)} yükleyebilirsiniz.`,
+      };
+    }
     const msg = err instanceof Error ? err.message : "Görsel yüklenemedi.";
     return { success: false, error: msg };
   }
@@ -369,6 +388,7 @@ export async function createTreatmentWithPriceAction(data: {
     await runtime.catalog.setPriceItems(defaultPl.id, updatedItems, session.accessToken);
 
     revalidatePath("/app/clinic");
+    revalidatePath("/app/template");
     revalidatePath("/app/plans");
 
     return {
@@ -440,6 +460,7 @@ export async function updateTreatmentItemAction(data: {
     }
 
     revalidatePath("/app/clinic");
+    revalidatePath("/app/template");
     revalidatePath("/app/plans");
 
     if (!tr) {
@@ -508,6 +529,7 @@ export async function batchSaveTreatmentPricesAction(
 
     await runtime.catalog.setPriceItems(defaultPl.id, merged, session.accessToken);
     revalidatePath("/app/clinic");
+    revalidatePath("/app/template");
     revalidatePath("/app/plans");
 
     return { success: true, data: { updatedCount: updates.length } };
@@ -533,6 +555,7 @@ export async function deleteTreatmentAction(
 
     await runtime.catalog.deleteTreatment(treatmentId as ID, session.accessToken);
     revalidatePath("/app/clinic");
+    revalidatePath("/app/template");
     revalidatePath("/app/plans");
 
     return { success: true, data: { deleted: true } };

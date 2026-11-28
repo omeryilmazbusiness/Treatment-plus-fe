@@ -836,7 +836,7 @@ export function OverviewModule({
                           Sorumlu Hekim
                         </span>
                         <p className="mt-0.5 text-xs font-bold text-slate-900 truncate">
-                          {clinic.doctorName || "Dr. Selin Yılmaz"}
+                          {clinic.doctorName || "Hekim"}
                         </p>
                       </div>
 
@@ -999,7 +999,7 @@ export function OverviewModule({
                     <div>
                       <div className="text-[10px] text-slate-400 font-semibold">Sorumlu Hekim</div>
                       <div className="font-bold text-slate-900">
-                        {clinic.doctorName || "Dr. Selin Yılmaz"}
+                        {clinic.doctorName || "Hekim"}
                       </div>
                       <div className="text-[10px] text-slate-500">{clinic.name}</div>
                     </div>

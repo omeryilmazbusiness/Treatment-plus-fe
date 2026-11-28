@@ -57,7 +57,14 @@ import type {
   Locale,
   Palette,
 } from "@/modules/clinic/domain/clinic";
+import {
+  formatBytes,
+  isBodySizeLimitError,
+  MEDIA_MAX_BYTES,
+  validateImageFile,
+} from "@/shared/media";
 import type { Currency } from "@/shared/money";
+import { AlertPopup } from "@/ui/alert-popup";
 import { PriceInput } from "@/ui/price-input";
 
 interface ClinicSettingsViewProps {
@@ -217,6 +224,7 @@ export function ClinicSettingsView({
   const [saveStatus, setSaveStatus] = useState<"idle" | "success" | "error">("idle");
   const [statusMessage, setStatusMessage] = useState("");
   const [uploadingKind, setUploadingKind] = useState<string | null>(null);
+  const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const [pdfTextTab, setPdfTextTab] = useState<"welcome" | "legal">("welcome");
   const [pdfFormat, setPdfFormat] = useState<"booklet" | "summary">("booklet");
   const [pdfPreviewPage, setPdfPreviewPage] = useState<number>(1);
@@ -348,7 +356,7 @@ export function ClinicSettingsView({
         month: "long",
         year: "numeric",
       }),
-      locale: settings.locale,
+      locale: settings.locale === "en" ? "en" : "tr",
       currency: settings.currency,
       welcomeText: settings.welcomeBody || "",
       welcomeBody: settings.welcomeBody || "",
@@ -698,7 +706,16 @@ export function ClinicSettingsView({
     kind: "logo" | "cover" | "doctor" | "about"
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setAlertMessage(validationError);
+      setSaveStatus("error");
+      setStatusMessage(validationError);
+      return;
+    }
 
     setUploadingKind(kind);
     setStatusMessage("");
@@ -707,50 +724,64 @@ export function ClinicSettingsView({
     formData.append("file", file);
     formData.append("kind", kind);
 
-    const res = await uploadMediaAction(formData);
-    setUploadingKind(null);
-    e.target.value = "";
+    try {
+      const res = await uploadMediaAction(formData);
+      setUploadingKind(null);
 
-    if (res.success && res.data?.key) {
-      const newKey = res.data.key;
-      const updated: ClinicSettings = {
-        ...settings,
-        ...(kind === "logo" && { logoKey: newKey }),
-        ...(kind === "cover" && { coverKey: newKey }),
-        ...(kind === "about" && { aboutKey: newKey }),
-        ...(kind === "doctor" && {
-          doctor: {
-            ...settings.doctor,
-            photoKey: newKey,
-          },
-        }),
-      };
-      setSettings(updated);
+      if (res.success && res.data?.key) {
+        const newKey = res.data.key;
+        const updated: ClinicSettings = {
+          ...settings,
+          ...(kind === "logo" && { logoKey: newKey }),
+          ...(kind === "cover" && { coverKey: newKey }),
+          ...(kind === "about" && { aboutKey: newKey }),
+          ...(kind === "doctor" && {
+            doctor: {
+              ...settings.doctor,
+              photoKey: newKey,
+            },
+          }),
+        };
+        setSettings(updated);
 
-      // Otomatik olarak ayarları güncelle ve kaydet
-      const saveRes = await updateClinicSettingsAction(updated);
-      const kindLabel =
-        kind === "logo"
-          ? "Logo"
-          : kind === "cover"
-          ? "Kapak fotoğrafı"
-          : kind === "doctor"
-          ? "Hekim fotoğrafı"
-          : "Klinik tanıtım görseli";
+        const saveRes = await updateClinicSettingsAction(updated);
+        const kindLabel =
+          kind === "logo"
+            ? "Logo"
+            : kind === "cover"
+              ? "Kapak fotoğrafı"
+              : kind === "doctor"
+                ? "Hekim fotoğrafı"
+                : "Klinik tanıtım görseli";
 
-      if (saveRes.success && saveRes.data) {
-        setSettings(saveRes.data);
-        setSavedSettings(saveRes.data);
-        setSaveStatus("success");
-        setStatusMessage(`${kindLabel} başarıyla yüklendi ve kaydedildi.`);
+        if (saveRes.success && saveRes.data) {
+          setSettings(saveRes.data);
+          setSavedSettings(saveRes.data);
+          setSaveStatus("success");
+          setStatusMessage(`${kindLabel} başarıyla yüklendi ve kaydedildi.`);
+        } else {
+          setSaveStatus("success");
+          setStatusMessage(
+            `${kindLabel} yüklendi. Değişikliği onaylamak için lütfen "Kaydet" butonuna tıklayın.`
+          );
+        }
+        setTimeout(() => setSaveStatus("idle"), 4000);
       } else {
-        setSaveStatus("success");
-        setStatusMessage(`${kindLabel} yüklendi. Değişikliği onaylamak için lütfen "Kaydet" butonuna tıklayın.`);
+        const msg = res.error || "Dosya yüklenirken bir hata oluştu.";
+        setSaveStatus("error");
+        setStatusMessage(msg);
+        setAlertMessage(msg);
       }
-      setTimeout(() => setSaveStatus("idle"), 4000);
-    } else {
+    } catch (err: unknown) {
+      setUploadingKind(null);
+      const msg = isBodySizeLimitError(err)
+        ? `Dosya çok büyük. En fazla ${formatBytes(MEDIA_MAX_BYTES)} yükleyebilirsiniz.`
+        : err instanceof Error
+          ? err.message
+          : "Dosya yüklenirken bir hata oluştu.";
       setSaveStatus("error");
-      setStatusMessage(res.error || "Dosya yüklenirken bir hata oluştu.");
+      setStatusMessage(msg);
+      setAlertMessage(msg);
     }
   };
 
@@ -1955,6 +1986,13 @@ export function ClinicSettingsView({
           )}
         </div>
       </section>
+
+      <AlertPopup
+        open={Boolean(alertMessage)}
+        title="Dosya yüklenemedi"
+        message={alertMessage ?? ""}
+        onClose={() => setAlertMessage(null)}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "r
 import { usePathname, useRouter } from "next/navigation";
 import {
   Building2,
+  FileCheck2,
   FileText,
   LayoutDashboard,
   PencilLine,
@@ -27,7 +28,8 @@ function describe(href: string): { title: string; icon: LucideIcon } {
   if (href === "/app") return { title: "Genel Bakış", icon: LayoutDashboard };
   if (href === "/app/plans") return { title: "Tedavi Planları", icon: FileText };
   if (href.startsWith("/app/plans/")) return { title: "Plan Detayı", icon: PencilLine };
-  if (href.startsWith("/app/clinic")) return { title: "Klinik & Şablon", icon: Building2 };
+  if (href.startsWith("/app/template")) return { title: "Şablon", icon: FileCheck2 };
+  if (href.startsWith("/app/clinic")) return { title: "Klinik", icon: Building2 };
   if (href.startsWith("/app/settings")) return { title: "Ayarlar", icon: Settings };
   return { title: "Ekran", icon: LayoutDashboard };
 }

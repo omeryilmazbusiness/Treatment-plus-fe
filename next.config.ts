@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     turbopackFileSystemCacheForDev: false,
+    // Medya yükleme (BE 5 MB) + multipart overhead; istemci ayrıca 5 MB doğrular.
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
   },
   turbopack: {
     rules: {

@@ -103,8 +103,16 @@ export function AnatomicalToothSvg({
 
   const uid = `${fdi}-${condition}`;
 
-  const rootStroke = isSelected ? "#1d4ed8" : "#a68b67";
-  const enamelStroke = isSelected ? "#1d4ed8" : "#64748b";
+  const rootStroke = isSelected
+    ? "#1d4ed8"
+    : hasTreatments
+      ? "#6ee7b7"
+      : "#a68b67";
+  const enamelStroke = isSelected
+    ? "#1d4ed8"
+    : hasTreatments
+      ? "#34d399"
+      : "#64748b";
   const crownProstheticStroke =
     condition === "crown"
       ? "#b45309"
@@ -739,18 +747,17 @@ export function AnatomicalToothSvg({
           </>
         )}
 
-        {hasTreatments && (
-          <circle
-            cx="22"
-            cy="56"
-            r="15"
-            fill="none"
-            stroke="#10b981"
-            strokeWidth="1.5"
-            strokeDasharray="3 2"
-            opacity="0.7"
-          />
-        )}
+        {hasTreatments && !isSelected ? (
+          <>
+            <path
+              d={crownPath}
+              fill="#6ee7b7"
+              opacity="0.28"
+              style={{ pointerEvents: "none" }}
+            />
+            <circle cx="22" cy="48" r="3.2" fill="#10b981" opacity="0.85" />
+          </>
+        ) : null}
       </g>
     </svg>
   );

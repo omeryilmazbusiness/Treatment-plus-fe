@@ -10,6 +10,7 @@ import {
   Eye,
   FlipHorizontal,
   Grid,
+  ImageIcon,
   Maximize2,
   Minimize2,
   Minus,
@@ -541,17 +542,14 @@ export function XRayViewer({
           : "border-slate-300 hover:border-slate-600 bg-slate-50/70 hover:bg-slate-100/70"
       }`}
     >
-      <div className="size-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center mb-3 group-hover:scale-110 transition shadow-xs">
-        <UploadCloud className="size-7" />
+      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-[#0b1f4d] text-white shadow-md shadow-[#0b1f4d]/25 transition group-hover:scale-105">
+        <UploadCloud className="size-6" strokeWidth={1.8} />
       </div>
 
-      <h4 className="text-sm font-bold text-slate-800 mb-1">
-        Panoramik Röntgen (X-Ray) veya Fotoğraf Yükleyin
-      </h4>
-
-      <p className="text-xs text-slate-500 max-w-md mb-4 leading-relaxed">
-        Radyografi görüntülerini incelemek, kontrast ve klinik filtreleri uygulamak için bilgisayarınızdan dosya seçin veya buraya sürükleyip bırakın.
-      </p>
+      <div className="mb-4 flex items-center gap-2 text-[#0b1f4d]">
+        <ImageIcon className="size-4" strokeWidth={1.8} />
+        <span className="text-sm font-semibold">Röntgen</span>
+      </div>
 
       <div className="flex flex-wrap items-center justify-center gap-2.5">
         <button
@@ -560,10 +558,10 @@ export function XRayViewer({
             e.stopPropagation();
             fileInputRef.current?.click();
           }}
-          className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
+          className="tp-btn tp-btn-primary inline-flex items-center gap-2 rounded-xl bg-[#0b1f4d] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#0b1f4d]/20"
         >
-          <UploadCloud className="size-4" />
-          <span>Röntgen / Fotoğraf Seç</span>
+          <UploadCloud className="size-4" strokeWidth={1.9} />
+          Dosya
         </button>
 
         <button
@@ -572,16 +570,13 @@ export function XRayViewer({
             e.stopPropagation();
             handleLoadSampleOpg();
           }}
-          className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer shadow-2xs"
-          title="Sistemdeki örnek panoramik röntgen ile test et"
+          className="tp-btn inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0b1f4d] ring-1 ring-slate-900/[0.06] hover:bg-slate-50"
+          title="Örnek OPG"
         >
-          <span>Örnek OPG ile Dene</span>
+          <ImageIcon className="size-4 text-slate-400" strokeWidth={1.8} />
+          Örnek
         </button>
       </div>
-
-      <span className="text-[10px] text-slate-400 mt-3 font-mono">
-        PNG, JPG, JPEG, DICOM (.dcm) • Çoklu seçim ve sürükle-bırak desteklenir
-      </span>
     </div>
   );
 
@@ -621,26 +616,16 @@ export function XRayViewer({
       )}
 
       {/* Anatomical Orientation Markers (R / L) */}
-      <div className="absolute top-4 left-4 z-20 pointer-events-none flex flex-col items-start gap-1">
-        <div className="flex items-center gap-2">
-          <span className="size-6 rounded-md bg-slate-900/90 border border-slate-700/80 backdrop-blur-md flex items-center justify-center text-xs font-black text-blue-400 shadow-md">
-            R
-          </span>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 drop-shadow">
-            Sağ (Hasta)
-          </span>
-        </div>
+      <div className="pointer-events-none absolute top-4 left-4 z-20">
+        <span className="flex size-6 items-center justify-center rounded-md bg-slate-900/90 text-xs font-black text-sky-300 shadow-md">
+          R
+        </span>
       </div>
 
-      <div className="absolute top-4 right-4 z-20 pointer-events-none flex flex-col items-end gap-1">
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 drop-shadow">
-            Sol (Hasta)
-          </span>
-          <span className="size-6 rounded-md bg-slate-900/90 border border-slate-700/80 backdrop-blur-md flex items-center justify-center text-xs font-black text-blue-400 shadow-md">
-            L
-          </span>
-        </div>
+      <div className="pointer-events-none absolute top-4 right-4 z-20">
+        <span className="flex size-6 items-center justify-center rounded-md bg-slate-900/90 text-xs font-black text-sky-300 shadow-md">
+          L
+        </span>
       </div>
 
       {/* Top Floating Glass HUD Bar: Sequence Navigation, Upload, Delete & Fullscreen */}
@@ -731,21 +716,11 @@ export function XRayViewer({
       </div>
 
       {/* Drag Hint when zoomed in */}
-      {settings.zoom > 100 && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-none text-[10px] text-slate-300 bg-black/75 px-3 py-1 rounded-full backdrop-blur-md border border-white/10 shadow-lg">
-          Gezinmek için basılı tutup sürükleyin • Sıfırlamak için çift tıklayın
+      {settings.zoom > 100 ? (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-2.5 py-1 text-slate-300 shadow-lg backdrop-blur-md">
+          <FlipHorizontal className="size-3.5" strokeWidth={1.8} />
         </div>
-      )}
-
-      {/* Anatomical Calibration Scale at Bottom-Right */}
-      <div className="absolute bottom-3 right-4 z-10 pointer-events-none hidden sm:flex flex-col items-end opacity-60">
-        <div className="flex items-center gap-1 border-b border-slate-500 pb-0.5">
-          <span className="w-12 h-0.5 bg-slate-400"></span>
-        </div>
-        <span className="text-[9px] font-mono text-slate-400 mt-0.5">
-          ÖLÇEK 10mm (1:1)
-        </span>
-      </div>
+      ) : null}
     </div>
   ) : null;
 
@@ -762,82 +737,62 @@ export function XRayViewer({
       />
 
       {/* Main Container */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs items-stretch">
-        {/* Left 8/9 Columns: Main Viewport or Empty State (Aligned to Görüntü İşleme height) */}
-        <div className="xl:col-span-8 2xl:col-span-9 flex flex-col h-full min-h-[460px] md:min-h-[500px]">
+      <div className="grid grid-cols-1 items-stretch gap-4 rounded-2xl bg-slate-50/40 p-1 sm:p-2 xl:grid-cols-12">
+        <div className="flex h-full min-h-[420px] flex-col md:min-h-[460px] xl:col-span-8 2xl:col-span-9">
           {hasPhotos ? ViewportContent : EmptyStateContent}
         </div>
 
-        {/* Right 4/3 Columns: Professional Medical Adjustment Panel */}
-        <div className="xl:col-span-4 2xl:col-span-3 flex flex-col justify-between space-y-4 bg-slate-50/80 rounded-2xl p-4 sm:p-5 border border-slate-200/80 transition h-full">
+        <div className="flex h-full flex-col justify-between space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-900/[0.04] transition sm:p-5 xl:col-span-4 2xl:col-span-3">
           <div className="space-y-4">
             {/* Header: Title + Global Reset */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-slate-900 text-white">
-                  <Sliders className="size-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Görüntü İşleme
-                  </h4>
-                  <p className="text-[10px] text-slate-400">
-                    Klinik filtre ve kontrast ayarları
-                  </p>
-                </div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/70">
+              <div className="flex items-center gap-2 text-[#0b1f4d]">
+                <Sliders className="size-4" strokeWidth={1.9} />
+                <span className="text-sm font-semibold">Filtre</span>
               </div>
               <button
                 type="button"
                 onClick={handleReset}
-                className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-200/60 cursor-pointer"
-                title="Tüm ayarları orijinal haline sıfırla"
+                className="tp-icon-btn inline-flex size-8 items-center justify-center rounded-xl text-slate-400 hover:bg-white hover:text-[#0b1f4d]"
+                title="Sıfırla"
+                aria-label="Sıfırla"
               >
-                <RefreshCw className="size-3 text-slate-400" />
-                <span>Sıfırla</span>
+                <RefreshCw className="size-3.5" strokeWidth={2} />
               </button>
             </div>
 
-            {/* 1. Quick Clinical Filter Presets (Balanced 2x2 Grid) */}
+            {/* Soft icon-led presets */}
             <div className="grid grid-cols-2 gap-1.5">
               {[
-                { id: "standard" as const, label: "Doğal OPG", tip: "Standart" },
-                { id: "bone" as const, label: "Kemik Detay", tip: "Yüksek Kontrast" },
-                { id: "endo" as const, label: "Endo & Apeks", tip: "Kanal Netliği" },
-                { id: "invert" as const, label: "Negatif Film", tip: "Klasik Röntgen" },
+                { id: "standard" as const, label: "Doğal", icon: ImageIcon },
+                { id: "bone" as const, label: "Kemik", icon: Activity },
+                { id: "endo" as const, label: "Endo", icon: ZoomIn },
+                { id: "invert" as const, label: "Negatif", icon: Eye },
               ].map((item) => {
                   const isActive = activePreset === item.id;
+                  const Icon = item.icon;
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => handleApplyPreset(item.id)}
-                      className={`flex flex-col items-start px-2.5 py-1.5 rounded-xl border text-left transition cursor-pointer ${
+                      className={`tp-btn inline-flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition ${
                         isActive
-                          ? "bg-slate-900 border-slate-900 text-white shadow-xs"
-                          : "bg-white hover:bg-slate-100 border-slate-200 text-slate-700 shadow-2xs"
+                          ? "bg-[#0b1f4d] text-white shadow-md shadow-[#0b1f4d]/20"
+                          : "bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.04] hover:bg-slate-100"
                       }`}
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-xs font-bold">{item.label}</span>
-                        {isActive && <Check className="size-3 text-white" />}
-                      </div>
-                      <span
-                        className={`text-[9px] ${
-                          isActive ? "text-slate-300" : "text-slate-400"
-                        }`}
-                      >
-                        {item.tip}
-                      </span>
+                      <Icon className={`size-3.5 ${isActive ? "text-sky-300" : "text-slate-400"}`} strokeWidth={1.9} />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {isActive ? <Check className="size-3.5" strokeWidth={2.4} /> : null}
                     </button>
                   );
                 })}
               </div>
 
-            {/* 2. Precision Range Sliders (Interactive Smooth Drag) */}
-            <div className="space-y-3.5 pt-2 border-t border-slate-200/70">
-              {/* Zoom Slider */}
+            <div className="space-y-3.5 border-t border-slate-200/70 pt-2">
               <InteractiveSlider
-                label="Yakınlaştırma (Zoom)"
+                label="Zoom"
                 icon={<ZoomIn className="size-3.5 text-slate-400" />}
                 value={settings.zoom}
                 min={100}
@@ -846,10 +801,8 @@ export function XRayViewer({
                 unit="%"
                 onChange={(val) => setSettings((prev) => ({ ...prev, zoom: val }))}
               />
-
-              {/* Brightness Slider */}
               <InteractiveSlider
-                label="Parlaklık (Brightness)"
+                label="Parlaklık"
                 icon={<Eye className="size-3.5 text-slate-400" />}
                 value={settings.brightness}
                 min={50}
@@ -861,10 +814,8 @@ export function XRayViewer({
                   setSettings((prev) => ({ ...prev, brightness: val }));
                 }}
               />
-
-              {/* Contrast Slider */}
               <InteractiveSlider
-                label="Kontrast (Contrast)"
+                label="Kontrast"
                 icon={<Activity className="size-3.5 text-slate-400" />}
                 value={settings.contrast}
                 min={50}
@@ -880,9 +831,8 @@ export function XRayViewer({
           </div>
 
           {/* 3. Action Tools Grid */}
-          <div className="pt-3 border-t border-slate-200">
+          <div className="border-t border-slate-200/70 pt-3">
             <div className="grid grid-cols-4 gap-1.5">
-              {/* Rotate 90 deg */}
               <button
                 type="button"
                 onClick={() =>
@@ -891,14 +841,13 @@ export function XRayViewer({
                     rotation: (prev.rotation + 90) % 360,
                   }))
                 }
-                className="flex flex-col items-center justify-center p-2 rounded-xl border bg-white border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold transition cursor-pointer shadow-2xs"
-                title="90 Derece Saat Yönünde Döndür"
+                className="tp-icon-btn flex h-10 items-center justify-center rounded-xl bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.04] hover:bg-slate-50"
+                title="Döndür"
+                aria-label="Döndür"
               >
-                <RotateCw className="size-3.5 mb-1 text-slate-600" />
-                <span>Döndür</span>
+                <RotateCw className="size-4" strokeWidth={1.9} />
               </button>
 
-              {/* Flip Horizontal */}
               <button
                 type="button"
                 onClick={() =>
@@ -907,18 +856,17 @@ export function XRayViewer({
                     isFlipped: !prev.isFlipped,
                   }))
                 }
-                className={`flex flex-col items-center justify-center p-2 rounded-xl border text-[10px] font-semibold transition cursor-pointer shadow-2xs ${
+                className={`tp-icon-btn flex h-10 items-center justify-center rounded-xl ${
                   settings.isFlipped
-                    ? "bg-slate-900 border-slate-900 text-white"
-                    : "bg-white border-slate-200 hover:bg-slate-100 text-slate-700"
+                    ? "bg-[#0b1f4d] text-white"
+                    : "bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.04] hover:bg-slate-50"
                 }`}
-                title="Aynalama (Yatay Çevir)"
+                title="Aynala"
+                aria-label="Aynala"
               >
-                <FlipHorizontal className="size-3.5 mb-1" />
-                <span>Aynala</span>
+                <FlipHorizontal className="size-4" strokeWidth={1.9} />
               </button>
 
-              {/* Grid Toggle */}
               <button
                 type="button"
                 onClick={() =>
@@ -927,26 +875,25 @@ export function XRayViewer({
                     showGrid: !prev.showGrid,
                   }))
                 }
-                className={`flex flex-col items-center justify-center p-2 rounded-xl border text-[10px] font-semibold transition cursor-pointer shadow-2xs ${
+                className={`tp-icon-btn flex h-10 items-center justify-center rounded-xl ${
                   settings.showGrid
-                    ? "bg-slate-900 border-slate-900 text-white"
-                    : "bg-white border-slate-200 hover:bg-slate-100 text-slate-700"
+                    ? "bg-[#0b1f4d] text-white"
+                    : "bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.04] hover:bg-slate-50"
                 }`}
-                title="Ölçüm Izgarasını Aç/Kapat"
+                title="Izgara"
+                aria-label="Izgara"
               >
-                <Grid className="size-3.5 mb-1" />
-                <span>Izgara</span>
+                <Grid className="size-4" strokeWidth={1.9} />
               </button>
 
-              {/* Download */}
               <button
                 type="button"
                 onClick={handleDownload}
-                className="flex flex-col items-center justify-center p-2 rounded-xl border bg-white border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold transition cursor-pointer shadow-2xs"
-                title="Röntgen Dosyasını İndir"
+                className="tp-icon-btn flex h-10 items-center justify-center rounded-xl bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.04] hover:bg-slate-50"
+                title="İndir"
+                aria-label="İndir"
               >
-                <Download className="size-3.5 mb-1 text-slate-600" />
-                <span>İndir</span>
+                <Download className="size-4" strokeWidth={1.9} />
               </button>
             </div>
           </div>

@@ -410,14 +410,7 @@ export function PlansCard({
   return (
     <section data-testid="plans-card" aria-label="Planlarım" className="mt-3 shrink-0 space-y-3">
       <div className={pro ? PRO_SURFACE : SOFT_SURFACE} data-theme={pro ? "pro" : "soft"}>
-        {pro && (
-          <>
-            <div className="tp-gold-sheen" aria-hidden />
-            <div className="pointer-events-none absolute -left-8 -top-10 size-40 rounded-full bg-white/70 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-14 -right-8 size-44 rounded-full bg-[#ffe9b0]/70 blur-3xl" />
-            <div className="pointer-events-none absolute left-1/2 top-1/3 size-28 -translate-x-1/2 rounded-full bg-[#fffdf6]/50 blur-2xl" />
-          </>
-        )}
+        {pro && <div className="tp-gold-sheen" aria-hidden />}
 
         <div className="relative flex items-center gap-3.5">
           <span

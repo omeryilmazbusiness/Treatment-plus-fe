@@ -1,16 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertCircle,
-  Bot,
+  ArrowRight,
+  Check,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   FileText,
+  ImageIcon,
   Layers,
-  Lock,
   RotateCcw,
+  Scan,
+  Sparkles,
   X,
 } from "lucide-react";
 import { AnatomicalToothSvg, FdiOdontogram, TOOTH_METADATA } from "./fdi-odontogram";
@@ -35,7 +36,7 @@ export const CONDITION_CONFIG: Record<
     borderClass: "border-emerald-200",
   },
   missing: {
-    labelTr: "Eksik Diş",
+    labelTr: "Eksik",
     labelEn: "Missing",
     badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
     dotColor: "bg-rose-500",
@@ -49,21 +50,21 @@ export const CONDITION_CONFIG: Record<
     borderClass: "border-amber-200",
   },
   filled: {
-    labelTr: "Dolgulu",
+    labelTr: "Dolgu",
     labelEn: "Filled",
     badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
     dotColor: "bg-sky-500",
     borderClass: "border-sky-200",
   },
   root_canal: {
-    labelTr: "Kanal Tedavili",
+    labelTr: "Kanal",
     labelEn: "Root Canal",
     badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
     dotColor: "bg-purple-500",
     borderClass: "border-purple-200",
   },
   implant: {
-    labelTr: "İmplant + Abutment",
+    labelTr: "İmplant",
     labelEn: "Implant",
     badgeClass: "bg-teal-50 text-teal-700 border-teal-200",
     dotColor: "bg-teal-500",
@@ -85,6 +86,49 @@ export const CONDITION_CONFIG: Record<
   },
 };
 
+const CONDITION_BUTTONS: {
+  id: ToothCondition;
+  sampleType: "molar" | "incisor" | "premolar";
+}[] = [
+  { id: "missing", sampleType: "molar" },
+  { id: "intact", sampleType: "molar" },
+  { id: "filled", sampleType: "molar" },
+  { id: "caries", sampleType: "molar" },
+  { id: "root_canal", sampleType: "molar" },
+  { id: "implant", sampleType: "incisor" },
+  { id: "crown", sampleType: "premolar" },
+  { id: "bridge", sampleType: "molar" },
+];
+
+function formatToothNo(tooth: string) {
+  return `${tooth} no`;
+}
+
+function buildToothStatusSummary(
+  entries: [string, ToothCondition][]
+): string {
+  if (entries.length === 0) return "";
+  return entries
+    .map(([tooth, cond]) => {
+      const label = CONDITION_CONFIG[cond]?.labelTr || cond;
+      return `${formatToothNo(tooth)} ${label}`;
+    })
+    .join(" · ");
+}
+
+function buildNotesFromConditions(
+  _conditions: Record<string, ToothCondition>,
+  upper: [string, ToothCondition][],
+  lower: [string, ToothCondition][]
+): string {
+  const parts: string[] = [];
+  const upperText = buildToothStatusSummary(upper);
+  const lowerText = buildToothStatusSummary(lower);
+  if (upperText) parts.push(`Üst: ${upperText}`);
+  if (lowerText) parts.push(`Alt: ${lowerText}`);
+  return parts.join("\n");
+}
+
 interface DiagnosisModuleProps {
   conditions: Record<string, ToothCondition>;
   onConditionsChange: (conditions: Record<string, ToothCondition>) => void;
@@ -92,6 +136,88 @@ interface DiagnosisModuleProps {
   onXrayChange?: (url: string) => void;
   patientName?: string;
   isLocked?: boolean;
+}
+
+function scrollCollapseIntoView(el: HTMLElement | null) {
+  if (!el) return;
+  // Wait a beat so expand height is measurable, then settle after animation.
+  requestAnimationFrame(() => {
+    el.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+  });
+  window.setTimeout(() => {
+    el.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+  }, 220);
+}
+
+function SoftCollapse({
+  open,
+  icon: Icon,
+  title,
+  meta,
+  onToggle,
+  children,
+  accent = false,
+}: {
+  open: boolean;
+  icon: typeof Scan;
+  title: string;
+  meta?: React.ReactNode;
+  onToggle: () => void;
+  children: React.ReactNode;
+  accent?: boolean;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(open);
+
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      scrollCollapseIntoView(rootRef.current);
+    }
+    wasOpen.current = open;
+  }, [open]);
+
+  return (
+    <div
+      ref={rootRef}
+      className={`scroll-mt-24 overflow-hidden rounded-[1.5rem] bg-white shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] ${
+        accent ? "ring-[#0b1f4d]/15" : ""
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        className="tp-tab flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5"
+      >
+        <span
+          className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+            open ? "bg-[#0b1f4d] text-white" : "bg-slate-50 text-[#0b1f4d]"
+          }`}
+        >
+          <Icon className="size-4" strokeWidth={1.9} />
+        </span>
+        <span className="min-w-0 flex-1 text-sm font-semibold text-[#0b1f4d]">
+          {title}
+        </span>
+        {meta}
+        <ChevronDown
+          className={`size-4 shrink-0 text-slate-400 transition ${
+            open ? "rotate-180 text-[#0b1f4d]" : ""
+          }`}
+        />
+      </button>
+      <div
+        className={`grid transition-[grid-template-rows] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="border-t border-slate-100 px-4 pb-4 pt-3 sm:px-5">
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function DiagnosisModule({
@@ -103,26 +229,25 @@ export function DiagnosisModule({
   isLocked = false,
 }: DiagnosisModuleProps) {
   const [selectedTeeth, setSelectedTeeth] = useState<string[]>([]);
-  const [openSections, setOpenSections] = useState<{
-    general: boolean;
-    upper: boolean;
-    lower: boolean;
-  }>({
-    general: false,
-    upper: true,
-    lower: true,
-  });
+  const [xrayOpen, setXrayOpen] = useState(Boolean(xrayUrl));
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [generalNotes, setGeneralNotes] = useState("");
 
-  const toggleSection = (section: "general" | "upper" | "lower") => {
-    setOpenSections((prev) => ({
-      ...prev,
-      [section]: !prev[section],
-    }));
-  };
+  const findingCount = useMemo(
+    () => Object.values(conditions).filter((c) => c !== "intact").length,
+    [conditions]
+  );
+  const missingCount = useMemo(
+    () => Object.values(conditions).filter((c) => c === "missing").length,
+    [conditions]
+  );
+  const intactCount = 32 - findingCount;
 
-  // General Findings Notes
-  const [generalNotes, setGeneralNotes] = useState<string>(
-    "Genel kemik dansitesi iyi düzeyde (D2 kalitesinde). Posterior bölgelerde edantulizm mevcut; anterior bölgede minimal oklüzal atrizyon izleniyor. All-on-4 / All-on-6 implantasyon protokolüne uygun anatomik kemik desteği saptandı."
+  const upperFindings = Object.entries(conditions).filter(
+    ([tooth, cond]) => cond !== "intact" && TOOTH_METADATA[tooth]?.jaw === "upper"
+  );
+  const lowerFindings = Object.entries(conditions).filter(
+    ([tooth, cond]) => cond !== "intact" && TOOTH_METADATA[tooth]?.jaw === "lower"
   );
 
   const handleToggleTooth = (toothNumber: string) => {
@@ -138,11 +263,8 @@ export function DiagnosisModule({
     if (isLocked || selectedTeeth.length === 0) return;
     const next = { ...conditions };
     selectedTeeth.forEach((t) => {
-      if (cond === "intact") {
-        delete next[t];
-      } else {
-        next[t] = cond;
-      }
+      if (cond === "intact") delete next[t];
+      else next[t] = cond;
     });
     onConditionsChange(next);
     setSelectedTeeth([]);
@@ -155,140 +277,87 @@ export function DiagnosisModule({
     onConditionsChange(next);
   };
 
-  // Grouped findings for upper and lower jaws
-  const upperFindings = Object.entries(conditions).filter(
-    ([tooth, cond]) => cond !== "intact" && TOOTH_METADATA[tooth]?.jaw === "upper"
-  );
-  const lowerFindings = Object.entries(conditions).filter(
-    ([tooth, cond]) => cond !== "intact" && TOOTH_METADATA[tooth]?.jaw === "lower"
-  );
-
-  // Overall Statistics
-  const totalFindings = upperFindings.length + lowerFindings.length;
-  const missingCount = Object.values(conditions).filter((c) => c === "missing").length;
-  const cariesCount = Object.values(conditions).filter((c) => c === "caries").length;
-  const intactCount = 32 - Object.keys(conditions).length;
-  const intactPercentage = Math.round((intactCount / 32) * 100);
-
-  // Quick Clinical Templates
-  const clinicalNoteTemplates = [
-    { label: "+ Kemik Dansitesi", text: " Kemik kalitesi implant primer stabilitesi için yeterli düzeydedir." },
-    { label: "+ All-on-4/6 Uygun", text: " Posterior krette rezorpsiyon nedeniyle All-on-4 / All-on-6 konsepti endikedir." },
-    { label: "+ Sinüs Lifting", text: " Maksiller posterior sahada sinüs sarkması nedeniyle kret yüksekliği kontrol edilmelidir." },
-    { label: "+ Bruksizm/Aşınma", text: " Oklüzal yüzeylerde parafonksiyonel aşınma izlenmektedir; gece plağı önerilir." },
-  ];
-
-  const handleAppendTemplate = (templateText: string) => {
-    setGeneralNotes((prev) => (prev ? `${prev}${templateText}` : templateText.trim()));
+  const handleConfirmTeeth = () => {
+    setXrayOpen(true);
+    setNotesOpen(false);
   };
 
-  // Auto-generate AI Diagnosis Summary
-  const handleGenerateAiSummary = () => {
-    const missing = Object.entries(conditions).filter(([_, c]) => c === "missing").map(([t]) => `#${t}`);
-    const caries = Object.entries(conditions).filter(([_, c]) => c === "caries").map(([t]) => `#${t}`);
-    const canals = Object.entries(conditions).filter(([_, c]) => c === "root_canal").map(([t]) => `#${t}`);
-    const filled = Object.entries(conditions).filter(([_, c]) => c === "filled").map(([t]) => `#${t}`);
+  const handleContinueToNotes = () => {
+    setNotesOpen(true);
+    // Open with current tooth statuses filled in
+    const next = buildNotesFromConditions(conditions, upperFindings, lowerFindings);
+    if (next) setGeneralNotes(next);
+  };
 
-    const parts: string[] = [];
-    parts.push(`Klinik ve Radyolojik Teşhis Özeti (${new Date().toLocaleDateString("tr-TR")}):`);
-    if (missing.length > 0) {
-      parts.push(`• Eksik Dişler: ${missing.join(", ")} (İmplant destekli sabit protez planlanabilir).`);
-    }
-    if (caries.length > 0) {
-      parts.push(`• Aktif Çürük: ${caries.join(", ")} (Tedavi planlamasına kompozit dolgu / kanal tedavisi eklendi).`);
-    }
-    if (canals.length > 0) {
-      parts.push(`• Kanal Tedavili: ${canals.join(", ")} (Radyografik periapikal lezyon izlenmedi, stabil).`);
-    }
-    if (filled.length > 0) {
-      parts.push(`• Mevcut Dolgular: ${filled.join(", ")} (Kenar sızıntısı yok, takip edilecek).`);
-    }
-    parts.push(`• Çene Kemiği & Kemik Desteği: Anatomik kret yüksekliği All-on-4 / All-on-6 implantasyonuna uygundur.`);
-
-    setGeneralNotes(parts.join("\n"));
+  const handleGenerateSoftSummary = () => {
+    const next = buildNotesFromConditions(conditions, upperFindings, lowerFindings);
+    setGeneralNotes(next || "Seçili teşhis yok.");
   };
 
   return (
-    <div className="space-y-6">
-
-
-      {/* ============================================================== */}
-      {/* 1. Odontogram & Condition Selector Panel */}
-      {/* Unified Parent Container Matching X-Ray Container */}
-      {/* ============================================================== */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs items-stretch">
-        {/* Left 8/9 Columns: Anatomical Odontogram (Card inside card) */}
-        <div className="xl:col-span-8 2xl:col-span-9 flex flex-col h-full">
+    <div className="space-y-4">
+      {/* 1. Odontogram + conditions */}
+      <div className="grid grid-cols-1 items-stretch gap-4 rounded-[1.5rem] bg-white p-4 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] sm:p-5 xl:grid-cols-12">
+        <div className="flex h-full flex-col xl:col-span-8 2xl:col-span-9">
           <FdiOdontogram
             conditions={conditions}
             selectedTeeth={selectedTeeth}
             onToggleTooth={handleToggleTooth}
             readonly={isLocked}
-            className="w-full select-none rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5 transition-all flex flex-col justify-between h-full"
+            className="flex h-full w-full select-none flex-col justify-between rounded-2xl bg-slate-50/70 p-4 transition-all sm:p-5"
           />
         </div>
 
-        {/* Right 4/3 Columns: Diagnosis Status Buttons (Card inside card) */}
-        <div className="xl:col-span-4 2xl:col-span-3 flex flex-col justify-between space-y-4 bg-slate-50/80 rounded-2xl p-4 sm:p-5 border border-slate-200/80 transition h-full">
-          <div className="space-y-3.5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <span className="size-2 rounded-full bg-slate-900 ring-2 ring-slate-200" />
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Teşhis Belirle
-                </span>
+        <div className="flex h-full flex-col justify-between gap-4 rounded-2xl bg-slate-50/80 p-4 xl:col-span-4 2xl:col-span-3 sm:p-5">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#0b1f4d]">
+                <Scan className="size-4" strokeWidth={1.9} />
+                <span className="text-sm font-semibold">Teşhis</span>
               </div>
-              {selectedTeeth.length > 0 && (
+              {selectedTeeth.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setSelectedTeeth([])}
-                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1 px-2 py-0.5 rounded-lg hover:bg-slate-200/60 cursor-pointer"
+                  className="tp-icon-btn inline-flex size-8 items-center justify-center rounded-xl text-slate-400 hover:bg-white hover:text-slate-700"
+                  aria-label="Seçimi temizle"
                 >
-                  Seçimi Kaldır
+                  <X className="size-3.5" />
                 </button>
-              )}
+              ) : null}
             </div>
 
             {selectedTeeth.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-slate-900 text-white shadow-2xs">
-                <span className="text-[11px] font-bold text-slate-300">
-                  {selectedTeeth.length} Diş Seçili:
-                </span>
-                <span className="text-xs text-white font-mono font-bold">
-                  {selectedTeeth.map((t) => `#${t}`).join(", ")}
+              <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-[#0b1f4d] px-3 py-2 text-white">
+                <Check className="size-3.5 shrink-0 text-sky-300" strokeWidth={2.4} />
+                <span className="font-mono text-xs font-bold">
+                  {selectedTeeth.map((t) => `#${t}`).join(" · ")}
                 </span>
               </div>
             ) : (
-              <p className="text-[11px] text-slate-400">
-                Diş seçmek için sol odontogramdaki dişlere tıklayın:
-              </p>
+              <div className="flex items-center gap-2 text-slate-400">
+                <Layers className="size-4" strokeWidth={1.8} />
+                <span className="text-xs font-medium">Diş seç</span>
+              </div>
             )}
 
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: "missing" as const, label: "Eksik Diş", tip: "Missing", sampleType: "molar" as const },
-                { id: "intact" as const, label: "Sağlam", tip: "Intact", sampleType: "molar" as const },
-                { id: "filled" as const, label: "Dolgulu", tip: "Filled", sampleType: "molar" as const },
-                { id: "caries" as const, label: "Çürük", tip: "Caries", sampleType: "molar" as const },
-                { id: "root_canal" as const, label: "Kanal Tedavili", tip: "Endo", sampleType: "molar" as const },
-                { id: "implant" as const, label: "İmplant", tip: "Fixture", sampleType: "incisor" as const },
-                { id: "crown" as const, label: "Kuron", tip: "Crown", sampleType: "premolar" as const },
-                { id: "bridge" as const, label: "Köprü", tip: "Bridge", sampleType: "molar" as const },
-              ].map((btn) => {
+              {CONDITION_BUTTONS.map((btn) => {
                 const cfg = CONDITION_CONFIG[btn.id];
+                const disabled = isLocked || selectedTeeth.length === 0;
                 return (
                   <button
                     key={btn.id}
                     type="button"
-                    disabled={isLocked || selectedTeeth.length === 0}
+                    disabled={disabled}
                     onClick={() => handleApplyCondition(btn.id)}
-                    className={`group flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2 text-left text-xs font-semibold transition shadow-2xs ${
-                      isLocked || selectedTeeth.length === 0
-                        ? "opacity-45 cursor-not-allowed"
-                        : "hover:bg-slate-100/80 hover:border-slate-300 text-slate-800 cursor-pointer active:scale-95"
+                    className={`tp-btn group flex items-center gap-2 rounded-2xl bg-white px-2.5 py-2 text-left ring-1 ring-slate-900/[0.04] ${
+                      disabled
+                        ? "cursor-not-allowed opacity-40"
+                        : "hover:ring-[#0b1f4d]/15"
                     }`}
                   >
-                    <div className="h-9 w-6 shrink-0 flex items-center justify-center rounded-lg bg-slate-50 border border-slate-100 p-0.5 group-hover:bg-white transition">
+                    <span className="flex h-9 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-50 p-0.5">
                       <AnatomicalToothSvg
                         fdi={`preview-${btn.id}`}
                         jaw="upper"
@@ -296,532 +365,222 @@ export function DiagnosisModule({
                         condition={btn.id}
                         isSelected={false}
                       />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`size-1.5 rounded-full shrink-0 ${cfg.dotColor}`} />
-                        <span className="truncate leading-tight">{btn.label}</span>
-                      </div>
-                      <span className="block text-[9px] text-slate-400 font-normal truncate mt-0.5">
-                        {btn.tip}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className={`size-1.5 shrink-0 rounded-full ${cfg.dotColor}`} />
+                        <span className="truncate text-xs font-semibold text-[#0b1f4d]">
+                          {cfg.labelTr}
+                        </span>
                       </span>
-                    </div>
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {!isLocked && (
-            <div className="pt-2 border-t border-slate-200">
+          <div className="space-y-2">
+            {!isLocked ? (
               <button
                 type="button"
                 onClick={() => {
                   onConditionsChange({});
                   setSelectedTeeth([]);
                 }}
-                className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 py-2.5 text-xs font-bold transition cursor-pointer shadow-2xs active:scale-95"
-                title="Tüm dişlerdeki teşhis ve durumları sıfırlayıp sağlam hale getirir"
+                className="tp-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white text-xs font-semibold text-rose-600 ring-1 ring-rose-100 hover:bg-rose-50"
               >
-                <RotateCcw className="size-3.5 text-rose-600" />
-                <span>Tüm Teşhisleri Sıfırla</span>
+                <RotateCcw className="size-3.5" strokeWidth={2} />
+                Sıfırla
               </button>
-            </div>
-          )}
+            ) : null}
+
+            <button
+              type="button"
+              onClick={handleConfirmTeeth}
+              disabled={isLocked}
+              className="tp-btn tp-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0b1f4d] text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/20 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Check className="size-4" strokeWidth={2.4} />
+              Tamam
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* ============================================================== */}
-      {/* 2. Panoramic X-Ray (Röntgen) Inspection Section */}
-      {/* ============================================================== */}
-      <div>
-        {/* Enhanced High-End XRayViewer */}
+      {/* Soft metrics — single minimal pill */}
+      <div className="flex items-center justify-center gap-1 rounded-full bg-white/80 px-2 py-1.5 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/[0.04] backdrop-blur-sm sm:justify-start sm:px-3">
+        <div
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
+          title="Sağlam"
+        >
+          <span className="size-1.5 rounded-full bg-emerald-400" />
+          <span className="text-sm font-semibold tabular-nums tracking-tight text-[#0b1f4d]">
+            {intactCount}
+          </span>
+        </div>
+        <span className="h-3 w-px bg-slate-200/80" aria-hidden />
+        <div
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
+          title="Eksik"
+        >
+          <span className="size-1.5 rounded-full bg-rose-400" />
+          <span className="text-sm font-semibold tabular-nums tracking-tight text-[#0b1f4d]">
+            {missingCount}
+          </span>
+        </div>
+        <span className="h-3 w-px bg-slate-200/80" aria-hidden />
+        <div
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
+          title="Bulgu"
+        >
+          <span className="size-1.5 rounded-full bg-amber-400" />
+          <span className="text-sm font-semibold tabular-nums tracking-tight text-[#0b1f4d]">
+            {findingCount}
+          </span>
+        </div>
+      </div>
+
+      {/* 2. X-Ray collapse */}
+      <SoftCollapse
+        open={xrayOpen}
+        icon={ImageIcon}
+        title="Röntgen"
+        accent={xrayOpen && !notesOpen}
+        meta={
+          xrayUrl ? (
+            <CheckCircle2 className="size-4 text-emerald-500" strokeWidth={2} />
+          ) : (
+            <span className="text-xs font-medium text-slate-400">OPG</span>
+          )
+        }
+        onToggle={() => setXrayOpen((v) => !v)}
+      >
         <XRayViewer
           initialImageUrl={xrayUrl}
           onImageChange={onXrayChange}
           patientName={patientName}
         />
-      </div>
+        <div className="mt-4 flex justify-end">
+          <button
+            type="button"
+            onClick={handleContinueToNotes}
+            className="tp-btn tp-btn-primary inline-flex h-11 items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/20"
+          >
+            İlerle
+            <ArrowRight className="size-4" strokeWidth={2.2} />
+          </button>
+        </div>
+      </SoftCollapse>
 
-      {/* ============================================================== */}
-      {/* 3. Findings & Clinical Notes Section */}
-      {/* Left: Detailed Findings & Clinical Notes (Accordions) */}
-      {/* Right: Vertical Summary & Statistics Cards */}
-      {/* ============================================================== */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        {/* Left Side: Clinical Findings & Notes Accordions */}
-        <div className="xl:col-span-8 2xl:col-span-9 order-2 xl:order-1">
-          <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs divide-y divide-slate-100">
-            {/* A. General Clinical Findings Accordion */}
-            <div className="p-4 sm:p-5 transition hover:bg-slate-50/20">
-              <div
-                onClick={() => toggleSection("general")}
-                className="flex items-center justify-between cursor-pointer select-none"
+      {/* 3. Notes + findings — compact, frameless */}
+      <SoftCollapse
+        open={notesOpen}
+        icon={FileText}
+        title="Genel Notlar"
+        accent={notesOpen}
+        meta={
+          generalNotes.trim() ? (
+            <CheckCircle2 className="size-4 text-emerald-500" strokeWidth={2} />
+          ) : null
+        }
+        onToggle={() => setNotesOpen((v) => !v)}
+      >
+        <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* Notes — only tooth status summary */}
+          <div className="space-y-3 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-400">Özet</span>
+              <button
+                type="button"
+                disabled={isLocked}
+                onClick={handleGenerateSoftSummary}
+                className="tp-btn inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#0b1f4d] transition hover:bg-slate-50 disabled:opacity-40"
+                title="Diş durumlarından özet oluştur"
               >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-slate-900 text-white">
-                    <FileText className="size-4" />
-                  </div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Genel Teşhis Notları
-                  </h4>
-                </div>
+                <Sparkles className="size-3.5 text-slate-400" strokeWidth={1.8} />
+                Yenile
+              </button>
+            </div>
 
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                      generalNotes.trim()
-                        ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-slate-100 text-slate-400 border-slate-200"
-                    }`}
-                  >
-                    {generalNotes.trim() ? "Not Kayıtlı" : "Boş"}
+            <textarea
+              rows={5}
+              disabled={isLocked}
+              value={generalNotes}
+              onChange={(e) => setGeneralNotes(e.target.value)}
+              placeholder="Örn: Üst: 18 no Eksik · 17 no Kanal"
+              className="w-full resize-none rounded-2xl border-0 bg-slate-50/80 px-3.5 py-3 text-sm leading-relaxed text-[#0b1f4d] placeholder:text-slate-300 outline-hidden transition focus:bg-slate-50 focus:ring-1 focus:ring-[#0b1f4d]/15"
+            />
+          </div>
+
+          {/* Findings — wrap chips, no stacked cards */}
+          <div className="space-y-5 lg:col-span-7">
+            {(
+              [
+                { key: "upper" as const, title: "Üst", findings: upperFindings },
+                { key: "lower" as const, title: "Alt", findings: lowerFindings },
+              ] as const
+            ).map((jaw) => (
+              <div key={jaw.key} className="space-y-2.5">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-sm font-semibold tracking-tight text-[#0b1f4d]">
+                    {jaw.title}
                   </span>
-                  {openSections.general ? (
-                    <ChevronUp className="size-4 text-slate-400" />
-                  ) : (
-                    <ChevronDown className="size-4 text-slate-400" />
-                  )}
+                  <span className="text-xs font-medium tabular-nums text-slate-300">
+                    {jaw.findings.length}
+                  </span>
                 </div>
-              </div>
 
-              {openSections.general && (
-                <div className="mt-4 pt-3.5 border-t border-slate-100 space-y-3">
-                  {/* AI Summary and Quick Templates Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-bold text-slate-500 mr-1">
-                        Hızlı Ekle:
-                      </span>
-                      {clinicalNoteTemplates.map((tpl, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => handleAppendTemplate(tpl.text)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition cursor-pointer"
-                          title={tpl.text}
+                {jaw.findings.length === 0 ? (
+                  <div className="flex items-center gap-1.5 text-emerald-500">
+                    <CheckCircle2 className="size-3.5" strokeWidth={2} />
+                    <span className="text-xs font-medium">Temiz</span>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {jaw.findings.map(([tooth, cond]) => {
+                      const cfg = CONDITION_CONFIG[cond] || CONDITION_CONFIG.intact;
+                      return (
+                        <div
+                          key={tooth}
+                          className="group inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-2.5 pr-1.5"
                         >
-                          {tpl.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleGenerateAiSummary}
-                      className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-bold transition cursor-pointer shadow-2xs"
-                      title="Seçili diş teşhislerine göre otomatik klinik not oluştur"
-                    >
-                      <Bot className="size-3.5 text-purple-600" />
-                      <span>AI ile Teşhis Özeti Üret</span>
-                    </button>
-                  </div>
-
-                  {/* Editable Clinical Note Area */}
-                  <div className="relative">
-                    <textarea
-                      rows={4}
-                      disabled={isLocked}
-                      value={generalNotes}
-                      onChange={(e) => setGeneralNotes(e.target.value)}
-                      placeholder="Hastanın kemik yapısı, oklüzyon, yumuşak doku ve implantasyon hazırlığına ilişkin genel hekim notlarını giriniz..."
-                      className="w-full text-xs text-slate-700 leading-relaxed bg-slate-50/70 p-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900 transition resize-y"
-                    />
-                    <div className="flex justify-between items-center text-[10px] text-slate-400 mt-1 px-1">
-                      <span>Otomatik kaydedilir</span>
-                      <span>{generalNotes.length} karakter</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* B. Upper Jaw (Maxilla) Findings Accordion */}
-            <div className="p-4 sm:p-5 transition hover:bg-slate-50/20">
-              <div
-                onClick={() => toggleSection("upper")}
-                className="flex items-center justify-between cursor-pointer select-none"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-slate-900 text-white">
-                    <Layers className="size-4" />
-                  </div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Üst Çene (Maksilla)
-                  </h4>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                      upperFindings.length === 0
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : "bg-amber-50 text-amber-800 border border-amber-200"
-                    }`}
-                  >
-                    {upperFindings.length === 0
-                      ? "0 Bulgu • Tümü Sağlam"
-                      : `${upperFindings.length} Bulgu`}
-                  </span>
-                  {openSections.upper ? (
-                    <ChevronUp className="size-4 text-slate-400" />
-                  ) : (
-                    <ChevronDown className="size-4 text-slate-400" />
-                  )}
-                </div>
-              </div>
-
-              {openSections.upper && (
-                <div className="mt-4 pt-3.5 border-t border-slate-100">
-                  {upperFindings.length === 0 ? (
-                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50/40 border border-emerald-200/70 text-emerald-800">
-                      <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                      <span className="text-xs font-bold text-emerald-900">
-                        Üst çenede patolojik bulgu saptanmadı (Tüm dişler sağlam)
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                      {upperFindings.map(([tooth, cond]) => {
-                        const meta = TOOTH_METADATA[tooth];
-                        const cfg = CONDITION_CONFIG[cond] || CONDITION_CONFIG.intact;
-                        const isSelected = selectedTeeth.includes(tooth);
-
-                        return (
-                          <div
-                            key={tooth}
-                            className={`flex items-center justify-between p-3 rounded-xl border transition shadow-2xs ${
-                              isSelected
-                                ? "bg-slate-900/5 border-slate-800 ring-2 ring-slate-900/10"
-                                : "bg-white border-slate-200/80 hover:border-slate-300"
-                            }`}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTooth(tooth)}
+                            className="inline-flex items-center gap-1.5"
+                            title={`#${tooth}`}
                           >
-                            <div
-                              onClick={() => handleToggleTooth(tooth)}
-                              className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0"
-                              title="Odontogramda seçmek için tıklayın"
+                            <span className="font-mono text-[11px] font-bold tabular-nums text-[#0b1f4d]">
+                              {formatToothNo(tooth)}
+                            </span>
+                            <span className={`size-1.5 rounded-full ${cfg.dotColor}`} />
+                            <span className="text-[11px] font-medium text-slate-500">
+                              {cfg.labelTr}
+                            </span>
+                          </button>
+                          {!isLocked ? (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveSingleCondition(tooth)}
+                              className="tp-icon-btn flex size-5 items-center justify-center rounded-full text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-white hover:text-rose-500"
+                              aria-label="Kaldır"
                             >
-                              <span className="size-7 rounded-lg bg-slate-900 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                                #{tooth}
-                              </span>
-                              <div className="truncate">
-                                <div className="text-xs font-bold text-slate-900 truncate">
-                                  {meta?.nameTr || `Diş #${tooth}`}
-                                </div>
-                                <div className="flex items-center gap-1.5 mt-0.5">
-                                  <span
-                                    className={`size-1.5 rounded-full ${cfg.dotColor}`}
-                                  />
-                                  <span className="text-[10px] font-semibold text-slate-500">
-                                    {cfg.labelTr}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {!isLocked && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveSingleCondition(tooth)}
-                                className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0 ml-1"
-                                title="Bu teşhisi kaldır (Sağlam yap)"
-                              >
-                                <X className="size-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* C. Lower Jaw (Mandible) Findings Accordion */}
-            <div className="p-4 sm:p-5 transition hover:bg-slate-50/20">
-              <div
-                onClick={() => toggleSection("lower")}
-                className="flex items-center justify-between cursor-pointer select-none"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-slate-900 text-white">
-                    <Layers className="size-4" />
+                              <X className="size-3" strokeWidth={2.2} />
+                            </button>
+                          ) : (
+                            <span className="size-1" />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Alt Çene (Mandibula)
-                  </h4>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                      lowerFindings.length === 0
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : "bg-amber-50 text-amber-800 border border-amber-200"
-                    }`}
-                  >
-                    {lowerFindings.length === 0
-                      ? "0 Bulgu • Tümü Sağlam"
-                      : `${lowerFindings.length} Bulgu`}
-                  </span>
-                  {openSections.lower ? (
-                    <ChevronUp className="size-4 text-slate-400" />
-                  ) : (
-                    <ChevronDown className="size-4 text-slate-400" />
-                  )}
-                </div>
-              </div>
-
-              {openSections.lower && (
-                <div className="mt-4 pt-3.5 border-t border-slate-100">
-                  {lowerFindings.length === 0 ? (
-                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50/40 border border-emerald-200/70 text-emerald-800">
-                      <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                      <span className="text-xs font-bold text-emerald-900">
-                        Alt çenede patolojik bulgu saptanmadı (Tüm dişler sağlam)
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                      {lowerFindings.map(([tooth, cond]) => {
-                        const meta = TOOTH_METADATA[tooth];
-                        const cfg = CONDITION_CONFIG[cond] || CONDITION_CONFIG.intact;
-                        const isSelected = selectedTeeth.includes(tooth);
-
-                        return (
-                          <div
-                            key={tooth}
-                            className={`flex items-center justify-between p-3 rounded-xl border transition shadow-2xs ${
-                              isSelected
-                                ? "bg-slate-900/5 border-slate-800 ring-2 ring-slate-900/10"
-                                : "bg-white border-slate-200/80 hover:border-slate-300"
-                            }`}
-                          >
-                            <div
-                              onClick={() => handleToggleTooth(tooth)}
-                              className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0"
-                              title="Odontogramda seçmek için tıklayın"
-                            >
-                              <span className="size-7 rounded-lg bg-slate-900 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                                #{tooth}
-                              </span>
-                              <div className="truncate">
-                                <div className="text-xs font-bold text-slate-900 truncate">
-                                  {meta?.nameTr || `Diş #${tooth}`}
-                                </div>
-                                <div className="flex items-center gap-1.5 mt-0.5">
-                                  <span
-                                    className={`size-1.5 rounded-full ${cfg.dotColor}`}
-                                  />
-                                  <span className="text-[10px] font-semibold text-slate-500">
-                                    {cfg.labelTr}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {!isLocked && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveSingleCondition(tooth)}
-                                className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0 ml-1"
-                                title="Bu teşhisi kaldır (Sağlam yap)"
-                              >
-                                <X className="size-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Side: Clinical Statistics Summary Cards Stacked Vertically */}
-        <div className="xl:col-span-4 2xl:col-span-3 order-1 xl:order-2 xl:sticky xl:top-4">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="size-2 rounded-full bg-slate-900 ring-2 ring-slate-200" />
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Klinik Durum Özeti
-                </span>
-              </div>
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-                FDI 32
-              </span>
-            </div>
-
-            {/* Stacked Cards */}
-            <div className="space-y-2.5">
-              {/* 1. Toplam Diş */}
-              <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100 flex items-center justify-between transition hover:border-slate-200">
-                <div className="flex items-center gap-3">
-                  <div className="size-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
-                    32
-                  </div>
-                  <div>
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Toplam Diş
-                    </div>
-                    <div className="text-xs font-bold text-slate-800">
-                      Tam Dentisyon
-                    </div>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
-                  Tam Ark
-                </span>
-              </div>
-
-              {/* 2. Sağlam Diş */}
-              <div className="p-3 rounded-xl bg-emerald-50/40 border border-emerald-100/90 space-y-2 transition hover:border-emerald-200">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="size-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
-                      {intactCount}
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
-                        Sağlam Diş
-                      </div>
-                      <div className="text-xs font-bold text-emerald-900">
-                        %{intactPercentage} Sağlamlık
-                      </div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-md">
-                    {intactCount} / 32
-                  </span>
-                </div>
-                <div className="w-full bg-emerald-200/50 rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
-                    style={{ width: `${intactPercentage}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* 3. Eksik Diş */}
-              <div
-                className={`p-3 rounded-xl border flex items-center justify-between transition ${
-                  missingCount > 0
-                    ? "bg-rose-50/50 border-rose-200/90 hover:border-rose-300"
-                    : "bg-slate-50/50 border-slate-100 hover:border-slate-200"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`size-9 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs ${
-                      missingCount > 0
-                        ? "bg-rose-100 text-rose-700"
-                        : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    {missingCount}
-                  </div>
-                  <div>
-                    <div
-                      className={`text-[10px] font-bold uppercase tracking-wider ${
-                        missingCount > 0 ? "text-rose-700" : "text-slate-400"
-                      }`}
-                    >
-                      Eksik Diş
-                    </div>
-                    <div
-                      className={`text-xs font-bold ${
-                        missingCount > 0 ? "text-rose-900" : "text-slate-700"
-                      }`}
-                    >
-                      {missingCount === 0 ? "Eksik Yok" : `${missingCount} Diş Eksik`}
-                    </div>
-                  </div>
-                </div>
-                {missingCount > 0 ? (
-                  <span className="text-[10px] font-bold text-rose-700 bg-rose-100/80 px-2 py-0.5 rounded-md border border-rose-200/80">
-                    Eksik
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                    Tam
-                  </span>
                 )}
               </div>
-
-              {/* 4. Bulgu & Patoloji */}
-              <div
-                className={`p-3 rounded-xl border flex items-center justify-between transition ${
-                  totalFindings > 0
-                    ? "bg-amber-50/50 border-amber-200/90 hover:border-amber-300"
-                    : "bg-slate-50/50 border-slate-100 hover:border-slate-200"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`size-9 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs ${
-                      totalFindings > 0
-                        ? "bg-amber-100 text-amber-800"
-                        : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    {totalFindings}
-                  </div>
-                  <div>
-                    <div
-                      className={`text-[10px] font-bold uppercase tracking-wider ${
-                        totalFindings > 0 ? "text-amber-800" : "text-slate-400"
-                      }`}
-                    >
-                      Bulgu & Patoloji
-                    </div>
-                    <div
-                      className={`text-xs font-bold ${
-                        totalFindings > 0 ? "text-amber-900" : "text-slate-700"
-                      }`}
-                    >
-                      {totalFindings === 0 ? "0 Aktif Bulgu" : `${totalFindings} Teşhis`}
-                    </div>
-                  </div>
-                </div>
-                {totalFindings > 0 ? (
-                  <span className="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md border border-amber-200/80">
-                    Bulgu Var
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-                    Temiz
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Overall Verdict Banner */}
-            <div className="pt-2 border-t border-slate-100">
-              {totalFindings === 0 && missingCount === 0 ? (
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 text-emerald-800 text-[11px] font-semibold">
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                  <span>Tüm dentisyon sağlam & eksiksiz.</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-amber-900 text-[11px] font-semibold">
-                  <AlertCircle className="size-4 text-amber-600 shrink-0" />
-                  <span>
-                    {totalFindings > 0 && `${totalFindings} bulgu`}
-                    {totalFindings > 0 && missingCount > 0 && " • "}
-                    {missingCount > 0 && `${missingCount} eksik diş`}
-                  </span>
-                </div>
-              )}
-            </div>
+            ))}
           </div>
         </div>
-      </div>
+      </SoftCollapse>
     </div>
   );
 }

@@ -5,10 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowRight,
   Building2,
   Check,
-  ChevronDown,
   ChevronRight,
   FileText,
   Filter,
@@ -28,7 +26,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { createPatientAction, createPlanAction } from "@/app/(clinic)/app/plans/actions";
+import { createPatientAction } from "@/app/(clinic)/app/plans/actions";
+import { CreatePlanModal } from "@/app/(clinic)/app/plans/create-plan-modal";
 import type { ClinicSettings, Palette } from "@/modules/clinic/domain/clinic";
 import { doctorDisplayName } from "@/modules/clinic/domain/doctor";
 import { buildSetupOverview, needsSetup } from "@/modules/clinic/domain/setup";
@@ -48,14 +47,6 @@ interface DashboardClientProps {
   subscription: Subscription | null;
   upgradeOffer: UpgradeOffer | null;
 }
-
-const TITLE_SUGGESTIONS = [
-  "İmplant ve Kuron Planı",
-  "Estetik Gülüş Tasarımı",
-  "Zirkonyum Kaplama",
-  "Kanal ve Dolgu Tedavisi",
-  "Ortodonti & Şeffaf Plak",
-];
 
 const PALETTE_META: Record<Palette, { name: string; hex: string; bg: string }> = {
   navy: { name: "Derin Lacivert", hex: "#0f172a", bg: "bg-slate-900" },
@@ -242,62 +233,17 @@ export function DashboardClient({
   const [showPatientModal, setShowPatientModal] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [modalError, setModalError] = useState("");
-
-  // Plan modal fields
-  const [selectedPatientId, setSelectedPatientId] = useState(patients[0]?.id ?? "");
-  const [newPlanTitle, setNewPlanTitle] = useState("");
-  const [isNewPatientInPlan, setIsNewPatientInPlan] = useState(patients.length === 0);
-  const [quickPatientName, setQuickPatientName] = useState("");
-  const [quickPatientContact, setQuickPatientContact] = useState("");
-
-  // Custom Combobox State
-  const [isPatientDropdownOpen, setIsPatientDropdownOpen] = useState(false);
-  const [patientSearch, setPatientSearch] = useState("");
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [planModalPatientId, setPlanModalPatientId] = useState<string | undefined>();
 
   // Patient modal state
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientContact, setNewPatientContact] = useState("");
-
-  // Close combobox when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsPatientDropdownOpen(false);
-      }
-    }
-    if (isPatientDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isPatientDropdownOpen]);
-
-  // Filtered patients for the combobox
-  const filteredPatients = useMemo(() => {
-    if (!patientSearch.trim()) return patients;
-    const q = patientSearch.toLowerCase().trim();
-    return patients.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.contact && p.contact.toLowerCase().includes(q))
-    );
-  }, [patients, patientSearch]);
-
-  const selectedPatient = useMemo(
-    () => patients.find((p) => p.id === selectedPatientId) ?? patients[0],
-    [patients, selectedPatientId]
-  );
 
   // Check for missing clinic fields
   const missingFields = useMemo(() => {
     const list: { key: string; label: string }[] = [];
     if (!initialSettings.name?.trim()) {
       list.push({ key: "name", label: "Klinik Adı" });
-    }
-    if (!initialSettings.doctor?.name?.trim()) {
-      list.push({ key: "doctor", label: "Sorumlu Hekim" });
     }
     if (!initialSettings.phone?.trim()) {
       list.push({ key: "phone", label: "İletişim Telefonu" });
@@ -350,10 +296,12 @@ export function DashboardClient({
 
   // Quick Action: Start Plan for Specific Patient
   const handleStartPlanForPatient = (patientId: string) => {
-    setSelectedPatientId(patientId);
-    setIsNewPatientInPlan(false);
-    setNewPlanTitle("");
-    setModalError("");
+    setPlanModalPatientId(patientId);
+    setShowPlanModal(true);
+  };
+
+  const openPlanModal = (patientId?: string) => {
+    setPlanModalPatientId(patientId);
     setShowPlanModal(true);
   };
 
@@ -378,61 +326,10 @@ export function DashboardClient({
       }
 
       setPatients((prev) => [res.data!, ...prev]);
-      setSelectedPatientId(res.data.id);
       setNewPatientName("");
       setNewPatientContact("");
       setShowPatientModal(false);
       router.refresh();
-    });
-  };
-
-  // Handle Create Plan
-  const handleCreatePlan = (e: React.FormEvent) => {
-    e.preventDefault();
-    setModalError("");
-
-    startTransition(async () => {
-      let patientIdToUse = selectedPatientId;
-
-      if (isNewPatientInPlan) {
-        if (!quickPatientName.trim()) {
-          setModalError("Yeni hasta için ad ve soyad zorunludur.");
-          return;
-        }
-        const patRes = await createPatientAction(
-          quickPatientName.trim(),
-          quickPatientContact.trim(),
-          workspaceId
-        );
-        if (!patRes.success || !patRes.data) {
-          setModalError(patRes.error || "Hasta kaydedilemedi.");
-          return;
-        }
-        patientIdToUse = patRes.data.id;
-        setPatients((prev) => [patRes.data!, ...prev]);
-      }
-
-      if (!patientIdToUse) {
-        setModalError("Lütfen bir hasta seçin veya yeni hasta tanımlayın.");
-        return;
-      }
-
-      const title = newPlanTitle.trim() || "Tedavi Planı";
-      const planRes = await createPlanAction(
-        patientIdToUse,
-        title,
-        [],
-        workspaceId,
-        initialSettings.currency || "TRY"
-      );
-
-      if (!planRes.success || !planRes.data) {
-        setModalError(planRes.error || "Plan oluşturulamadı.");
-        return;
-      }
-
-      setShowPlanModal(false);
-      router.push(`/app/plans/${planRes.data.id}`);
     });
   };
 
@@ -477,12 +374,7 @@ export function DashboardClient({
               icon={PlusCircle}
               label="Yeni Plan"
               primary
-              onClick={() => {
-                setModalError("");
-                setIsNewPatientInPlan(patients.length === 0);
-                setNewPlanTitle("");
-                setShowPlanModal(true);
-              }}
+              onClick={() => openPlanModal()}
             />
           </div>
         </div>
@@ -617,12 +509,7 @@ export function DashboardClient({
                   {!planSearch.trim() && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setModalError("");
-                      setIsNewPatientInPlan(patients.length === 0);
-                      setNewPlanTitle("");
-                      setShowPlanModal(true);
-                    }}
+                    onClick={() => openPlanModal()}
                     className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 py-2.5 text-base font-semibold text-white shadow-md shadow-[#0b1f4d]/25"
                   >
                     <Plus className="size-4" strokeWidth={2.2} />
@@ -813,296 +700,22 @@ export function DashboardClient({
         </div>
       </section>
 
-      {/* YENİ TEDAVİ PLANI MODALI */}
-      {showPlanModal && (
-        <div className="tp-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-xl">
-          <div className="tp-modal-enter w-full max-w-lg overflow-visible rounded-[2rem] border border-slate-200/80 bg-white p-7 shadow-2xl shadow-slate-900/15">
-            {/* Modal Üst Başlık */}
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 items-center justify-center text-[#0b1f4d]">
-                  <FileText className="size-5" strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-slate-950">
-                    Yeni Tedavi Planı Oluştur
-                  </h3>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowPlanModal(false);
-                  setIsPatientDropdownOpen(false);
-                }}
-                className="tp-icon-btn flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreatePlan} className="mt-6 space-y-5">
-              {modalError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs font-medium text-rose-800">
-                  {modalError}
-                </div>
-              )}
-
-              {/* Hasta Seçim Segmenti (Tab) */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                  Hasta Bilgisi
-                </label>
-
-                {patients.length > 0 && (
-                  <div className="mt-2 flex rounded-xl border border-slate-200/80 bg-slate-100/80 p-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsNewPatientInPlan(false);
-                        setIsPatientDropdownOpen(false);
-                      }}
-                      className={`tp-tab flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold ${
-                        !isNewPatientInPlan
-                          ? "bg-white text-slate-950 shadow-xs"
-                          : "text-slate-500 hover:text-slate-800"
-                      }`}
-                    >
-                      <Users className="size-3.5" />
-                      <span>Kayıtlı Hasta Seç</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsNewPatientInPlan(true);
-                        setIsPatientDropdownOpen(false);
-                      }}
-                      className={`tp-tab flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold ${
-                        isNewPatientInPlan
-                          ? "bg-white text-slate-950 shadow-xs"
-                          : "text-slate-500 hover:text-slate-800"
-                      }`}
-                    >
-                      <UserPlus className="size-3.5" />
-                      <span>+ Yeni Hasta Tanımla</span>
-                    </button>
-                  </div>
-                )}
-
-                {/* Kayıtlı Hasta Seçimi (ÖZEL COMBOBOX DROPDOWN) */}
-                {!isNewPatientInPlan && patients.length > 0 ? (
-                  <div ref={dropdownRef} className="relative mt-2.5">
-                    {/* Tetikleyici Buton */}
-                    <button
-                      type="button"
-                      onClick={() => setIsPatientDropdownOpen((prev) => !prev)}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/60 p-3 text-left transition hover:border-slate-300 hover:bg-slate-50 focus:border-slate-900 focus:bg-white focus:outline-hidden"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 font-bold text-xs text-white">
-                          {selectedPatient ? getInitials(selectedPatient.name) : "H"}
-                        </div>
-                        <div>
-                          <div className="text-sm font-semibold text-slate-900">
-                            {selectedPatient?.name || "Hasta Seçin"}
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            {selectedPatient?.contact
-                              ? selectedPatient.contact
-                              : "İletişim bilgisi yok"}
-                          </div>
-                        </div>
-                      </div>
-                      <ChevronDown
-                        className={`size-4 text-slate-400 transition-transform duration-200 ${
-                          isPatientDropdownOpen ? "rotate-180 text-slate-700" : ""
-                        }`}
-                      />
-                    </button>
-
-                    {/* Açılır Liste */}
-                    {isPatientDropdownOpen && (
-                      <div className="absolute left-0 top-full z-60 mt-2 w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/15">
-                        {/* Arama Girişi */}
-                        <div className="relative border-b border-slate-100 pb-2">
-                          <Search className="pointer-events-none absolute left-3 top-2.5 size-3.5 text-slate-400" />
-                          <input
-                            type="text"
-                            placeholder="Hasta adı veya telefon ara..."
-                            value={patientSearch}
-                            onChange={(e) => setPatientSearch(e.target.value)}
-                            autoFocus
-                            className="w-full rounded-xl bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden"
-                          />
-                        </div>
-
-                        {/* Hasta Listesi */}
-                        <div className="mt-1.5 max-h-52 overflow-y-auto space-y-1">
-                          {filteredPatients.length === 0 ? (
-                            <div className="py-4 text-center text-xs text-slate-400">
-                              Eşleşen hasta bulunamadı.
-                            </div>
-                          ) : (
-                            filteredPatients.map((pat) => {
-                              const isSelected = pat.id === selectedPatientId;
-                              return (
-                                <button
-                                  key={pat.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedPatientId(pat.id);
-                                    setIsPatientDropdownOpen(false);
-                                  }}
-                                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl p-2.5 text-left transition ${
-                                    isSelected
-                                      ? "bg-slate-900 text-white"
-                                      : "hover:bg-slate-50 text-slate-800"
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-2.5">
-                                    <div
-                                      className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
-                                        isSelected
-                                          ? "bg-white/20 text-white"
-                                          : "bg-slate-100 text-slate-700"
-                                      }`}
-                                    >
-                                      {getInitials(pat.name)}
-                                    </div>
-                                    <div>
-                                      <p className="text-xs font-semibold leading-tight">
-                                        {pat.name}
-                                      </p>
-                                      <p
-                                        className={`text-[11px] ${
-                                          isSelected ? "text-slate-300" : "text-slate-400"
-                                        }`}
-                                      >
-                                        {pat.contact || "İletişim yok"}
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  {isSelected && <Check className="size-4 text-white" />}
-                                </button>
-                              );
-                            })
-                          )}
-                        </div>
-
-                        {/* Hızlı Yeni Hasta Butonu */}
-                        <div className="mt-2 border-t border-slate-100 pt-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsNewPatientInPlan(true);
-                              setIsPatientDropdownOpen(false);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold text-blue-600 hover:bg-blue-50 transition"
-                          >
-                            <Plus className="size-3.5" />
-                            <span>Yeni Hasta Kaydı Başlat</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  /* Yeni Hasta Tanımlama Alanları */
-                  <div className="mt-3 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600">
-                        Hasta Adı ve Soyadı *
-                      </label>
-                      <div className="relative mt-1">
-                        <User className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="Örn: Ayşe Demir"
-                          value={quickPatientName}
-                          onChange={(e) => setQuickPatientName(e.target.value)}
-                          required
-                          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-hidden"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600">
-                        Telefon / İletişim Bilgisi
-                      </label>
-                      <div className="relative mt-1">
-                        <Phone className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="Örn: +90 532 000 00 00"
-                          value={quickPatientContact}
-                          onChange={(e) => setQuickPatientContact(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-hidden"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Plan Başlığı & Hızlı Şablon Önerileri */}
-              <div className="border-t border-slate-100 pt-4">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                  Tedavi Plan Başlığı
-                </label>
-                <div className="relative mt-2">
-                  <FileText className="pointer-events-none absolute left-3.5 top-3 size-4 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Örn: Estetik Gülüş Tasarımı ve İmplant"
-                    value={newPlanTitle}
-                    onChange={(e) => setNewPlanTitle(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-hidden"
-                  />
-                </div>
-
-                {/* Hızlı Öneri Çipleri */}
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {TITLE_SUGGESTIONS.map((sug) => (
-                    <button
-                      key={sug}
-                      type="button"
-                      onClick={() => setNewPlanTitle(sug)}
-                      className="cursor-pointer rounded-lg border border-slate-200/80 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-                    >
-                      {sug}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Modal Alt Butonlar */}
-              <div className="mt-7 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPlanModal(false);
-                    setIsPatientDropdownOpen(false);
-                  }}
-                  className="tp-btn cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                >
-                  Vazgeç
-                </button>
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-6 py-2.5 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
-                >
-                  <span>{isPending ? "Oluşturuluyor..." : "Planı Başlat & Düzenle"}</span>
-                  <ArrowRight className="size-3.5" />
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <CreatePlanModal
+        open={showPlanModal}
+        onClose={() => {
+          setShowPlanModal(false);
+          setPlanModalPatientId(undefined);
+        }}
+        workspaceId={workspaceId}
+        patients={patients}
+        initialPatientId={planModalPatientId}
+        currency={initialSettings.currency || "TRY"}
+        onPatientCreated={(patient) =>
+          setPatients((prev) =>
+            prev.some((p) => p.id === patient.id) ? prev : [patient, ...prev]
+          )
+        }
+      />
 
       {/* YENİ HASTA EKLE MODALI */}
       {showPatientModal && (

@@ -1,29 +1,46 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
 import {
   Building2,
-  Check,
   ChevronLeft,
   ChevronRight,
+  ImageIcon,
   Loader2,
-  Palette as PaletteIcon,
-  Stethoscope,
+  Coins,
   Tags,
+  Trash2,
+  Upload,
 } from "lucide-react";
 
-import type { ClinicSettings, Locale, Palette } from "@/modules/clinic/domain/clinic";
+import type { ClinicSettings, Locale } from "@/modules/clinic/domain/clinic";
 import {
   isPlaceholderAddress,
   isPlaceholderPhone,
   validateClinicStep,
-  validateDoctorStep,
   type FieldErrors,
 } from "@/modules/clinic/domain/setup";
+import {
+  formatBytes,
+  isBodySizeLimitError,
+  MEDIA_MAX_BYTES,
+  validateImageFile,
+} from "@/shared/media";
 import type { Currency } from "@/shared/money";
+import { AlertPopup } from "@/ui/alert-popup";
 import { PriceInput } from "@/ui/price-input";
 
-import { updateClinicSettingsAction } from "../(clinic)/app/actions";
+import {
+  updateClinicSettingsAction,
+  uploadMediaAction,
+} from "../(clinic)/app/actions";
+import { getMediaUrl } from "../(clinic)/app/_ui/clinic-shared";
 import {
   ensureCatalogAction,
   savePricesAction,
@@ -134,13 +151,60 @@ export function ClinicStep({
     isPlaceholderAddress(settings.address) ? "" : settings.address
   );
   const [hours, setHours] = useState(settings.hours);
+  const [logoKey, setLogoKey] = useState(settings.logoKey ?? "");
+  const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState<FieldErrors<"name" | "phone" | "email" | "address">>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const logoInputId = "setup-clinic-logo";
+  const logoUrl = getMediaUrl(logoKey);
 
   function clear(key: "name" | "phone" | "email" | "address") {
     setErrors((prev) => ({ ...prev, [key]: undefined }));
     setFailure(null);
+  }
+
+  async function onLogoChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setFailure(validationError);
+      setAlertMessage(validationError);
+      return;
+    }
+
+    setUploading(true);
+    setFailure(null);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("kind", "logo");
+    try {
+      const res = await uploadMediaAction(formData);
+      setUploading(false);
+      if (res.unauthenticated) {
+        window.location.replace("/login");
+        return;
+      }
+      if (res.success && res.data?.key) setLogoKey(res.data.key);
+      else {
+        const msg = res.error ?? "Logo yüklenemedi.";
+        setFailure(msg);
+        setAlertMessage(msg);
+      }
+    } catch (err: unknown) {
+      setUploading(false);
+      const msg = isBodySizeLimitError(err)
+        ? `Dosya çok büyük. En fazla ${formatBytes(MEDIA_MAX_BYTES)} yükleyebilirsiniz.`
+        : err instanceof Error
+          ? err.message
+          : "Logo yüklenemedi.";
+      setFailure(msg);
+      setAlertMessage(msg);
+    }
   }
 
   async function save() {
@@ -154,6 +218,7 @@ export function ClinicStep({
       email: email.trim(),
       address: address.trim(),
       hours: hours.trim(),
+      logoKey: logoKey.trim(),
       locale,
     });
     setBusy(false);
@@ -170,6 +235,60 @@ export function ClinicStep({
         subtitle="Teklif ve hasta sayfalarında görünen temel iletişim bilgileriniz."
       />
       <GlassGroup footer="Bu bilgiler tedavi planı PDF’inde ve hastaya giden bağlantıda yer alır.">
+        <div className="flex items-center gap-4 px-4 py-3">
+          <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/[0.08] ring-1 ring-white/10">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt="Klinik logosu" className="size-full object-contain p-1.5" />
+            ) : (
+              <ImageIcon className="size-6 text-white/35" strokeWidth={1.5} />
+            )}
+          </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/45">
+              Logo
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id={logoInputId}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => void onLogoChange(e)}
+                data-testid="setup-clinic-logo"
+              />
+              <label
+                htmlFor={logoInputId}
+                className={cx(
+                  "setup-pill inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold text-white/90 transition",
+                  uploading && "pointer-events-none opacity-60"
+                )}
+              >
+                {uploading ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Upload className="size-3.5" />
+                )}
+                {logoKey ? "Değiştir" : "Logo yükle"}
+              </label>
+              {logoKey ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLogoKey("");
+                    setFailure(null);
+                  }}
+                  disabled={uploading || busy}
+                  className="inline-flex size-9 items-center justify-center rounded-full text-rose-300/90 transition hover:bg-rose-400/10"
+                  title="Logoyu kaldır"
+                  aria-label="Logoyu kaldır"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
         <GlassField id="setup-name" label="Klinik adı" error={errors.name}>
           <GlassInput
             id="setup-name"
@@ -240,93 +359,18 @@ export function ClinicStep({
         onBack={onBack}
         primaryLabel="Devam"
         onPrimary={() => void save()}
-        busy={busy}
+        busy={busy || uploading}
         error={failure}
+      />
+      <AlertPopup
+        open={Boolean(alertMessage)}
+        title="Dosya yüklenemedi"
+        message={alertMessage ?? ""}
+        onClose={() => setAlertMessage(null)}
       />
     </div>
   );
 }
-
-/* ── 2 · Hekim ────────────────────────────────────────────────────────── */
-
-export function DoctorStep({ settings, onBack, onSaved }: SettingsStepProps) {
-  const clinicName = settings.name.trim();
-  const signer = settings.signerName.trim();
-  const [name, setName] = useState(
-    settings.doctor.name || (signer && signer !== clinicName ? signer : "")
-  );
-  const [title, setTitle] = useState(
-    settings.doctor.title || settings.signerTitle || "Diş Hekimi"
-  );
-  const [errors, setErrors] = useState<FieldErrors<"name" | "title">>({});
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-
-  async function save() {
-    const found = validateDoctorStep({ name, title });
-    setErrors(found);
-    if (Object.keys(found).length) return;
-    setBusy(true);
-    const { next, error } = await saveSettings(settings, {
-      signerName: name.trim(),
-      signerTitle: title.trim(),
-      doctor: { ...settings.doctor, name: name.trim(), title: title.trim() },
-    });
-    setBusy(false);
-    if (next) onSaved(next);
-    else setFailure(error ?? "Kaydedilemedi.");
-  }
-
-  return (
-    <div className="space-y-6">
-      <StepHero
-        icon={Stethoscope}
-        tint="doctor"
-        title="Hekim"
-        subtitle="Planı hazırlayan ve imzalayan hekimin adı ve unvanı."
-      />
-      <GlassGroup footer="Teklif sayfasındaki imza bloğu ve hasta sunumunda kullanılır.">
-        <GlassField id="setup-doctor-name" label="Hekim adı" error={errors.name}>
-          <GlassInput
-            id="setup-doctor-name"
-            value={name}
-            invalid={Boolean(errors.name)}
-            placeholder="Örn. Dt. Ayşe Yılmaz"
-            data-testid="setup-doctor-name"
-            onChange={(e) => {
-              setName(e.target.value);
-              setErrors((p) => ({ ...p, name: undefined }));
-              setFailure(null);
-            }}
-          />
-        </GlassField>
-        <GlassField id="setup-doctor-title" label="Unvan" error={errors.title}>
-          <GlassInput
-            id="setup-doctor-title"
-            value={title}
-            invalid={Boolean(errors.title)}
-            placeholder="Örn. Başhekim, Periodontolog"
-            data-testid="setup-doctor-title"
-            onChange={(e) => {
-              setTitle(e.target.value);
-              setErrors((p) => ({ ...p, title: undefined }));
-              setFailure(null);
-            }}
-          />
-        </GlassField>
-      </GlassGroup>
-      <StepFooter
-        onBack={onBack}
-        primaryLabel="Devam"
-        onPrimary={() => void save()}
-        busy={busy}
-        error={failure}
-      />
-    </div>
-  );
-}
-
-/* ── 3 · Tercihler ────────────────────────────────────────────────────── */
 
 const CURRENCIES: { code: Currency; symbol: string; label: string }[] = [
   { code: "TRY", symbol: "₺", label: "Türk Lirası" },
@@ -334,18 +378,12 @@ const CURRENCIES: { code: Currency; symbol: string; label: string }[] = [
   { code: "USD", symbol: "$", label: "ABD Doları" },
 ];
 
-const PALETTES: { key: Palette; label: string; accent: string; base: string }[] = [
-  { key: "navy", label: "Lacivert", accent: "#2563eb", base: "#0f172a" },
-  { key: "forest", label: "Zümrüt", accent: "#059669", base: "#064e3b" },
-  { key: "rose", label: "Gül", accent: "#e11d48", base: "#881337" },
-  { key: "slate", label: "Arduvaz", accent: "#64748b", base: "#334155" },
-];
 
 const LOCALES: { code: Locale; label: string }[] = [
   { code: "tr", label: "Türkçe" },
   { code: "en", label: "English" },
-  { code: "ar", label: "Arabic" },
-  { code: "ru", label: "Russia" },
+  { code: "ar", label: "العربية" },
+  { code: "ru", label: "Русский" },
 ];
 
 export function Segmented<T extends string>({
@@ -399,14 +437,13 @@ export function PrefsStep({
   onSaved,
 }: SettingsStepProps) {
   const [currency, setCurrency] = useState<Currency>(settings.currency);
-  const [palette, setPalette] = useState<Palette>(settings.palette);
   const [locale, setLocale] = useState<Locale>(settings.locale);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
   async function save() {
     setBusy(true);
-    const { next, error } = await saveSettings(settings, { currency, palette, locale });
+    const { next, error } = await saveSettings(settings, { currency, locale });
     setBusy(false);
     if (next) onSaved(next);
     else setFailure(error ?? "Kaydedilemedi.");
@@ -415,10 +452,10 @@ export function PrefsStep({
   return (
     <div className="space-y-6">
       <StepHero
-        icon={PaletteIcon}
+        icon={Coins}
         tint="prefs"
         title="Tercihler"
-        subtitle="Para birimi, rapor dili ve teklif belgelerinizin renk teması."
+        subtitle="Para birimi ve rapor dili — her planda da değiştirilebilir."
       />
       <GlassGroup title="Para Birimi">
         <div className="p-2">
@@ -442,49 +479,6 @@ export function PrefsStep({
             options={LOCALES.map((l) => ({ value: l.code, label: l.label }))}
             onChange={setLocale}
           />
-        </div>
-      </GlassGroup>
-      <GlassGroup title="Renk Teması">
-        <div
-          role="radiogroup"
-          aria-label="Renk teması"
-          className="grid grid-cols-4 gap-2 p-3"
-          data-testid="setup-palette"
-        >
-          {PALETTES.map((p) => {
-            const active = p.key === palette;
-            return (
-              <button
-                key={p.key}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setPalette(p.key)}
-                className={cx(
-                  "flex cursor-pointer flex-col items-center gap-2 rounded-[14px] px-1 py-2.5 transition duration-200",
-                  active ? "bg-white/[0.14] ring-1 ring-white/30" : "hover:bg-white/[0.08]"
-                )}
-              >
-                <span
-                  aria-hidden
-                  className="relative size-9 rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
-                  style={{ background: `linear-gradient(135deg, ${p.base}, ${p.accent})` }}
-                >
-                  {active ? (
-                    <Check className="absolute inset-0 m-auto size-4 text-white" strokeWidth={3} />
-                  ) : null}
-                </span>
-                <span
-                  className={cx(
-                    "text-[12px] font-semibold",
-                    active ? "text-white" : "text-white/55"
-                  )}
-                >
-                  {p.label}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </GlassGroup>
       <StepFooter
@@ -599,7 +593,7 @@ export function PricesStep({
           </PillButton>
         </div>
       ) : (
-        <GlassGroup footer="Fiyatları sonra Klinik & Şablon sayfasından da değiştirebilirsiniz.">
+        <GlassGroup footer="Fiyatları sonra Klinik profilinden de değiştirebilirsiniz.">
           <div className="max-h-[320px] divide-y divide-white/[0.08] overflow-y-auto overscroll-contain">
             {catalog.treatments.map((t) => (
               <div key={String(t.id)} className="flex items-center gap-3 px-4 py-2.5">
@@ -633,6 +627,10 @@ export function PricesStep({
         onPrimary={() => void save()}
         busy={busy}
         disabled={loading || Boolean(loadError) || catalog.treatments.length === 0}
+        secondary={{
+          label: "Şimdilik atla",
+          onClick: () => onDone(catalog),
+        }}
         error={failure}
       />
     </div>

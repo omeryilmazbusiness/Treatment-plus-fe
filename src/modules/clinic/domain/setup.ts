@@ -3,15 +3,15 @@ import type { ClinicSettings } from "./clinic";
 /**
  * İlk kurulum sihirbazı — saf kurallar (React/Next yok).
  *
- * Adımlar: klinik kimliği → hekim → tercihler → fiyat listesi.
- * `clinic` ve `doctor` zorunlu; `prefs` ve `prices` isteğe bağlıdır ama
+ * Adımlar: klinik kimliği → tercihler → fiyat listesi.
+ * `clinic` zorunlu; `prefs` ve `prices` isteğe bağlıdır ama
  * fiyat listesi (tedavi kataloğu) olmadan teklif hazırlanamaz.
  */
-export const SETUP_STEPS = ["clinic", "doctor", "prefs", "prices"] as const;
+export const SETUP_STEPS = ["clinic", "prefs", "prices"] as const;
 export type SetupStepKey = (typeof SETUP_STEPS)[number];
 export type SetupStepStatus = "pending" | "done";
 
-export const REQUIRED_SETUP_STEPS: readonly SetupStepKey[] = ["clinic", "doctor"];
+export const REQUIRED_SETUP_STEPS: readonly SetupStepKey[] = ["clinic"];
 
 export type SetupStep = {
   key: SetupStepKey;
@@ -59,27 +59,8 @@ export function validateClinicStep(
   return errors;
 }
 
-export type DoctorStepDraft = { name: string; title: string };
-
-export function validateDoctorStep(
-  draft: DoctorStepDraft
-): FieldErrors<keyof DoctorStepDraft> {
-  const errors: FieldErrors<keyof DoctorStepDraft> = {};
-  if (draft.name.trim().length < 2) errors.name = "Hekim adını girin.";
-  if (draft.title.trim().length < 2) errors.title = "Unvanı girin.";
-  return errors;
-}
-
 export function clinicStepComplete(settings: ClinicSettings): boolean {
   return Object.keys(validateClinicStep(settings)).length === 0;
-}
-
-export function doctorStepComplete(settings: ClinicSettings): boolean {
-  return (
-    Object.keys(
-      validateDoctorStep({ name: settings.doctor.name, title: settings.doctor.title })
-    ).length === 0
-  );
 }
 
 /**
@@ -96,7 +77,6 @@ export function buildSetupOverview(
 ): SetupOverview {
   const status: Record<SetupStepKey, SetupStepStatus> = {
     clinic: clinicStepComplete(settings) ? "done" : "pending",
-    doctor: doctorStepComplete(settings) ? "done" : "pending",
     prefs: opts.prefsConfirmed ? "done" : "pending",
     prices: opts.treatmentCount > 0 ? "done" : "pending",
   };

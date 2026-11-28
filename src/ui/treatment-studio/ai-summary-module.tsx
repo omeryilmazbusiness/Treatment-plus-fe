@@ -4,7 +4,6 @@ import React, { useMemo, useState, useEffect } from "react";
 import {
   Activity,
   AlertCircle,
-  ArrowRight,
   Bot,
   Calendar,
   CheckCircle2,
@@ -35,7 +34,7 @@ interface AiSummaryModuleProps {
   conditions: Record<string, ToothCondition>;
   visits: StudioVisit[];
   currency?: "EUR" | "USD" | "TRY";
-  onNavigateToOverview: () => void;
+  onNavigateToOverview?: () => void;
 }
 
 interface ClinicalPrognosis {
@@ -58,7 +57,6 @@ export function AiSummaryModule({
   conditions,
   visits,
   currency = "EUR",
-  onNavigateToOverview,
 }: AiSummaryModuleProps) {
   // Extract diagnosed teeth by condition
   const diagnosedTeeth = useMemo(() => {
@@ -675,17 +673,6 @@ export function AiSummaryModule({
           </div>
         )}
 
-        {/* Footer Navigation Button */}
-        <div className="pt-2 flex justify-end">
-          <button
-            type="button"
-            onClick={onNavigateToOverview}
-            className="flex items-center gap-2 rounded-xl bg-slate-900 text-white px-5 py-2.5 text-xs font-bold hover:bg-slate-800 transition shadow-sm cursor-pointer"
-          >
-            <span>Hasta Sunumuna Geç (Overview)</span>
-            <ArrowRight className="size-4" />
-          </button>
-        </div>
       </div>
     </div>
   );

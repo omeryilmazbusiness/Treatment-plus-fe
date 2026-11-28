@@ -38,6 +38,29 @@ const CONDITION_LABELS_TR: Record<ToothCondition, string> = {
   bridge: "Köprü",
 };
 
+/** Compact single-word labels under teeth (intact stays blank). */
+const CONDITION_SHORT_TR: Record<ToothCondition, string> = {
+  intact: "",
+  missing: "Eksik",
+  filled: "Dolgu",
+  caries: "Çürük",
+  root_canal: "Kanal",
+  implant: "İmplant",
+  crown: "Kuron",
+  bridge: "Köprü",
+};
+
+const CONDITION_SHORT_CLASS: Record<ToothCondition, string> = {
+  intact: "",
+  missing: "text-rose-600",
+  filled: "text-sky-600",
+  caries: "text-amber-700",
+  root_canal: "text-purple-600",
+  implant: "text-teal-600",
+  crown: "text-orange-600",
+  bridge: "text-indigo-600",
+};
+
 interface FdiOdontogramProps {
   conditions: Record<string, ToothCondition>;
   selectedTeeth: string[];
@@ -216,7 +239,9 @@ export function FdiOdontogram({
                 conditions[nextTooth] === "implant");
 
             const treatments = activeTreatments[tooth] || [];
+            const hasPlan = treatments.length > 0;
             const meta = TOOTH_METADATA[tooth];
+            const treatmentHint = hasPlan ? ` • ${treatments.join(", ")}` : "";
 
             return (
               <div
@@ -229,21 +254,27 @@ export function FdiOdontogram({
                 } ${
                   isSelected
                     ? "bg-slate-900/10 ring-2 ring-slate-800 shadow-xs scale-[1.04] z-10"
+                    : hasPlan
+                    ? "bg-emerald-50/90 ring-1 ring-emerald-200/80"
                     : !readonly
                     ? "hover:bg-slate-100/70 hover:shadow-2xs"
                     : ""
                 }`}
-                title={`#${tooth} ${meta?.nameTr || ""} • ${CONDITION_LABELS_TR[condition]}`}
+                title={`#${tooth} ${meta?.nameTr || ""} • ${CONDITION_LABELS_TR[condition]}${treatmentHint}`}
               >
                 {/* Tooth Visual SVG representation (Upper jaw - roots point up) */}
-                <div className="relative h-20 w-full max-w-[38px] flex items-center justify-center">
+                <div
+                  className={`relative h-20 w-full max-w-[38px] flex items-center justify-center transition ${
+                    hasPlan && !isSelected ? "opacity-80" : ""
+                  }`}
+                >
                   <AnatomicalToothSvg
                     fdi={tooth}
                     jaw="upper"
                     type={meta?.type || "molar"}
                     condition={condition}
                     isSelected={isSelected}
-                    hasTreatments={treatments.length > 0}
+                    hasTreatments={hasPlan}
                     connectLeft={connectLeft}
                     connectRight={connectRight}
                   />
@@ -254,6 +285,8 @@ export function FdiOdontogram({
                   className={`mt-1 text-[11px] font-bold transition ${
                     isSelected
                       ? "text-slate-950 font-black"
+                      : hasPlan
+                      ? "text-emerald-700"
                       : condition !== "intact"
                       ? "text-slate-900"
                       : "text-slate-600 group-hover:text-slate-900"
@@ -262,10 +295,17 @@ export function FdiOdontogram({
                   {tooth}
                 </span>
 
-                {/* Condition Indicator dot */}
-                <span
-                  className={`mt-0.5 size-1.5 rounded-full transition-all ${CONDITION_DOT_CLASS[condition]}`}
-                />
+                {condition === "intact" ? (
+                  <span
+                    className={`mt-0.5 size-1.5 rounded-full transition-all ${CONDITION_DOT_CLASS.intact}`}
+                  />
+                ) : (
+                  <span
+                    className={`mt-0.5 max-w-full truncate text-[8px] font-semibold leading-none tracking-tight ${CONDITION_SHORT_CLASS[condition]}`}
+                  >
+                    {CONDITION_SHORT_TR[condition]}
+                  </span>
+                )}
               </div>
             );
           })}
@@ -303,7 +343,9 @@ export function FdiOdontogram({
                 conditions[nextTooth] === "implant");
 
             const treatments = activeTreatments[tooth] || [];
+            const hasPlan = treatments.length > 0;
             const meta = TOOTH_METADATA[tooth];
+            const treatmentHint = hasPlan ? ` • ${treatments.join(", ")}` : "";
 
             return (
               <div
@@ -316,22 +358,21 @@ export function FdiOdontogram({
                 } ${
                   isSelected
                     ? "bg-slate-900/10 ring-2 ring-slate-800 shadow-xs scale-[1.04] z-10"
+                    : hasPlan
+                    ? "bg-emerald-50/90 ring-1 ring-emerald-200/80"
                     : !readonly
                     ? "hover:bg-slate-100/70 hover:shadow-2xs"
                     : ""
                 }`}
-                title={`#${tooth} ${meta?.nameTr || ""} • ${CONDITION_LABELS_TR[condition]}`}
+                title={`#${tooth} ${meta?.nameTr || ""} • ${CONDITION_LABELS_TR[condition]}${treatmentHint}`}
               >
-                {/* Condition Indicator dot */}
-                <span
-                  className={`mb-0.5 size-1.5 rounded-full transition-all ${CONDITION_DOT_CLASS[condition]}`}
-                />
-
                 {/* Tooth Number */}
                 <span
                   className={`mb-1 text-[11px] font-bold transition ${
                     isSelected
                       ? "text-slate-950 font-black"
+                      : hasPlan
+                      ? "text-emerald-700"
                       : condition !== "intact"
                       ? "text-slate-900"
                       : "text-slate-600 group-hover:text-slate-900"
@@ -341,18 +382,34 @@ export function FdiOdontogram({
                 </span>
 
                 {/* Tooth Visual SVG representation (Lower jaw - roots point down) */}
-                <div className="relative h-20 w-full max-w-[38px] flex items-center justify-center">
+                <div
+                  className={`relative h-20 w-full max-w-[38px] flex items-center justify-center transition ${
+                    hasPlan && !isSelected ? "opacity-80" : ""
+                  }`}
+                >
                   <AnatomicalToothSvg
                     fdi={tooth}
                     jaw="lower"
                     type={meta?.type || "molar"}
                     condition={condition}
                     isSelected={isSelected}
-                    hasTreatments={treatments.length > 0}
+                    hasTreatments={hasPlan}
                     connectLeft={connectLeft}
                     connectRight={connectRight}
                   />
                 </div>
+
+                {condition === "intact" ? (
+                  <span
+                    className={`mt-0.5 size-1.5 rounded-full transition-all ${CONDITION_DOT_CLASS.intact}`}
+                  />
+                ) : (
+                  <span
+                    className={`mt-0.5 max-w-full truncate text-[8px] font-semibold leading-none tracking-tight ${CONDITION_SHORT_CLASS[condition]}`}
+                  >
+                    {CONDITION_SHORT_TR[condition]}
+                  </span>
+                )}
               </div>
             );
           })}

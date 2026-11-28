@@ -13,9 +13,10 @@ async function ClinicSettingsContent({ searchParams }: PageProps) {
   await connection();
   const sp = searchParams ? await searchParams : {};
   const rawTab = sp.tab;
+  const allowed = ["general", "media", "doctor", "pdf", "pricing"] as const;
   const initialTab =
-    rawTab && ["general", "media", "doctor", "pdf", "pricing"].includes(rawTab)
-      ? (rawTab as "general" | "media" | "doctor" | "pdf" | "pricing")
+    rawTab && (allowed as readonly string[]).includes(rawTab)
+      ? (rawTab as (typeof allowed)[number])
       : "general";
 
   const result = await fetchClinicSettingsDataAction();
@@ -55,7 +56,7 @@ export default function ClinicSettingsPage(props: PageProps) {
     <Suspense
       fallback={
         <div className="flex h-64 items-center justify-center text-sm text-slate-400">
-          Klinik ve şablon ayarları yükleniyor...
+          Klinik profili yükleniyor...
         </div>
       }
     >

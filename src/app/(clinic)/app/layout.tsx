@@ -7,6 +7,7 @@ import { readRawSession } from "@/platform/auth/session";
 import { Mark } from "@/ui/mark";
 import { AppTabs } from "./app-tabs";
 import { ClinicNav } from "./clinic-nav";
+import { HeaderContextSlot } from "./header-context-slot";
 import { LogoutButton } from "./logout-button";
 import { MotionShell } from "./motion-shell";
 
@@ -41,8 +42,14 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
         <ClinicNav />
       </aside>
 
-      {/* Sabit header — beyaz premium */}
-      <header className="fixed left-3 right-3 top-3 z-[55] flex h-16 items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-3 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.18)] sm:px-4 lg:left-[16.5rem] lg:right-5 lg:top-5">
+      {/* Frosted top veil — blurs content in the gap above / under the floating header */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-[54] h-[5.75rem] bg-[#f7f8fa]/72 backdrop-blur-2xl backdrop-saturate-150 [mask-image:linear-gradient(to_bottom,black_0%,black_68%,transparent_100%)] lg:left-[16.5rem] lg:right-0 lg:h-[7.25rem]"
+      />
+
+      {/* Sabit header — frosted glass */}
+      <header className="fixed left-3 right-3 top-3 z-[55] flex h-16 items-center gap-3 rounded-2xl border border-white/70 bg-white/80 px-3 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.18)] backdrop-blur-xl backdrop-saturate-150 sm:px-4 lg:left-[16.5rem] lg:right-5 lg:top-5">
         <Link href="/app" className="flex shrink-0 items-center lg:hidden" aria-label="Treatment+">
           <Mark className="size-7" />
         </Link>
@@ -50,6 +57,8 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={<div className="min-w-0 flex-1" />}>
           <AppTabs />
         </Suspense>
+
+        <HeaderContextSlot />
 
         <Suspense fallback={<div className="h-9 w-24 animate-pulse rounded-lg bg-slate-100" />}>
           <SessionChip />

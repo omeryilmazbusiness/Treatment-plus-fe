@@ -148,9 +148,9 @@ export function ClassicPlanClient({
   const palette = plan.palette || clinicSettings?.palette || "navy";
   const [locale] = useState<"tr" | "en" | "ar" | "ru">(
     (clinicSettings?.locale && clinicSettings.locale !== "tr" ? clinicSettings.locale : "") ||
-    plan.locale ||
-    clinicSettings?.locale ||
-    "tr"
+      plan.locale ||
+      clinicSettings?.locale ||
+      "tr"
   );
   const [currency, setCurrency] = useState<Currency>(
     plan.currency || clinicSettings?.currency || "TRY"
@@ -1068,7 +1068,7 @@ export function ClassicPlanClient({
           }}
           initialClinic={{
             name: clinicSettings?.name || "Treatment+ Dental Clinic",
-            doctorName: clinicSettings?.signerName || "Dr. Selin Yılmaz",
+            doctorName: clinicSettings?.signerName || clinicSettings?.name || "",
             phone: clinicSettings?.phone || "+90 (212) 555 0199",
             whatsapp: clinicSettings?.phone || "",
             address: clinicSettings?.address || "İstanbul",
@@ -1088,7 +1088,7 @@ export function ClassicPlanClient({
           initialDiscounts={discounts}
           onDiscountsChange={setDiscounts}
           initialCurrency={currency === "TRY" ? "TRY" : currency === "USD" ? "USD" : "EUR"}
-          initialLocale={locale}
+          initialLocale={locale === "en" ? "en" : "tr"}
           onSave={handleStudioSave}
           onItemsChange={handleStudioItemsChange}
           onVisitsChange={handleStudioVisitsChange}
