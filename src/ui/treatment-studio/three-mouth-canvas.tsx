@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import gsap from "gsap";
-import { RotateCcw, Video } from "lucide-react";
+import { Play, RotateCcw, Sparkles, Video } from "lucide-react";
 import type { AnimationTimelineStage, ToothCondition } from "./types";
 import {
   clearSceneProps,
@@ -145,8 +145,11 @@ export function ThreeMouthCanvas({
     const container = mountRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 600;
-    const height = container.clientHeight || 500;
+    let cancelled = false;
+    setLoading(true);
+    setLoadProgress(0);
+    const width = Math.max(container.clientWidth || 0, 600);
+    const height = Math.max(container.clientHeight || 0, 500);
 
     // 1. Scene
     const scene = new THREE.Scene();
@@ -201,12 +204,11 @@ export function ThreeMouthCanvas({
 
     // 6. Load mouth.glb model
     const loader = new GLTFLoader();
-    let isCancelled = false;
 
     loader.load(
       "/mouth.glb",
       (gltf) => {
-        if (isCancelled) return;
+        if (cancelled) return;
         const root = gltf.scene;
         modelRootRef.current = root;
 
@@ -289,18 +291,18 @@ export function ThreeMouthCanvas({
           root.updateMatrixWorld(true);
         }
 
-        // Frame camera cleanly on mouth
+        // Frame camera cleanly on mouth — tight fill for the larger soft viewport
         const focus =
           root.getObjectByName("TeethTongueSet_midres") ||
           root.getObjectByName("TeethUpper_midres") ||
           root;
         const { center, size } = boxOf(focus);
-        const dist = Math.max(size.length() * 1.55, 0.28);
+        const dist = Math.max(size.length() * 1.05, 0.22);
 
         const targetPos = new THREE.Vector3(
-          center.x + dist * 0.38,
-          center.y + dist * 0.18,
-          center.z + dist * 0.95
+          center.x + dist * 0.28,
+          center.y + dist * 0.12,
+          center.z + dist * 0.82
         );
 
         camera.position.copy(targetPos);
@@ -309,6 +311,17 @@ export function ThreeMouthCanvas({
 
         defaultCamPos.current.copy(targetPos);
         defaultCamTarget.current.copy(center);
+
+        // Sync size once more after layout, then paint
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+        controls.update();
+        renderer.render(scene, camera);
 
         setLoading(false);
         setModelReadyTick((t) => t + 1);
@@ -328,18 +341,20 @@ export function ThreeMouthCanvas({
     let animId: number;
     const animate = () => {
       animId = requestAnimationFrame(animate);
-      if (isActiveRef.current || isRecordingRef.current) {
-        controls.enabled = !isRecordingRef.current;
+      const shouldDraw =
+        isActiveRef.current || isRecordingRef.current || Boolean(modelRootRef.current);
+      if (shouldDraw) {
+        controls.enabled = !isRecordingRef.current && isActiveRef.current;
         controls.update();
         renderer.render(scene, camera);
-        if (onAfterRenderRef.current) {
-          onAfterRenderRef.current(renderer.domElement);
+        if (isActiveRef.current || isRecordingRef.current) {
+          onAfterRenderRef.current?.(renderer.domElement);
         }
       }
     };
     animate();
 
-    // 8. Resize Handler
+    // 8. Resize — window + container (tab unhide / layout settle)
     const handleResize = () => {
       if (!container || !renderer || !camera) return;
       const w = container.clientWidth;
@@ -348,14 +363,27 @@ export function ThreeMouthCanvas({
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        // Force a frame so the canvas is not stuck blank after size restore
+        controls.update();
+        renderer.render(scene, camera);
       }
     };
     window.addEventListener("resize", handleResize);
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => handleResize())
+        : null;
+    resizeObserver?.observe(container);
+    requestAnimationFrame(() => handleResize());
+    const resizeTimer = window.setTimeout(handleResize, 120);
 
     return () => {
-      isCancelled = true;
+      cancelled = true;
       cancelAnimationFrame(animId);
+      window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", handleResize);
+      resizeObserver?.disconnect();
       if (cinematicsRef.current?.activeTimeline) {
         cinematicsRef.current.activeTimeline.kill();
       }
@@ -368,20 +396,27 @@ export function ThreeMouthCanvas({
   // Update active state ref & resize canvas when tab becomes active
   useEffect(() => {
     isActiveRef.current = isActive;
-    if (isActive) {
+    if (!isActive) return;
+    const sync = () => {
       const container = mountRef.current;
       const renderer = rendererRef.current;
       const camera = cameraRef.current;
-      if (container && renderer && camera) {
-        const w = container.clientWidth;
-        const h = container.clientHeight;
-        if (w > 0 && h > 0) {
-          camera.aspect = w / h;
-          camera.updateProjectionMatrix();
-          renderer.setSize(w, h);
-        }
+      const controls = controlsRef.current;
+      const scene = sceneRef.current;
+      if (!container || !renderer || !camera || !controls || !scene) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        controls.update();
+        renderer.render(scene, camera);
       }
-    }
+    };
+    requestAnimationFrame(sync);
+    const t = window.setTimeout(sync, 80);
+    return () => window.clearTimeout(t);
   }, [isActive]);
 
   // Execute 4-phase procedural choreography for currentStage & preserve prior stage states
@@ -525,93 +560,92 @@ export function ThreeMouthCanvas({
   }, [resetSignal]);
 
   return (
-    <div className="relative w-full h-[380px] sm:h-[480px] lg:h-[540px] rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 overflow-hidden border border-slate-800 shadow-xl select-none">
-      {/* 3D Canvas Mount Point */}
+    <div className="relative h-[420px] w-full select-none overflow-hidden rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 sm:h-[520px] lg:h-[600px]">
       <div
         ref={mountRef}
-        className="w-full h-full cursor-grab active:cursor-grabbing"
+        className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full"
       />
 
-      {/* Loading Overlay */}
-      {loading && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/85 backdrop-blur-md z-20 text-white">
-          <div className="size-10 rounded-full border-2 border-blue-500 border-t-transparent animate-spin mb-3"></div>
+      {loading ? (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/85 text-white">
+          <div className="mb-3 size-10 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
           <span className="text-xs font-semibold tracking-wider text-slate-300">
-            Fotogerçekçi Klinik Ağız Modeli Yükleniyor...
+            Klinik ağız modeli yükleniyor…
           </span>
-          {loadProgress > 0 && (
-            <span className="text-[11px] font-mono text-blue-400 mt-1 font-bold">
+          {loadProgress > 0 ? (
+            <span className="mt-1 font-mono text-[11px] font-bold text-blue-400">
               %{loadProgress}
             </span>
-          )}
+          ) : null}
         </div>
-      )}
+      ) : null}
 
-      {/* Top Left: Active Step Badge & Tooth Numbers */}
-      <div className="absolute top-4 left-4 z-10">
-        <div className="flex items-center gap-2.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-slate-700/80 px-3.5 py-2 shadow-lg">
-          <div
-            className={`size-2 rounded-full animate-ping shrink-0 ${
-              isRecording ? "bg-rose-500" : "bg-blue-400"
+      <div className="pointer-events-none absolute left-3 top-3 z-10 sm:left-4 sm:top-4">
+        <div className="pointer-events-auto flex max-w-[min(100%,20rem)] items-center gap-2.5">
+          <span
+            className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
+              isRecording
+                ? "bg-rose-500/25 text-rose-200"
+                : isPlaying
+                  ? "bg-white/15 text-sky-200"
+                  : "bg-white/10 text-white/80"
             }`}
-          />
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span
-                className={`text-[10px] font-bold uppercase tracking-wider ${
-                  isRecording ? "text-rose-400" : "text-blue-400"
-                }`}
-              >
-                {isRecording ? "Video Kaydediliyor (1080p)" : "Aktif Aşama"}
+          >
+            {isRecording ? (
+              <Video className="size-3.5 animate-pulse" strokeWidth={1.9} />
+            ) : isPlaying ? (
+              <Play className="size-3.5 fill-current" strokeWidth={1.9} />
+            ) : (
+              <Sparkles className="size-3.5" strokeWidth={1.9} />
+            )}
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold tabular-nums text-white/55">
+                {typeof stageIndex === "number"
+                  ? `${stageIndex + 1}/${Math.max(allStages?.length || 1, 1)}`
+                  : "·"}
               </span>
-              {currentStage.teeth && currentStage.teeth.length > 0 && (
-                <div className="flex items-center gap-1 flex-wrap">
-                  {currentStage.teeth.map((t) => (
-                    <span
-                      key={t}
-                      className="rounded bg-blue-500/20 border border-blue-500/40 px-1.5 py-0.5 text-[10px] font-mono font-bold text-blue-200 shadow-xs"
-                    >
-                      #{t}
-                    </span>
-                  ))}
-                </div>
-              )}
+              {currentStage.teeth?.slice(0, 4).map((t) => (
+                <span
+                  key={t}
+                  className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/85"
+                >
+                  {t}
+                </span>
+              ))}
+              {(currentStage.teeth?.length || 0) > 4 ? (
+                <span className="text-[10px] text-white/40">
+                  +{(currentStage.teeth?.length || 0) - 4}
+                </span>
+              ) : null}
             </div>
-            <div className="text-xs font-bold text-white tracking-wide mt-0.5">
+            <p className="mt-0.5 truncate text-sm font-semibold tracking-tight text-white">
               {currentStage.stageName}
-            </div>
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Top Right Controls (Reset View & Recording Indicator) */}
-      <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5">
-        {isRecording && (
-          <div className="flex items-center gap-1.5 rounded-xl bg-rose-500/20 backdrop-blur-md border border-rose-500/50 px-3 py-1.5 text-xs font-semibold text-rose-200">
-            <Video className="size-3.5 text-rose-400 animate-pulse" />
-            <span>REC 60fps</span>
-          </div>
-        )}
+      <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 sm:right-4 sm:top-4">
+        {isRecording ? (
+          <span
+            className="flex size-9 items-center justify-center rounded-xl bg-rose-500/25 text-rose-200"
+            title="Kayıt"
+          >
+            <Video className="size-3.5 animate-pulse" strokeWidth={1.9} />
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={handleResetCamera}
           disabled={isRecording}
-          className="flex items-center gap-1.5 rounded-xl bg-slate-900/80 backdrop-blur-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
-          title="Kamera Açısını Sıfırla"
+          className="tp-icon-btn flex size-9 items-center justify-center rounded-xl bg-white/10 text-white/75 transition hover:bg-white/18 hover:text-white disabled:opacity-40"
+          title="Açıyı sıfırla"
+          aria-label="Açıyı sıfırla"
         >
-          <RotateCcw className="size-3.5" />
-          <span className="hidden sm:inline">Açıyı Sıfırla</span>
+          <RotateCcw className="size-3.5" strokeWidth={1.9} />
         </button>
-      </div>
-
-      {/* Bottom Model Badge */}
-      <div className="absolute bottom-3 left-4 z-10 flex items-center gap-2 text-[10px] text-slate-400">
-        <span className="rounded bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 text-slate-300 font-medium">
-          Anatomik Model (GLTF)
-        </span>
-        <span className="hidden sm:inline">
-          Sol Tık: 360° Döndür · Sağ Tık: Kaydır · Tekerlek: Yakınlaştır
-        </span>
       </div>
     </div>
   );

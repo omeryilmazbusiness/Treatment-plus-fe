@@ -825,23 +825,25 @@ export function TreatmentStudio({
           </>
         )}
 
-        {/* Module 3: 3D Animasyon (Simulation) - Preloaded and kept alive */}
-        <div className={activeTab === "animation" ? "block" : "hidden"}>
-          <SimulationModule
-            planItems={items}
-            visits={visits}
-            conditions={conditions}
-            treatmentsCatalog={treatmentsCatalog}
-            isActive={activeTab === "animation"}
-          />
-          {activeTab === "animation" ? (
-            <ContinueToBar
-              label="Continue to Akıllı Özet"
-              enabled={animationReady}
-              onClick={() => goContinue("animation")}
+        {/* Module 3: 3D — mount only once unlocked so WebGL inits with real size */}
+        {unlockedIndex >= 2 ? (
+          <div className={activeTab === "animation" ? "block" : "hidden"}>
+            <SimulationModule
+              planItems={items}
+              visits={visits}
+              conditions={conditions}
+              treatmentsCatalog={treatmentsCatalog}
+              isActive={activeTab === "animation"}
             />
-          ) : null}
-        </div>
+            {activeTab === "animation" ? (
+              <ContinueToBar
+                label="Continue to Akıllı Özet"
+                enabled={animationReady}
+                onClick={() => goContinue("animation")}
+              />
+            ) : null}
+          </div>
+        ) : null}
 
         {/* AI Summary Tab */}
         {activeTab === "ai_summary" && (

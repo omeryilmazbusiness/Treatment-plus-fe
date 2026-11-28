@@ -3,15 +3,27 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  Clapperboard,
   Download,
+  Droplets,
+  Layers,
   Pause,
   Play,
   RotateCcw,
+  Scan,
+  Scissors,
+  Shield,
   SkipBack,
   SkipForward,
+  Sparkles,
   Square,
+  SunMedium,
+  Syringe,
   Video,
+  type LucideIcon,
 } from "lucide-react";
 import { ThreeMouthCanvas } from "./three-mouth-canvas";
 import { useTreatmentVideoRecorder } from "./use-treatment-video-recorder";
@@ -22,6 +34,132 @@ import {
   type StudioVisit,
   type ToothCondition,
 } from "./types";
+
+function scrollCollapseIntoView(el: HTMLElement | null) {
+  if (!el) return;
+  requestAnimationFrame(() => {
+    el.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+  });
+  window.setTimeout(() => {
+    el.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+  }, 220);
+}
+
+function SoftCollapse({
+  open,
+  icon: Icon,
+  title,
+  meta,
+  onToggle,
+  children,
+  accent = false,
+}: {
+  open: boolean;
+  icon: LucideIcon;
+  title: string;
+  meta?: React.ReactNode;
+  onToggle: () => void;
+  children: React.ReactNode;
+  accent?: boolean;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(open);
+
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      scrollCollapseIntoView(rootRef.current);
+    }
+    wasOpen.current = open;
+  }, [open]);
+
+  return (
+    <div
+      ref={rootRef}
+      className={`scroll-mt-24 overflow-hidden rounded-[1.5rem] bg-white/85 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl ${
+        accent ? "ring-[#0b1f4d]/15" : ""
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        className="tp-tab flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5"
+      >
+        <span
+          className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+            open ? "bg-[#0b1f4d] text-white" : "bg-slate-50 text-[#0b1f4d]"
+          }`}
+        >
+          <Icon className="size-4" strokeWidth={1.9} />
+        </span>
+        <span className="min-w-0 flex-1 text-sm font-semibold text-[#0b1f4d]">
+          {title}
+        </span>
+        {meta}
+        <ChevronDown
+          className={`size-4 shrink-0 text-slate-400 transition ${
+            open ? "rotate-180 text-[#0b1f4d]" : ""
+          }`}
+        />
+      </button>
+      <div
+        className={`grid transition-[grid-template-rows] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="border-t border-slate-100/80 px-4 pb-4 pt-3 sm:px-5">
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const SHOWCASE_META: Record<
+  string,
+  { label: string; icon: LucideIcon }
+> = {
+  plan: { label: "Plan", icon: Layers },
+  all_10: { label: "Tur", icon: Clapperboard },
+  "showcase-1-extraction": { label: "Çekim", icon: Scissors },
+  "showcase-2-implant": { label: "İmplant", icon: Sparkles },
+  "showcase-3-abutment": { label: "Abutment", icon: Layers },
+  "showcase-4-root-canal": { label: "Kanal", icon: Syringe },
+  "showcase-5-filling": { label: "Dolgu", icon: Droplets },
+  "showcase-6-sealant": { label: "Fissür", icon: Shield },
+  "showcase-7-crown": { label: "Kuron", icon: Sparkles },
+  "showcase-8-veneer": { label: "Veneer", icon: Sparkles },
+  "showcase-9-bridge": { label: "Köprü", icon: Layers },
+  "showcase-10-scaling": { label: "Temizlik", icon: Sparkles },
+  "showcase-11-whitening": { label: "Beyazlatma", icon: SunMedium },
+  "showcase-12-xray": { label: "Röntgen", icon: Scan },
+  "showcase-13-sinus-graft": { label: "Sinüs", icon: Sparkles },
+};
+
+function actionIconForStage(actionType: string): LucideIcon {
+  switch (actionType) {
+    case "extraction":
+      return Scissors;
+    case "implant":
+    case "abutment":
+      return Sparkles;
+    case "root_canal":
+      return Syringe;
+    case "filling":
+      return Droplets;
+    case "sealant":
+      return Shield;
+    case "whitening":
+      return SunMedium;
+    case "xray":
+      return Scan;
+    case "healing":
+      return Calendar;
+    default:
+      return Play;
+  }
+}
 
 export const DEFAULT_ANIMATION_STAGES: AnimationTimelineStage[] = [
   {
@@ -652,6 +790,8 @@ export function SimulationModule({
   autoPlay = false,
 }: SimulationModuleProps) {
   const [selectedShowcaseId, setSelectedShowcaseId] = useState<string>("plan");
+  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [calendarOpen, setCalendarOpen] = useState(true);
 
   const showcaseStages = useMemo(() => {
     const base = [...TEN_TREATMENT_SHOWCASE_STAGES];
@@ -757,14 +897,17 @@ export function SimulationModule({
     return Math.max(0, currentTime - item.start);
   }, [currentTime, currentStageIndex, stageTimeline]);
 
-  // When active changes to true (opening the simulation tab), always start from the beginning
+  // 3D tab opens → reset, wait 1s, then autoplay
   useEffect(() => {
-    if (isActive) {
-      setSelectedShowcaseId("plan");
-      setCurrentTime(0);
-      setIsPlaying(Boolean(autoPlay));
-      setResetSignal((s) => s + 1);
-    }
+    if (!isActive) return;
+    setSelectedShowcaseId("plan");
+    setCurrentTime(0);
+    setIsPlaying(false);
+    setResetSignal((s) => s + 1);
+    const t = window.setTimeout(() => {
+      setIsPlaying(true);
+    }, 1000);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
@@ -914,500 +1057,380 @@ export function SimulationModule({
     groupedStages[st.visitTitle] = list;
   });
 
-  const showcaseTabs: { id: string; label: string; badge?: string }[] = [
-    { id: "plan", label: "Hasta Tedavi Planı", badge: `${planStages.length} Aşama` },
+  const showcaseTabs: { id: string; label: string; icon: LucideIcon; meta?: string }[] = [
+    {
+      id: "plan",
+      label: SHOWCASE_META.plan?.label || "Plan",
+      icon: SHOWCASE_META.plan?.icon || Layers,
+      meta: String(planStages.length),
+    },
     {
       id: "all_10",
-      label: `Tüm ${showcaseStages.length} Tedavi (Sıralı Tur)`,
-      badge: `${showcaseStages.length} Video`,
+      label: SHOWCASE_META.all_10?.label || "Tur",
+      icon: SHOWCASE_META.all_10?.icon || Clapperboard,
+      meta: String(showcaseStages.length),
     },
-    { id: "showcase-1-extraction", label: "1. Diş Çekimi" },
-    { id: "showcase-2-implant", label: "2. Dental İmplant Tedavisi" },
-    { id: "showcase-3-abutment", label: "3. Multi-Unit Abutment" },
-    { id: "showcase-4-root-canal", label: "4. Kanal Tedavisi" },
-    { id: "showcase-5-filling", label: "5. Kompozit Dolgu" },
-    { id: "showcase-6-sealant", label: "6. Fissür Örtücü" },
-    { id: "showcase-7-crown", label: "7. Zirkonyum Kuron" },
-    { id: "showcase-8-veneer", label: "8. Lamina Veneer" },
-    { id: "showcase-9-bridge", label: "9. Zirkonyum Köprü" },
-    { id: "showcase-10-scaling", label: "10. Diş Taşı Temizliği" },
-    { id: "showcase-11-whitening", label: "11. Diş Beyazlatma" },
-    { id: "showcase-12-xray", label: "12. Panoramik Röntgen" },
-    { id: "showcase-13-sinus-graft", label: "13. Sinüs Lifting & Greft" },
-    ...showcaseStages.slice(13).map((st, idx) => ({
+    ...[
+      "showcase-1-extraction",
+      "showcase-2-implant",
+      "showcase-3-abutment",
+      "showcase-4-root-canal",
+      "showcase-5-filling",
+      "showcase-6-sealant",
+      "showcase-7-crown",
+      "showcase-8-veneer",
+      "showcase-9-bridge",
+      "showcase-10-scaling",
+      "showcase-11-whitening",
+      "showcase-12-xray",
+      "showcase-13-sinus-graft",
+    ].map((id) => ({
+      id,
+      label: SHOWCASE_META[id]?.label || id,
+      icon: SHOWCASE_META[id]?.icon || Sparkles,
+    })),
+    ...showcaseStages.slice(13).map((st) => ({
       id: st.id,
-      label: `${14 + idx}. ${st.stageName}`,
+      label: st.stageName.split(" ")[0] || "Tedavi",
+      icon: actionIconForStage(st.actionType),
     })),
   ];
 
   return (
-    <div className="space-y-4">
-      {/* Clinical Treatments 3D Video Showcase & Mode Selector Bar */}
+    <div className="relative space-y-4">
+      {/* Soft clinic atmosphere */}
       <div
-        className={`rounded-2xl border p-3.5 shadow-xs transition-colors ${
-          darkMode
-            ? "border-slate-800 bg-slate-900/95 text-white"
-            : "border-slate-200 bg-white text-slate-900"
-        }`}
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 -top-6 -z-10 h-72 overflow-hidden rounded-[2rem] opacity-70"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-2">
-            <Video
-              className={`size-4 ${
-                darkMode ? "text-cyan-400" : "text-blue-600"
-              }`}
-            />
-            <span className="text-xs font-bold tracking-wide uppercase">
-              3D Sinematik Tedavi Kütüphanesi ({showcaseStages.length} Tedavi Türü)
-            </span>
-          </div>
-          <span
-            className={`text-[11px] font-medium ${
-              darkMode ? "text-slate-400" : "text-slate-500"
-            }`}
-          >
-            Tek tıkla istediğiniz tedavinin 3D animasyonunu izleyebilir veya 1080p MP4 videosunu indirebilirsiniz
-          </span>
-        </div>
+        <div
+          className="absolute inset-0 scale-110 bg-cover bg-center blur-2xl"
+          style={{ backgroundImage: "url(/clinic-soft-bg.jpg)" }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#f7f8fa]/40 via-[#f7f8fa]/85 to-[#f7f8fa]" />
+      </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <SoftCollapse
+        open={libraryOpen}
+        icon={Clapperboard}
+        title="Kütüphane"
+        accent={libraryOpen}
+        meta={
+          <span className="text-xs font-medium tabular-nums text-slate-400">
+            {showcaseStages.length}
+          </span>
+        }
+        onToggle={() => setLibraryOpen((v) => !v)}
+      >
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
           {showcaseTabs.map((tab) => {
             const active = selectedShowcaseId === tab.id;
+            const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
                 type="button"
                 disabled={isRecording}
-                onClick={() => handleSelectShowcase(tab.id)}
-                className={`flex items-center gap-1.5 shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-45 ${
+                onClick={() => {
+                  handleSelectShowcase(tab.id);
+                  setCalendarOpen(true);
+                }}
+                title={tab.label}
+                className={`tp-btn group inline-flex shrink-0 flex-col items-center gap-1 rounded-2xl px-2.5 py-2 transition disabled:opacity-40 ${
                   active
-                    ? darkMode
-                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-200 shadow-2xs"
-                      : "border-slate-900 bg-slate-900 text-white shadow-2xs"
-                    : darkMode
-                      ? "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700 hover:bg-slate-800"
-                      : "border-slate-200/80 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    ? "bg-[#0b1f4d] text-white shadow-[0_10px_24px_-14px_rgba(11,31,77,0.5)]"
+                    : "bg-slate-50/90 text-slate-500 hover:bg-white hover:text-[#0b1f4d]"
                 }`}
               >
-                <span>{tab.label}</span>
-                {tab.badge && (
+                <span
+                  className={`flex size-9 items-center justify-center rounded-xl ${
+                    active ? "bg-white/15" : "bg-white text-[#0b1f4d]"
+                  }`}
+                >
+                  <Icon className="size-4" strokeWidth={1.9} />
+                </span>
+                <span className="max-w-[4.5rem] truncate text-[10px] font-semibold">
+                  {tab.label}
+                </span>
+                {tab.meta ? (
                   <span
-                    className={`rounded-md px-1.5 py-0.2 text-[10px] font-mono ${
-                      active
-                        ? darkMode
-                          ? "bg-cyan-400/25 text-cyan-100"
-                          : "bg-white/20 text-white"
-                        : darkMode
-                          ? "bg-slate-800 text-slate-400"
-                          : "bg-slate-200/70 text-slate-600"
+                    className={`rounded-md px-1 font-mono text-[9px] tabular-nums ${
+                      active ? "text-white/70" : "text-slate-400"
                     }`}
                   >
-                    {tab.badge}
+                    {tab.meta}
                   </span>
-                )}
+                ) : null}
               </button>
             );
           })}
         </div>
-      </div>
+      </SoftCollapse>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left 7 Columns: 3D Three.js Viewport & Bottom Media Player */}
-      <div className="lg:col-span-7 flex flex-col space-y-4">
-        {/* 3D Model Canvas */}
-        <ThreeMouthCanvas
-          currentStage={activeStage}
-          allStages={stages}
-          stageIndex={currentStageIndex}
-          conditions={conditions}
-          isPlaying={isPlaying}
-          playbackSpeed={playbackSpeed}
-          stageElapsedSeconds={stageElapsedSeconds}
-          onStepComplete={handleNext}
-          isActive={isActive}
-          resetSignal={resetSignal}
-          isRecording={isRecording}
-          onAfterRender={handleAfterRender}
-        />
-
-        {/* Media Player Controls */}
-        <div
-          className={`rounded-2xl border p-4 shadow-xs transition-colors ${
-            darkMode
-              ? "border-slate-800 bg-slate-900 text-white"
-              : "border-slate-200 bg-white text-slate-900"
-          }`}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            {/* Step info */}
-            <div>
-              <div
-                className={`text-[11px] font-bold uppercase tracking-wider ${
-                  darkMode ? "text-cyan-400" : "text-slate-400"
-                }`}
-              >
-                Aşama {currentStageIndex + 1} / {stages.length}
-              </div>
-              <div
-                className={`text-sm font-bold ${
-                  darkMode ? "text-white" : "text-slate-900"
-                }`}
-              >
-                {activeStage.stageName}
-              </div>
-            </div>
-
-            {/* Playback Buttons */}
-            <div className="flex items-center gap-2 self-center">
-              <button
-                type="button"
-                onClick={handleRestart}
-                disabled={currentStageIndex === 0 && !isRecording}
-                className={`rounded-xl border p-2.5 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer shadow-2xs ${
-                  darkMode
-                    ? "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-                }`}
-                title="En Başa Dön (1. Aşama)"
-              >
-                <RotateCcw className="size-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handlePrev}
-                disabled={currentStageIndex === 0 || isRecording}
-                className={`rounded-xl border p-2.5 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer shadow-2xs ${
-                  darkMode
-                    ? "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-                }`}
-                title="Önceki Aşama"
-              >
-                <SkipBack className="size-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                className={`flex items-center justify-center size-11 rounded-full transition cursor-pointer shadow-md active:scale-95 ${
-                  darkMode
-                    ? "bg-cyan-400 text-slate-950 hover:bg-cyan-300 shadow-cyan-500/25"
-                    : "bg-slate-900 text-white hover:bg-slate-800"
-                }`}
-                title={isPlaying ? "Durdur" : "Oynat"}
-              >
-                {isPlaying ? (
-                  <Pause
-                    className={`size-5 ${
-                      darkMode ? "fill-slate-950" : "fill-white"
-                    }`}
-                  />
-                ) : (
-                  <Play
-                    className={`size-5 ml-0.5 ${
-                      darkMode ? "fill-slate-950" : "fill-white"
-                    }`}
-                  />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleNext}
-                disabled={currentStageIndex === stages.length - 1 || isRecording}
-                className={`rounded-xl border p-2.5 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer shadow-2xs ${
-                  darkMode
-                    ? "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-                }`}
-                title="Sonraki Aşama"
-              >
-                <SkipForward className="size-4" />
-              </button>
-            </div>
-
-            {/* Speed & Video Export Controls */}
-            <div className="flex items-center gap-2.5 self-center sm:self-auto">
-              <div
-                className={`flex items-center gap-1 rounded-xl p-1 text-[11px] font-semibold ${
-                  darkMode
-                    ? "bg-slate-800 text-slate-300"
-                    : "bg-slate-100 text-slate-700"
-                }`}
-              >
-                {[0.5, 0.75, 1, 1.5, 2].map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    disabled={isRecording}
-                    onClick={() => setPlaybackSpeed(spd)}
-                    className={`rounded-lg px-2 py-0.5 transition cursor-pointer disabled:opacity-40 ${
-                      playbackSpeed === spd
-                        ? darkMode
-                          ? "bg-cyan-500 text-slate-950 shadow-2xs font-bold"
-                          : "bg-white text-slate-900 shadow-2xs font-bold"
-                        : darkMode
-                          ? "text-slate-400 hover:text-white"
-                          : "text-slate-500 hover:text-slate-900"
-                    }`}
-                  >
-                    {spd}x
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleExportVideo}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer shadow-2xs ${
-                  isRecording
-                    ? "border-rose-500/60 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25"
-                    : darkMode
-                      ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25"
-                      : "border-slate-200 bg-slate-900 text-white hover:bg-slate-800"
-                }`}
-                title="Tüm Tedavi Planını 1080p 60fps Sinematik Video Olarak Kaydet ve İndir"
-              >
-                {isRecording ? (
-                  <>
-                    <Square className="size-3.5 fill-current" />
-                    <span>Kaydı Bitir (%{recordingProgress})</span>
-                  </>
-                ) : (
-                  <>
-                    <Video className="size-3.5" />
-                    <span className="hidden xl:inline">Videoyu İndir</span>
-                    <Download className="size-3 xl:hidden" />
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Timeline progress scrubber */}
-          <div
-            className={`mt-3.5 pt-3 border-t ${
-              darkMode ? "border-slate-800" : "border-slate-100"
-            }`}
-          >
-            <div className="flex items-center justify-between text-[11px] font-mono font-medium text-slate-400 mb-1.5 px-0.5">
-              <span>{formatTime(currentTime)}</span>
-              <span>{formatTime(stageTimeline.totalDuration)}</span>
-            </div>
-            <div
-              className={`relative w-full h-2.5 rounded-full cursor-pointer group select-none ${
-                darkMode ? "bg-slate-800" : "bg-slate-100"
-              }`}
-              title="Aşamalara atlamak için tıklayın"
-              onClick={(e) => {
-                if (isRecording) return;
-                const rect = e.currentTarget.getBoundingClientRect();
-                const clickX = e.clientX - rect.left;
-                const ratio = Math.max(0, Math.min(1, clickX / rect.width));
-                setCurrentTime(ratio * stageTimeline.totalDuration);
-              }}
-            >
-              {/* Visual stage tick dividers */}
-              {stageTimeline.items.map((it, idx) => {
-                if (idx === 0) return null;
-                const leftPercent =
-                  (it.start / stageTimeline.totalDuration) * 100;
-                return (
-                  <div
-                    key={idx}
-                    className={`absolute top-0 bottom-0 w-0.5 z-10 ${
-                      darkMode ? "bg-slate-900/80" : "bg-white/80"
-                    }`}
-                    style={{ left: `${leftPercent}%` }}
-                  />
-                );
-              })}
-
-              {/* Filled progress bar */}
-              <div
-                className={`h-full rounded-full ${
-                  isRecording
-                    ? "bg-rose-500"
-                    : darkMode
-                      ? "bg-cyan-400 group-hover:bg-cyan-300"
-                      : "bg-slate-900 group-hover:bg-blue-600"
-                }`}
-                style={{
-                  width: `${progressPercent}%`,
-                }}
-              />
-
-              {/* Scrubber thumb circle */}
-              <div
-                className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-3.5 rounded-full border-2 shadow-sm transition-transform group-hover:scale-125 ${
-                  isRecording
-                    ? "bg-rose-500 border-slate-900 ring-2 ring-rose-500/40"
-                    : darkMode
-                      ? "bg-cyan-400 border-slate-900 ring-2 ring-cyan-400/40"
-                      : "bg-white border-slate-900 ring-2 ring-slate-900/20"
-                }`}
-                style={{ left: `${progressPercent}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Right 5 Columns: Chronological Treatment Stages Timeline */}
-      <div
-        className={`lg:col-span-5 rounded-2xl border p-5 shadow-xs space-y-4 ${
-          darkMode
-            ? "border-slate-800 bg-slate-900 text-white"
-            : "border-slate-200 bg-white text-slate-900"
-        }`}
-      >
-        <div
-          className={`flex items-center justify-between border-b pb-3 ${
-            darkMode ? "border-slate-800" : "border-slate-100"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <div
-              className={`size-2 rounded-full ${
-                darkMode
-                  ? "bg-cyan-400 ring-2 ring-cyan-400/20"
-                  : "bg-blue-600 ring-2 ring-blue-100"
-              }`}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        {/* Larger video + soft player */}
+        <div className="space-y-3 lg:col-span-9">
+          {/* No backdrop-filter here — WebGL canvas breaks under filtered ancestors */}
+          <div className="overflow-hidden rounded-[1.5rem] bg-[#0a0f1d] p-1.5 shadow-[0_16px_40px_-24px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/10 sm:p-2">
+            <ThreeMouthCanvas
+              currentStage={activeStage}
+              allStages={stages}
+              stageIndex={currentStageIndex}
+              conditions={conditions}
+              isPlaying={isPlaying}
+              playbackSpeed={playbackSpeed}
+              stageElapsedSeconds={stageElapsedSeconds}
+              onStepComplete={handleNext}
+              isActive={isActive}
+              resetSignal={resetSignal}
+              isRecording={isRecording}
+              onAfterRender={handleAfterRender}
             />
-            <h3
-              className={`text-sm font-bold ${
-                darkMode ? "text-white" : "text-slate-900"
-              }`}
-            >
-              Tedavi Süreç Takvimi
-            </h3>
           </div>
-          <span
-            className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-              darkMode
-                ? "bg-slate-800 text-slate-300"
-                : "bg-slate-100 text-slate-600"
-            }`}
-          >
-            {currentStageIndex + 1} / {stages.length}
-          </span>
-        </div>
 
-        {/* Grouped stages list */}
-        <div className="space-y-4 max-h-[560px] overflow-y-auto pr-1">
-          {Object.entries(groupedStages).map(([visitTitle, vStages]) => (
-            <div key={visitTitle} className="space-y-1.5">
-              {/* Visit Header */}
-              <div
-                className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold ${
-                  darkMode
-                    ? "border-slate-800 bg-slate-950/60 text-cyan-300"
-                    : "border-slate-200/70 bg-slate-50 text-slate-700"
-                }`}
-              >
-                <Calendar
-                  className={`size-3.5 ${
-                    darkMode ? "text-cyan-400" : "text-slate-500"
-                  }`}
-                />
-                <span>{visitTitle}</span>
+          <div className="rounded-[1.5rem] bg-white/80 p-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl sm:p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-[#0b1f4d] text-white">
+                  <Play className="size-3.5" strokeWidth={2.2} />
+                </span>
+                <div className="min-w-0">
+                  <p
+                    className="text-[11px] font-medium tabular-nums text-slate-400"
+                    suppressHydrationWarning
+                  >
+                    {currentStageIndex + 1}/{stages.length}
+                  </p>
+                  <p className="truncate text-sm font-semibold text-[#0b1f4d]">
+                    {activeStage.stageName}
+                  </p>
+                </div>
               </div>
 
-              {/* Stages under this visit */}
-              <div className="space-y-1 pl-1">
-                {vStages.map((st, sIdx) => {
-                  const stageIndex = stages.indexOf(st);
-                  const isStageActive = stageIndex === currentStageIndex;
-                  const isPassed = stageIndex < currentStageIndex;
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleRestart}
+                  disabled={currentStageIndex === 0 && !isRecording}
+                  className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35"
+                  title="Başa dön"
+                >
+                  <RotateCcw className="size-3.5" strokeWidth={1.9} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  disabled={currentStageIndex === 0 || isRecording}
+                  className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35"
+                  title="Önceki"
+                >
+                  <SkipBack className="size-3.5" strokeWidth={1.9} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  className="tp-icon-btn flex size-11 items-center justify-center rounded-2xl bg-[#0b1f4d] text-white shadow-[0_10px_24px_-12px_rgba(11,31,77,0.55)]"
+                  title={isPlaying ? "Duraklat" : "Oynat"}
+                >
+                  {isPlaying ? (
+                    <Pause className="size-4 fill-white" />
+                  ) : (
+                    <Play className="size-4 fill-white" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  disabled={currentStageIndex === stages.length - 1 || isRecording}
+                  className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35"
+                  title="Sonraki"
+                >
+                  <SkipForward className="size-3.5" strokeWidth={1.9} />
+                </button>
+              </div>
 
-                  return (
-                    <div
-                      key={
-                        st.id
-                          ? `${st.id}-${sIdx}`
-                          : `stage-${stageIndex >= 0 ? stageIndex : sIdx}`
-                      }
-                      onClick={() => {
-                        if (isRecording) return;
-                        if (stageIndex >= 0) {
-                          const target = stageTimeline.items[stageIndex];
-                          if (target) {
-                            setCurrentTime(target.start);
-                          }
-                          setIsPlaying(false);
-                        }
-                      }}
-                      title={st.description}
-                      className={`group flex items-center justify-between rounded-xl px-3 py-2.5 transition cursor-pointer border ${
-                        isStageActive
-                          ? darkMode
-                            ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-200 shadow-sm font-semibold"
-                            : "bg-slate-900 border-slate-900 text-white shadow-sm font-semibold"
-                          : isPassed
-                            ? darkMode
-                              ? "bg-slate-950/40 border-slate-800/80 text-slate-300 hover:bg-slate-800/50"
-                              : "bg-slate-50/70 border-slate-100 text-slate-700 hover:bg-slate-100"
-                            : darkMode
-                              ? "bg-transparent border-transparent text-slate-400 hover:bg-slate-800/40 hover:text-slate-200"
-                              : "bg-white border-transparent text-slate-600 hover:bg-slate-50"
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-0.5 rounded-xl bg-slate-50 p-1">
+                  {[0.5, 1, 1.5, 2].map((spd) => (
+                    <button
+                      key={spd}
+                      type="button"
+                      disabled={isRecording}
+                      onClick={() => setPlaybackSpeed(spd)}
+                      className={`rounded-lg px-2 py-1 text-[11px] font-semibold tabular-nums transition disabled:opacity-40 ${
+                        playbackSpeed === spd
+                          ? "bg-white text-[#0b1f4d] shadow-sm"
+                          : "text-slate-400 hover:text-[#0b1f4d]"
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {isStageActive ? (
-                          <div
-                            className={`size-2 rounded-full ring-4 shrink-0 ${
-                              darkMode
-                                ? "bg-cyan-400 ring-cyan-400/25"
-                                : "bg-blue-400 ring-blue-400/25"
-                            }`}
-                          />
-                        ) : isPassed ? (
-                          <CheckCircle2 className="size-3.5 text-emerald-400 shrink-0" />
-                        ) : (
-                          <div
-                            className={`size-2 rounded-full shrink-0 ${
-                              darkMode ? "bg-slate-700" : "bg-slate-300"
-                            }`}
-                          />
-                        )}
-                        <span className="text-xs truncate">{st.stageName}</span>
-                      </div>
-
-                      {/* Tooth pills */}
-                      {st.teeth.length > 0 && (
-                        <div className="flex items-center gap-1 shrink-0 ml-2">
-                          {st.teeth.slice(0, 4).map((t) => (
-                            <span
-                              key={t}
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-mono font-semibold border ${
-                                isStageActive
-                                  ? darkMode
-                                    ? "bg-cyan-950 text-cyan-300 border-cyan-700"
-                                    : "bg-slate-800 text-slate-200 border-slate-700"
-                                  : darkMode
-                                    ? "bg-slate-800 text-slate-300 border-slate-700/80"
-                                    : "bg-slate-100 text-slate-600 border-slate-200/60"
-                              }`}
-                            >
-                              {t}
-                            </span>
-                          ))}
-                          {st.teeth.length > 4 && (
-                            <span className="text-[10px] font-mono font-medium text-slate-400">
-                              +{st.teeth.length - 4}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      {spd}x
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExportVideo}
+                  className={`tp-icon-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition ${
+                    isRecording
+                      ? "bg-rose-50 text-rose-600"
+                      : "bg-[#0b1f4d] text-white"
+                  }`}
+                  title="1080p video indir"
+                >
+                  {isRecording ? (
+                    <>
+                      <Square className="size-3.5 fill-current" />
+                      <span>%{recordingProgress}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="size-3.5" strokeWidth={1.9} />
+                      <span className="hidden sm:inline">MP4</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
-          ))}
+
+            <div className="mt-3 space-y-1.5">
+              <div className="flex items-center justify-between px-0.5 font-mono text-[10px] text-slate-400">
+                <span>{formatTime(currentTime)}</span>
+                <span>{formatTime(stageTimeline.totalDuration)}</span>
+              </div>
+              <div
+                className="group relative h-2 w-full cursor-pointer rounded-full bg-slate-100"
+                title="Aşamaya atla"
+                onClick={(e) => {
+                  if (isRecording) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const ratio = Math.max(
+                    0,
+                    Math.min(1, (e.clientX - rect.left) / rect.width)
+                  );
+                  setCurrentTime(ratio * stageTimeline.totalDuration);
+                }}
+              >
+                {stageTimeline.items.map((it, idx) => {
+                  if (idx === 0) return null;
+                  return (
+                    <div
+                      key={idx}
+                      className="absolute bottom-0 top-0 z-10 w-px bg-white/90"
+                      style={{
+                        left: `${(it.start / stageTimeline.totalDuration) * 100}%`,
+                      }}
+                    />
+                  );
+                })}
+                <div
+                  className={`h-full rounded-full ${
+                    isRecording ? "bg-rose-500" : "bg-[#0b1f4d]"
+                  }`}
+                  style={{ width: `${progressPercent}%` }}
+                />
+                <div
+                  className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-sm transition group-hover:scale-125 ${
+                    isRecording ? "bg-rose-500" : "bg-[#0b1f4d]"
+                  }`}
+                  style={{ left: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+
+        {/* Narrow icon calendar */}
+        <div className="lg:col-span-3">
+          <SoftCollapse
+            open={calendarOpen}
+            icon={Calendar}
+            title="Takvim"
+            accent={calendarOpen}
+            meta={
+              <span className="text-xs font-medium tabular-nums text-slate-400">
+                {currentStageIndex + 1}/{stages.length}
+              </span>
+            }
+            onToggle={() => setCalendarOpen((v) => !v)}
+          >
+            <div className="max-h-[640px] space-y-3 overflow-y-auto pr-0.5">
+              {Object.entries(groupedStages).map(([visitTitle, vStages]) => (
+                <div key={visitTitle} className="space-y-1">
+                  <div className="flex items-center gap-1.5 px-1">
+                    <Calendar className="size-3 text-slate-300" strokeWidth={1.9} />
+                    <span className="truncate text-[10px] font-semibold text-slate-400">
+                      {visitTitle}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    {vStages.map((st, sIdx) => {
+                      const stageIndex = stages.indexOf(st);
+                      const isStageActive = stageIndex === currentStageIndex;
+                      const isPassed = stageIndex < currentStageIndex;
+                      const StageIcon = actionIconForStage(st.actionType);
+                      return (
+                        <button
+                          key={
+                            st.id
+                              ? `${st.id}-${sIdx}`
+                              : `stage-${stageIndex >= 0 ? stageIndex : sIdx}`
+                          }
+                          type="button"
+                          title={st.stageName}
+                          disabled={isRecording}
+                          onClick={() => {
+                            if (isRecording || stageIndex < 0) return;
+                            const target = stageTimeline.items[stageIndex];
+                            if (target) setCurrentTime(target.start);
+                            setIsPlaying(false);
+                          }}
+                          className={`tp-btn flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left transition disabled:opacity-40 ${
+                            isStageActive
+                              ? "bg-[#0b1f4d] text-white shadow-[0_8px_20px_-12px_rgba(11,31,77,0.45)]"
+                              : isPassed
+                                ? "bg-emerald-50/80 text-emerald-800"
+                                : "bg-slate-50/80 text-slate-500 hover:bg-white hover:text-[#0b1f4d]"
+                          }`}
+                        >
+                          <span
+                            className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                              isStageActive
+                                ? "bg-white/15"
+                                : isPassed
+                                  ? "bg-white text-emerald-600"
+                                  : "bg-white text-[#0b1f4d]"
+                            }`}
+                          >
+                            {isPassed && !isStageActive ? (
+                              <Check className="size-3.5" strokeWidth={2.4} />
+                            ) : (
+                              <StageIcon className="size-3.5" strokeWidth={1.9} />
+                            )}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[11px] font-semibold">
+                              {st.stageName}
+                            </span>
+                            {st.teeth.length > 0 ? (
+                              <span
+                                className={`mt-0.5 block truncate font-mono text-[9px] ${
+                                  isStageActive ? "text-white/60" : "text-slate-400"
+                                }`}
+                              >
+                                {st.teeth.slice(0, 4).join(" · ")}
+                                {st.teeth.length > 4 ? ` +${st.teeth.length - 4}` : ""}
+                              </span>
+                            ) : null}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </SoftCollapse>
+        </div>
       </div>
     </div>
   );
