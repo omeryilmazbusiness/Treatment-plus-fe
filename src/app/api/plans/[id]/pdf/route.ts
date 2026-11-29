@@ -3,6 +3,7 @@ import React from "react";
 
 import { getRuntime } from "@/bootstrap";
 import { resolveActiveSession } from "@/platform/auth/session";
+import { resolvePublicOrigin } from "@/platform/config/env";
 import {
   A4Document,
   TEMPLATE_META,
@@ -90,7 +91,11 @@ export async function GET(
     const clinicSettings = clinicRes && clinicRes.ok ? await clinicRes.json() : null;
 
     // 15. sayfadaki 3D simülasyon karekodu için geçerli hasta paylaşım token'ı hazırla
-    const origin = request.nextUrl.origin;
+    const origin = resolvePublicOrigin(
+      request.headers,
+      request.nextUrl.origin,
+      runtime.config.app.url
+    );
     let shareToken = (searchParams.get("token") || "").trim();
     if (shareToken.length < 16) {
       try {

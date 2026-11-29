@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import React from "react";
 
 import { getRuntime } from "@/bootstrap";
+import { resolvePublicOrigin } from "@/platform/config/env";
 import {
   A4Document,
   TEMPLATE_META,
@@ -345,8 +346,8 @@ export async function GET(
       toothConditions,
       generalDiagnoses,
       diagnoses,
-      shareUrl: `${request.nextUrl.origin}/p/${token}`,
-      simulationUrl: `${request.nextUrl.origin}/p/${token}?viz=1`,
+      shareUrl: `${resolvePublicOrigin(request.headers, request.nextUrl.origin, runtime.config.app.url)}/p/${token}`,
+      simulationUrl: `${resolvePublicOrigin(request.headers, request.nextUrl.origin, runtime.config.app.url)}/p/${token}?viz=1`,
     };
 
     const templateMeta =

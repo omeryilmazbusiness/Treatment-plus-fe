@@ -18,6 +18,7 @@ export async function GET(
 
     const response = await fetch(`${backendUrl}/v1/media/${objectKey}`, {
       method: "GET",
+      cache: "no-store",
     });
 
     if (!response.ok) {

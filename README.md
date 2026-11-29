@@ -38,9 +38,15 @@ Ayrıntı: [docs/architecture.md](docs/architecture.md).
 
 ## Env
 
-Zorunlu: `API_URL`.
+Zorunlu (Railway): `API_URL` (lokalde varsayılan `http://localhost:8080`).
 
-Sonra: `SESSION_COOKIE`, `SESSION_SECURE`. Sırlar client bundle’a girmez; `server-only` client.
+- **Lokal:** `cp .env.example .env.local` → `API_URL=http://localhost:8080`, `APP_URL=http://localhost:3000`, `SESSION_SECURE=false`.
+- **Railway:** `railway.toml` + `Dockerfile` (Next.js standalone) ile deploy edilir; healthcheck `/healthz`.
+  - `API_URL`: `http://${{treatment-plus-be.RAILWAY_PRIVATE_DOMAIN}}:8080` (private network — önerilen) veya Go servisinin public `https://...` adresi (`BACKEND_URL` de desteklenir).
+  - `APP_URL`: Opsiyonel — boşsa Railway'in `RAILWAY_PUBLIC_DOMAIN` değişkeninden `https://...` otomatik üretilir.
+  - `APP_ENV=production` ve `SESSION_SECURE=true` Railway ortamında otomatik algılanır.
+
+Sırlar client bundle’a girmez; `server-only` client.
 
 ## Sıra (bozulmaz)
 

@@ -8,6 +8,7 @@ const security = [
 ];
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
@@ -26,15 +27,6 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
-  },
-  async rewrites() {
-    const backendUrl = process.env.BACKEND_URL || "http://localhost:8080";
-    return [
-      {
-        source: "/v1/viz/:path*",
-        destination: `${backendUrl}/v1/viz/:path*`,
-      },
-    ];
   },
   async redirects() {
     // Varsayılan dil (tr) kök yolda yayınlanır; /tr kopya içerik oluşturmasın.

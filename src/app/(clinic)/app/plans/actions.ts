@@ -769,7 +769,7 @@ export async function createShareLinkAction(
     });
 
     // Make sure public_url points to frontend domain if available
-    const appBase = process.env.APP_URL || "http://localhost:3000";
+    const appBase = runtime.config.app.url;
     const frontendPublicUrl = `${appBase.replace(/\/$/, "")}/p/${res.token}`;
 
     revalidatePath(`/app/plans/${planId}`);
