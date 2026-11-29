@@ -311,6 +311,44 @@ export async function uploadMediaAction(
   }
 }
 
+export async function deleteMediaAction(
+  key: string
+): Promise<ActionResult<null>> {
+  try {
+    const cleanKey = key.trim().replace(/^\/+/, "");
+    if (!cleanKey) {
+      return { success: true, data: null };
+    }
+
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    if (!session) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
+
+    const res = await fetch(`${runtime.config.api.url}/v1/media/${cleanKey}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+    });
+
+    if (!res.ok && res.status !== 404) {
+      const errText = await res.text();
+      return { success: false, error: errText || "Görsel silinemedi." };
+    }
+
+    return { success: true, data: null };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Görsel silinemedi.";
+    return { success: false, error: msg };
+  }
+}
+
 export async function createTreatmentWithPriceAction(data: {
   name: string;
   code?: string;

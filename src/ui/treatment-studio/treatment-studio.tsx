@@ -109,6 +109,8 @@ export interface TreatmentStudioProps {
   initialConditions?: Record<string, ToothCondition>;
   initialGeneralDiagnoses?: string[];
   initialXrayUrl?: string;
+  onUploadXray?: (file: File) => Promise<{ url: string; error?: string }>;
+  onDeleteXray?: () => Promise<{ error?: string } | void>;
   initialItems?: StudioPlanItem[];
   initialVisits?: StudioVisit[];
   initialCurrency?: "EUR" | "USD" | "TRY";
@@ -150,6 +152,8 @@ export function TreatmentStudio({
   initialConditions,
   initialGeneralDiagnoses,
   initialXrayUrl,
+  onUploadXray,
+  onDeleteXray,
   initialItems,
   initialVisits,
   initialDiscounts,
@@ -345,6 +349,9 @@ export function TreatmentStudio({
     initialGeneralDiagnoses || []
   );
   const [xrayUrl, setXrayUrl] = useState<string | undefined>(initialXrayUrl);
+  useEffect(() => {
+    setXrayUrl(initialXrayUrl);
+  }, [initialXrayUrl]);
 
   // Visits & Plan Items (Module 2)
   const [visits, setVisits] = useState<StudioVisit[]>(
@@ -514,7 +521,7 @@ export function TreatmentStudio({
     setSaveError(null);
     try {
       const snap = currentSnapshot;
-      await onSave({ conditions, items, visits, discounts });
+      await onSave({ conditions, items, visits, discounts, xrayUrl });
       setLastSavedSnapshot(snap);
       setSaveSuccessMsg(true);
       setTimeout(() => setSaveSuccessMsg(false), 2000);
@@ -524,7 +531,7 @@ export function TreatmentStudio({
     } finally {
       setIsLocalSaving(false);
     }
-  }, [isPlanLocked, onSave, currentSnapshot, conditions, items, visits, discounts]);
+  }, [isPlanLocked, onSave, currentSnapshot, conditions, items, visits, discounts, xrayUrl]);
 
   // Keep handleSave accessible to tab switches
   const handleSaveRef = React.useRef(handleSave);
@@ -545,7 +552,7 @@ export function TreatmentStudio({
 
   const handleStudioLockAndReady = async () => {
     if (onSave) {
-      await onSave({ conditions, items, visits, discounts });
+      await onSave({ conditions, items, visits, discounts, xrayUrl });
       setLastSavedSnapshot(currentSnapshot);
     }
     if (onLockReady) {
@@ -579,7 +586,7 @@ export function TreatmentStudio({
     if (hasUnsavedChanges && !isPlanLocked && onSave) {
       setIsLocalSaving(true);
       try {
-        await onSave({ conditions, items, visits, discounts });
+        await onSave({ conditions, items, visits, discounts, xrayUrl });
         setLastSavedSnapshot(currentSnapshot);
       } catch (err) {
         console.error("Error auto-saving before switching to table:", err);
@@ -780,6 +787,8 @@ export function TreatmentStudio({
               onConditionsChange={handleConditionsChange}
               xrayUrl={xrayUrl}
               onXrayChange={setXrayUrl}
+              onUploadXray={onUploadXray}
+              onDeleteXray={onDeleteXray}
               patientName={patient.name}
               isLocked={isPlanLocked}
             />

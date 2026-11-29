@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import {
   Activity,
+  AlertCircle,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   FlipHorizontal,
   Grid,
   ImageIcon,
+  Loader2,
   Maximize2,
   Minimize2,
   Minus,
@@ -23,6 +25,7 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
+import { validateImageFile } from "@/shared/media";
 import type { XRaySettings } from "./types";
 import { DEFAULT_PANORAMIC_XRAY_SVG } from "./panoramic-xray-asset";
 
@@ -44,6 +47,9 @@ export interface FilmItem {
 interface XRayViewerProps {
   initialImageUrl?: string;
   onImageChange?: (url: string) => void;
+  onUploadFile?: (file: File) => Promise<{ url: string; error?: string }>;
+  onDeleteFile?: () => Promise<{ error?: string } | void>;
+  isLocked?: boolean;
   patientName?: string;
 }
 
@@ -186,17 +192,20 @@ function InteractiveSlider({
 export function XRayViewer({
   initialImageUrl,
   onImageChange,
+  onUploadFile,
+  onDeleteFile,
+  isLocked = false,
   patientName = "Ömer Yılmaz",
 }: XRayViewerProps) {
   // Initialize filmList: ONLY include if a real image URL is provided (not broken sample or empty)
-  const getInitialFilms = (): FilmItem[] => {
-    if (initialImageUrl && !initialImageUrl.includes("xray-sample.jpg")) {
+  const buildInitialFilms = useCallback((imgUrl?: string): FilmItem[] => {
+    if (imgUrl && !imgUrl.includes("xray-sample.jpg")) {
       return [
         {
-          id: `film-${Date.now()}`,
+          id: `film-${imgUrl}`,
           name: "Hasta Röntgeni",
           type: "Radyografi",
-          url: initialImageUrl,
+          url: imgUrl,
           date: "Kayıtlı",
           details: "Hasta Filmi",
           isUserUploaded: true,
@@ -205,11 +214,22 @@ export function XRayViewer({
     }
     // Default to empty when no photos uploaded yet
     return [];
-  };
+  }, []);
 
-  const [filmList, setFilmList] = useState<FilmItem[]>(getInitialFilms);
+  const [filmList, setFilmList] = useState<FilmItem[]>(() => buildInitialFilms(initialImageUrl));
   const [activeFilmIndex, setActiveFilmIndex] = useState<number>(0);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState<string>("");
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const lastInitialUrlRef = useRef<string | undefined>(initialImageUrl);
+
+  useEffect(() => {
+    if (initialImageUrl === lastInitialUrlRef.current) return;
+    lastInitialUrlRef.current = initialImageUrl;
+    setFilmList(buildInitialFilms(initialImageUrl));
+    setActiveFilmIndex(0);
+  }, [initialImageUrl, buildInitialFilms]);
 
   const [settings, setSettings] = useState<ExtendedXRaySettings>({
     zoom: 100,
@@ -263,7 +283,34 @@ export function XRayViewer({
   };
 
   // Delete active uploaded film
-  const handleDeleteCurrentFilm = () => {
+  const handleDeleteCurrentFilm = async () => {
+    if (isLocked || isBusy) return;
+    const active = filmList[activeFilmIndex] ?? filmList[0];
+    setUploadError(null);
+
+    if (onDeleteFile && active?.isUserUploaded) {
+      setIsBusy(true);
+      setBusyLabel("Röntgen siliniyor...");
+      try {
+        const res = await onDeleteFile();
+        if (res && res.error) {
+          setUploadError(res.error);
+          return;
+        }
+        lastInitialUrlRef.current = undefined;
+        setFilmList([]);
+        setActiveFilmIndex(0);
+        onImageChange?.("");
+        handleReset();
+      } catch (err: unknown) {
+        setUploadError(err instanceof Error ? err.message : "Röntgen silinemedi.");
+      } finally {
+        setIsBusy(false);
+        setBusyLabel("");
+      }
+      return;
+    }
+
     const updated = filmList.filter((_, idx) => idx !== activeFilmIndex);
     const nextIndex = Math.max(0, activeFilmIndex - 1);
     setFilmList(updated);
@@ -275,6 +322,7 @@ export function XRayViewer({
 
   // Load sample OPG when user clicks the demo button in empty state
   const handleLoadSampleOpg = () => {
+    setUploadError(null);
     const sampleFilm: FilmItem = {
       id: "sample-opg",
       name: "Örnek Panoramik Röntgen (OPG)",
@@ -286,13 +334,60 @@ export function XRayViewer({
     };
     setFilmList([sampleFilm]);
     setActiveFilmIndex(0);
-    onImageChange?.(sampleFilm.url);
+    // Do not overwrite persisted S3 xray state with static sample asset
+    if (!onUploadFile) {
+      onImageChange?.(sampleFilm.url);
+    }
     handleReset();
   };
 
   // Process a list of files from input or drag-and-drop
-  const processUploadedFiles = (fileListObj: FileList | null) => {
-    if (!fileListObj || fileListObj.length === 0) return;
+  const processUploadedFiles = async (fileListObj: FileList | null) => {
+    if (isLocked || isBusy || !fileListObj || fileListObj.length === 0) return;
+    setUploadError(null);
+
+    // Persisted plan mode: upload directly via backend media API (S3)
+    if (onUploadFile) {
+      const file = fileListObj[0];
+      if (!file) return;
+      const validationError = validateImageFile(file);
+      if (validationError) {
+        setUploadError(validationError);
+        return;
+      }
+
+      setIsBusy(true);
+      setBusyLabel("Röntgen S3'e yükleniyor...");
+      try {
+        const res = await onUploadFile(file);
+        if (res.error || !res.url) {
+          setUploadError(res.error || "Röntgen yüklenemedi.");
+          return;
+        }
+        const uploadedItem: FilmItem = {
+          id: `upload-${Date.now()}`,
+          name: file.name.slice(0, 24),
+          type: "Röntgen Filmi",
+          url: res.url,
+          date: "Kaydedildi",
+          details: `${(file.size / 1024).toFixed(1)} KB • Görüntü`,
+          isUserUploaded: true,
+        };
+        lastInitialUrlRef.current = res.url;
+        setFilmList([uploadedItem]);
+        setActiveFilmIndex(0);
+        onImageChange?.(res.url);
+        handleReset();
+      } catch (err: unknown) {
+        setUploadError(err instanceof Error ? err.message : "Röntgen yüklenemedi.");
+      } finally {
+        setIsBusy(false);
+        setBusyLabel("");
+      }
+      return;
+    }
+
+    // Standalone demo mode (no backend): local FileReader preview
     const fileArray = Array.from(fileListObj);
     const newItems: FilmItem[] = [];
     let processed = 0;
@@ -532,51 +627,79 @@ export function XRayViewer({
   // ==============================================================
   const EmptyStateContent = (
     <div
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      onClick={() => fileInputRef.current?.click()}
-      className={`relative w-full h-full min-h-[460px] md:min-h-[500px] flex-1 rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center p-6 text-center cursor-pointer select-none group ${
+      onDragOver={isLocked || isBusy ? undefined : handleDragOver}
+      onDragLeave={isLocked || isBusy ? undefined : handleDragLeave}
+      onDrop={isLocked || isBusy ? undefined : handleDrop}
+      onClick={() => {
+        if (!isLocked && !isBusy) fileInputRef.current?.click();
+      }}
+      className={`relative w-full h-full min-h-[460px] md:min-h-[500px] flex-1 rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center p-6 text-center select-none group ${
+        isLocked || isBusy ? "cursor-default opacity-80" : "cursor-pointer"
+      } ${
         isDragOver
           ? "border-slate-800 bg-slate-100 shadow-md scale-[0.99]"
           : "border-slate-300 hover:border-slate-600 bg-slate-50/70 hover:bg-slate-100/70"
       }`}
     >
       <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-[#0b1f4d] text-white shadow-md shadow-[#0b1f4d]/25 transition group-hover:scale-105">
-        <UploadCloud className="size-6" strokeWidth={1.8} />
+        {isBusy ? (
+          <Loader2 className="size-6 animate-spin" strokeWidth={1.8} />
+        ) : (
+          <UploadCloud className="size-6" strokeWidth={1.8} />
+        )}
       </div>
 
       <div className="mb-4 flex items-center gap-2 text-[#0b1f4d]">
         <ImageIcon className="size-4" strokeWidth={1.8} />
-        <span className="text-sm font-semibold">Röntgen</span>
+        <span className="text-sm font-semibold">
+          {isBusy ? busyLabel || "İşleniyor..." : "Röntgen"}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-2.5">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            fileInputRef.current?.click();
-          }}
-          className="tp-btn tp-btn-primary inline-flex items-center gap-2 rounded-xl bg-[#0b1f4d] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#0b1f4d]/20"
-        >
-          <UploadCloud className="size-4" strokeWidth={1.9} />
-          Dosya
-        </button>
+        {!isLocked && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={(e) => {
+              e.stopPropagation();
+              fileInputRef.current?.click();
+            }}
+            className="tp-btn tp-btn-primary inline-flex items-center gap-2 rounded-xl bg-[#0b1f4d] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#0b1f4d]/20 disabled:opacity-60"
+          >
+            {isBusy ? (
+              <Loader2 className="size-4 animate-spin" strokeWidth={1.9} />
+            ) : (
+              <UploadCloud className="size-4" strokeWidth={1.9} />
+            )}
+            Dosya
+          </button>
+        )}
 
         <button
           type="button"
+          disabled={isBusy}
           onClick={(e) => {
             e.stopPropagation();
             handleLoadSampleOpg();
           }}
-          className="tp-btn inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0b1f4d] ring-1 ring-slate-900/[0.06] hover:bg-slate-50"
+          className="tp-btn inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0b1f4d] ring-1 ring-slate-900/[0.06] hover:bg-slate-50 disabled:opacity-60"
           title="Örnek OPG"
         >
           <ImageIcon className="size-4 text-slate-400" strokeWidth={1.8} />
           Örnek
         </button>
       </div>
+
+      {uploadError && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="mt-4 inline-flex max-w-md items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700"
+        >
+          <AlertCircle className="size-4 shrink-0" />
+          <span>{uploadError}</span>
+        </div>
+      )}
     </div>
   );
 
@@ -666,25 +789,37 @@ export function XRayViewer({
         )}
 
         {/* Upload Button */}
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-200 hover:text-white hover:bg-slate-800 transition cursor-pointer border border-transparent hover:border-slate-700"
-          title="Yeni Röntgen Yükle"
-        >
-          <UploadCloud className="size-3.5 text-blue-400" />
-          <span className="hidden sm:inline">Röntgen Yükle</span>
-        </button>
+        {!isLocked && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-200 hover:text-white hover:bg-slate-800 transition cursor-pointer border border-transparent hover:border-slate-700 disabled:opacity-50"
+            title="Yeni Röntgen Yükle"
+          >
+            {isBusy ? (
+              <Loader2 className="size-3.5 animate-spin text-blue-400" />
+            ) : (
+              <UploadCloud className="size-3.5 text-blue-400" />
+            )}
+            <span className="hidden sm:inline">
+              {isBusy ? busyLabel || "İşleniyor..." : "Röntgen Yükle"}
+            </span>
+          </button>
+        )}
 
         {/* Delete Active Photo */}
-        <button
-          type="button"
-          onClick={handleDeleteCurrentFilm}
-          className="p-1.5 rounded-full text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition cursor-pointer"
-          title="Bu Fotoğrafı Kaldır"
-        >
-          <Trash2 className="size-3.5" />
-        </button>
+        {!isLocked && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={handleDeleteCurrentFilm}
+            className="p-1.5 rounded-full text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+            title="Bu Fotoğrafı Kaldır"
+          >
+            <Trash2 className="size-3.5" />
+          </button>
+        )}
 
         {/* Fullscreen Button */}
         <button
@@ -715,8 +850,16 @@ export function XRayViewer({
         />
       </div>
 
+      {/* Error Banner on Viewport */}
+      {uploadError && (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 inline-flex max-w-[90%] items-center gap-2 rounded-full border border-rose-500/40 bg-rose-950/90 px-3.5 py-1.5 text-xs font-medium text-rose-200 shadow-lg backdrop-blur-md">
+          <AlertCircle className="size-3.5 shrink-0 text-rose-400" />
+          <span className="truncate">{uploadError}</span>
+        </div>
+      )}
+
       {/* Drag Hint when zoomed in */}
-      {settings.zoom > 100 ? (
+      {settings.zoom > 100 && !uploadError ? (
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-2.5 py-1 text-slate-300 shadow-lg backdrop-blur-md">
           <FlipHorizontal className="size-3.5" strokeWidth={1.8} />
         </div>
@@ -726,12 +869,12 @@ export function XRayViewer({
 
   return (
     <>
-      {/* Hidden file input with multiple file support */}
+      {/* Hidden file input */}
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,.dcm"
-        multiple
+        accept={onUploadFile ? "image/jpeg,image/png,image/webp" : "image/*,.dcm"}
+        multiple={!onUploadFile}
         className="hidden"
         onChange={handleFileInputChange}
       />

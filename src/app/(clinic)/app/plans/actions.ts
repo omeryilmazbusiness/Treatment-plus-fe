@@ -313,6 +313,54 @@ export async function savePlanDetailsAction(
   }
 }
 
+export async function updatePlanXrayAction(
+  planId: string,
+  xrayKey: string,
+  workspaceId?: string
+): Promise<ActionResult<Plan>> {
+  try {
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    if (!session) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
+
+    if (workspaceId && workspaceId !== session.clinicId) {
+      return {
+        success: false,
+        error:
+          "Aktif oturum başka bir hesaba ait. Diğer hesabı etkilememek için işlem engellendi.",
+      };
+    }
+
+    const current = await runtime.plan.getById(planId as ID, session.accessToken);
+    const nextSituation: Situation = {
+      xrayKey: xrayKey.trim(),
+      chartTeeth: current.situation?.chartTeeth ?? [],
+      toothFindings: current.situation?.toothFindings ?? [],
+      generalDiagnoses: current.situation?.generalDiagnoses ?? current.diagnoses ?? [],
+    };
+
+    const updatedPlan = await runtime.plan.updatePlanHeader(
+      planId as ID,
+      { situation: nextSituation },
+      session.accessToken
+    );
+
+    revalidatePath("/app/plans");
+    revalidatePath(`/app/plans/${planId}`);
+
+    return { success: true, data: updatedPlan };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Röntgen güncellenemedi";
+    return { success: false, error: msg };
+  }
+}
+
 export async function generatePdfAction(
   planId: string
 ): Promise<ActionResult<{ success: boolean }>> {

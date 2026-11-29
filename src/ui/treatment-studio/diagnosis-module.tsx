@@ -134,6 +134,8 @@ interface DiagnosisModuleProps {
   onConditionsChange: (conditions: Record<string, ToothCondition>) => void;
   xrayUrl?: string;
   onXrayChange?: (url: string) => void;
+  onUploadXray?: (file: File) => Promise<{ url: string; error?: string }>;
+  onDeleteXray?: () => Promise<{ error?: string } | void>;
   patientName?: string;
   isLocked?: boolean;
 }
@@ -225,6 +227,8 @@ export function DiagnosisModule({
   onConditionsChange,
   xrayUrl,
   onXrayChange,
+  onUploadXray,
+  onDeleteXray,
   patientName = "Ömer Yılmaz",
   isLocked = false,
 }: DiagnosisModuleProps) {
@@ -459,6 +463,9 @@ export function DiagnosisModule({
         <XRayViewer
           initialImageUrl={xrayUrl}
           onImageChange={onXrayChange}
+          onUploadFile={onUploadXray}
+          onDeleteFile={onDeleteXray}
+          isLocked={isLocked}
           patientName={patientName}
         />
         <div className="mt-4 flex justify-end">

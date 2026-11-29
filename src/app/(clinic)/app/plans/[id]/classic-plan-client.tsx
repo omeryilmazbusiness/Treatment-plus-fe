@@ -42,8 +42,9 @@ import {
   type StudioVisit,
   type ToothCondition,
 } from "@/ui/treatment-studio";
+import { deleteMediaAction, uploadMediaAction } from "../../actions";
 import { createShareLinkAction, generatePdfAction, readyPlanAction,
-  reopenPlanAction, savePlanDetailsAction } from "../actions";
+  reopenPlanAction, savePlanDetailsAction, updatePlanXrayAction } from "../actions";
 import { PlanShareModal } from "../plan-share-modal";
 
 interface Props {
@@ -255,6 +256,81 @@ export function ClassicPlanClient({
     }
     return map;
   });
+
+  // Persisted S3 X-ray key state (ref keeps in-flight saves from using stale plan.situation)
+  const [xrayKey, setXrayKey] = useState<string | undefined>(
+    initialPlan.situation?.xrayKey?.trim() || undefined
+  );
+  const xrayKeyRef = React.useRef<string | undefined>(xrayKey);
+
+  const handleUploadXray = React.useCallback(
+    async (file: File): Promise<{ url: string; error?: string }> => {
+      if (isLocked) {
+        return { url: "", error: "Onaylı plan kilitli olduğu için röntgen değiştirilemez." };
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("kind", "xray");
+
+      const uploadRes = await uploadMediaAction(formData);
+      if (!uploadRes.success || !uploadRes.data?.key) {
+        return { url: "", error: uploadRes.error || "Röntgen S3'e yüklenemedi." };
+      }
+
+      const newKey = uploadRes.data.key;
+      const saveRes = await updatePlanXrayAction(String(plan.id), newKey, workspaceId);
+      if (!saveRes.success) {
+        // Roll back newly uploaded orphan object from S3 if plan update fails
+        await deleteMediaAction(newKey).catch(() => {});
+        return { url: "", error: saveRes.error || "Röntgen plana kaydedilemedi." };
+      }
+
+      xrayKeyRef.current = newKey;
+      setXrayKey(newKey);
+      if (saveRes.data) {
+        setPlan(saveRes.data);
+      } else {
+        setPlan((prev) => ({
+          ...prev,
+          situation: {
+            ...prev.situation,
+            xrayKey: newKey,
+          },
+        }));
+      }
+
+      return { url: `/api/media/${newKey}` };
+    },
+    [isLocked, plan.id, workspaceId]
+  );
+
+  const handleDeleteXray = React.useCallback(async (): Promise<{ error?: string }> => {
+    if (isLocked) {
+      return { error: "Onaylı plan kilitli olduğu için röntgen silinemez." };
+    }
+
+    const saveRes = await updatePlanXrayAction(String(plan.id), "", workspaceId);
+    if (!saveRes.success) {
+      return { error: saveRes.error || "Röntgen silinemedi." };
+    }
+
+    xrayKeyRef.current = undefined;
+    setXrayKey(undefined);
+    if (saveRes.data) {
+      setPlan(saveRes.data);
+    } else {
+      setPlan((prev) => ({
+        ...prev,
+        situation: {
+          ...prev.situation,
+          xrayKey: "",
+        },
+      }));
+    }
+
+    return {};
+  }, [isLocked, plan.id, workspaceId]);
 
   // Active tooth picking modal or inline selector state
   const [activeItemToothIndex, setActiveItemToothIndex] = useState<number | null>(null);
@@ -518,7 +594,7 @@ export function ClassicPlanClient({
           currency,
           diagnoses,
           situation: {
-            xrayKey: plan.situation?.xrayKey,
+            xrayKey: xrayKeyRef.current ?? "",
             generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
             chartTeeth: Object.entries(conditions)
               .filter(([, cond]) => cond && cond !== "intact")
@@ -607,7 +683,7 @@ export function ClassicPlanClient({
           currency,
           diagnoses,
           situation: {
-            xrayKey: plan.situation?.xrayKey,
+            xrayKey: xrayKeyRef.current ?? "",
             generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
             chartTeeth: Object.entries(conditions)
               .filter(([, cond]) => cond && cond !== "intact")
@@ -783,7 +859,7 @@ export function ClassicPlanClient({
       currency,
       diagnoses,
       situation: {
-        xrayKey: plan.situation?.xrayKey,
+        xrayKey: xrayKeyRef.current ?? "",
         generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
         chartTeeth: Object.entries(studioData.conditions)
           .filter(([, cond]) => cond && cond !== "intact")
@@ -990,7 +1066,7 @@ export function ClassicPlanClient({
           currency,
           diagnoses,
           situation: {
-            xrayKey: plan.situation?.xrayKey,
+            xrayKey: xrayKeyRef.current ?? "",
             generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
             chartTeeth: Object.entries(conditions)
               .filter(([, cond]) => cond && cond !== "intact")
@@ -1080,9 +1156,9 @@ export function ClassicPlanClient({
           }}
           initialConditions={conditions}
           initialGeneralDiagnoses={plan.situation?.generalDiagnoses || diagnoses}
-          initialXrayUrl={
-            plan.situation?.xrayKey ? `/api/media/${plan.situation.xrayKey}` : undefined
-          }
+          initialXrayUrl={xrayKey ? `/api/media/${xrayKey}` : undefined}
+          onUploadXray={handleUploadXray}
+          onDeleteXray={handleDeleteXray}
           initialItems={studioItems}
           initialVisits={studioVisits}
           initialDiscounts={discounts}
