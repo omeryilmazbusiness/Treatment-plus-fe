@@ -32,6 +32,8 @@ async function PlansListContent() {
       workspaceId={result.data.workspaceId}
       initialPlans={result.data.plans}
       initialPatients={result.data.patients}
+      doctors={result.data.doctors}
+      currency={result.data.currency}
     />
   );
 }

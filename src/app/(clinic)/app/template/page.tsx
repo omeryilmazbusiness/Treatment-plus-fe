@@ -5,20 +5,8 @@ import { Suspense } from "react";
 import { fetchClinicSettingsDataAction } from "../actions";
 import { TemplateView } from "./template-view";
 
-interface PageProps {
-  searchParams?: Promise<{ tab?: string }>;
-}
-
-async function TemplateContent({ searchParams }: PageProps) {
+async function TemplateContent() {
   await connection();
-  const sp = searchParams ? await searchParams : {};
-  const rawTab = sp.tab;
-  const initialTab =
-    rawTab === "preview"
-      ? "design"
-      : rawTab && ["prefs", "copy", "design"].includes(rawTab)
-        ? (rawTab as "prefs" | "copy" | "design")
-        : "prefs";
 
   const result = await fetchClinicSettingsDataAction();
 
@@ -42,12 +30,11 @@ async function TemplateContent({ searchParams }: PageProps) {
       key={result.data.workspaceId}
       initialSettings={result.data.settings}
       userEmail={result.data.userEmail}
-      initialTab={initialTab}
     />
   );
 }
 
-export default function TemplatePage(props: PageProps) {
+export default function TemplatePage() {
   return (
     <Suspense
       fallback={
@@ -56,7 +43,7 @@ export default function TemplatePage(props: PageProps) {
         </div>
       }
     >
-      <TemplateContent {...props} />
+      <TemplateContent />
     </Suspense>
   );
 }

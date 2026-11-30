@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { getRuntime } from "@/bootstrap";
 import type { Diagnosis, PriceList, Treatment } from "@/modules/catalog/domain/catalog";
-import type { ClinicSettings } from "@/modules/clinic/domain/clinic";
+import type { ClinicDoctor, ClinicSettings } from "@/modules/clinic/domain/clinic";
 import type { Patient, Plan, Situation } from "@/modules/plan/domain/plan";
 import type {
   PlanAnalytics,
@@ -23,7 +23,13 @@ export type ActionResult<T> = {
 };
 
 export async function fetchPlansListAction(): Promise<
-  ActionResult<{ workspaceId: string; plans: Plan[]; patients: Patient[] }>
+  ActionResult<{
+    workspaceId: string;
+    plans: Plan[];
+    patients: Patient[];
+    doctors: ClinicDoctor[];
+    currency: "TRY" | "EUR" | "USD";
+  }>
 > {
   try {
     const runtime = getRuntime();
@@ -36,14 +42,29 @@ export async function fetchPlansListAction(): Promise<
       };
     }
 
-    const [plans, patients] = await Promise.all([
+    const [plans, patients, settings] = await Promise.all([
       runtime.plan.listPlans(session.accessToken),
       runtime.plan.list(session.accessToken),
+      runtime.clinic.getSettings(session.accessToken).catch(() => null),
     ]);
+
+    const fromTeam = (settings?.team ?? []).filter((d) => d.name.trim().length > 0);
+    const doctors: ClinicDoctor[] =
+      fromTeam.length > 0
+        ? fromTeam
+        : settings?.doctor?.name?.trim()
+          ? [settings.doctor]
+          : [];
 
     return {
       success: true,
-      data: { workspaceId: session.clinicId, plans, patients },
+      data: {
+        workspaceId: session.clinicId,
+        plans,
+        patients,
+        doctors,
+        currency: settings?.currency || "TRY",
+      },
     };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Planlar yüklenemedi";
@@ -395,7 +416,8 @@ export async function createPlanAction(
   title: string,
   diagnoses: string[] = [],
   expectedWorkspaceId?: string,
-  currency?: "TRY" | "EUR" | "USD"
+  currency?: "TRY" | "EUR" | "USD",
+  doctor?: ClinicDoctor
 ): Promise<ActionResult<Plan>> {
   try {
     const runtime = getRuntime();
@@ -414,6 +436,19 @@ export async function createPlanAction(
         error:
           "Aktif oturum başka bir hesaba ait. Diğer hesabı etkilememek için işlem engellendi.",
       };
+    }
+
+    // 0. If a doctor was selected, set as active clinic doctor so the plan snapshot uses them
+    if (doctor && doctor.name.trim()) {
+      await runtime.clinic
+        .updateSettings(
+          {
+            doctor,
+            signerName: doctor.name.trim(),
+          },
+          session.accessToken
+        )
+        .catch(() => undefined);
     }
 
     // 1. Create plan

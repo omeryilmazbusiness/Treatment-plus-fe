@@ -14,7 +14,6 @@ import {
   Phone,
   Trash2,
   Upload,
-  UserCheck,
 } from "lucide-react";
 
 import { PageHeaderPortal } from "../header-context-slot";
@@ -37,7 +36,7 @@ interface ClinicSettingsViewProps {
   initialTab?: TabType;
 }
 
-type TabType = "general" | "media" | "doctor";
+type TabType = "general" | "media";
 
 function isDeepEqual(obj1: unknown, obj2: unknown): boolean {
   if (obj1 === obj2) return true;
@@ -86,7 +85,7 @@ export function ClinicSettingsView({
   initialTab = "general",
 }: ClinicSettingsViewProps) {
   const [activeTab, setActiveTab] = useState<TabType>(() =>
-    initialTab && ["general", "media", "doctor"].includes(initialTab)
+    initialTab && ["general", "media"].includes(initialTab)
       ? initialTab
       : "general"
   );
@@ -108,7 +107,7 @@ export function ClinicSettingsView({
 
     const onPopState = () => {
       const next = new URLSearchParams(window.location.search).get("tab") as TabType | null;
-      if (next && ["general", "media", "doctor"].includes(next)) {
+      if (next && ["general", "media"].includes(next)) {
         setActiveTab(next);
       }
     };
@@ -128,7 +127,6 @@ export function ClinicSettingsView({
 
   const logoInputId = useId();
   const coverInputId = useId();
-  const doctorInputId = useId();
   const aboutInputId = useId();
 
   const handleFieldChange = <K extends keyof ClinicSettings>(
@@ -136,20 +134,6 @@ export function ClinicSettingsView({
     val: ClinicSettings[K]
   ) => {
     setSettings((prev) => ({ ...prev, [field]: val }));
-    setSaveStatus("idle");
-  };
-
-  const handleDoctorChange = <K extends keyof ClinicSettings["doctor"]>(
-    field: K,
-    val: ClinicSettings["doctor"][K]
-  ) => {
-    setSettings((prev) => ({
-      ...prev,
-      doctor: {
-        ...prev.doctor,
-        [field]: val,
-      },
-    }));
     setSaveStatus("idle");
   };
 
@@ -187,7 +171,7 @@ export function ClinicSettingsView({
   // Image File Upload Helper
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    kind: "logo" | "cover" | "doctor" | "about"
+    kind: "logo" | "cover" | "about"
   ) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -219,12 +203,6 @@ export function ClinicSettingsView({
           ...(kind === "logo" && { logoKey: newKey }),
           ...(kind === "cover" && { coverKey: newKey }),
           ...(kind === "about" && { aboutKey: newKey }),
-          ...(kind === "doctor" && {
-            doctor: {
-              ...settings.doctor,
-              photoKey: newKey,
-            },
-          }),
         };
         setSettings(updated);
 
@@ -234,9 +212,7 @@ export function ClinicSettingsView({
             ? "Logo"
             : kind === "cover"
               ? "Kapak fotoğrafı"
-              : kind === "doctor"
-                ? "Hekim fotoğrafı"
-                : "Klinik tanıtım görseli";
+              : "Klinik tanıtım görseli";
 
         if (saveRes.success && saveRes.data) {
           setSettings(saveRes.data);
@@ -272,7 +248,6 @@ export function ClinicSettingsView({
   const STEPS: { id: TabType; label: string; icon: typeof Building2 }[] = [
     { id: "general", label: "Profil", icon: Building2 },
     { id: "media", label: "Medya", icon: ImageIcon },
-    { id: "doctor", label: "Hekim", icon: UserCheck },
   ];
   const stepIndex = Math.max(0, STEPS.findIndex((s) => s.id === activeTab));
 
@@ -565,112 +540,6 @@ export function ClinicSettingsView({
                 </div>
               ))}
             </div>
-          )}
-
-          {/* 3. HEKİM */}
-          {activeTab === "doctor" && (
-            <form
-              onSubmit={handleSave}
-              className="tp-stagger mx-auto grid w-full max-w-4xl grid-cols-1 gap-5 md:grid-cols-2"
-            >
-              <div>
-                <label className={labelCls}>Hekim adı *</label>
-                <input
-                  type="text"
-                  required
-                  value={settings.doctor.name}
-                  onChange={(e) => handleDoctorChange("name", e.target.value)}
-                  placeholder="Dr. Dt. …"
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Unvan</label>
-                <input
-                  type="text"
-                  value={settings.doctor.title}
-                  onChange={(e) => handleDoctorChange("title", e.target.value)}
-                  placeholder="Uzmanlık / başhekim"
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Alt unvan</label>
-                <input
-                  type="text"
-                  value={settings.doctor.subtitle}
-                  onChange={(e) => handleDoctorChange("subtitle", e.target.value)}
-                  placeholder="İkinci unvan"
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>İmza başlığı</label>
-                <input
-                  type="text"
-                  value={settings.signerTitle}
-                  onChange={(e) => handleFieldChange("signerTitle", e.target.value)}
-                  placeholder="PDF alt imza"
-                  className={fieldCls}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className={labelCls}>Kısa biyografi</label>
-                <textarea
-                  rows={4}
-                  value={settings.doctor.bio}
-                  onChange={(e) => handleDoctorChange("bio", e.target.value)}
-                  placeholder="Hekim tanıtım metni"
-                  className={`${fieldCls} min-h-[120px] resize-y`}
-                />
-              </div>
-              <div className="md:col-span-2 flex flex-col items-center gap-4 rounded-[1.75rem] bg-slate-50/70 p-5 ring-1 ring-slate-900/[0.04] sm:flex-row">
-                <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-slate-900/[0.06]">
-                  {settings.doctor.photoKey ? (
-                    <img
-                      src={getMediaUrl(settings.doctor.photoKey)!}
-                      alt={settings.doctor.name || "Hekim"}
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <UserCheck className="size-7 text-slate-300" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 text-center sm:text-left">
-                  <p className="text-sm font-semibold text-[#0b1f4d]">Portre fotoğrafı</p>
-                  <p className="text-xs text-slate-400">PDF hekim kartında görünür</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    id={doctorInputId}
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleFileUpload(e, "doctor")}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor={doctorInputId}
-                    className="tp-btn inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#0b1f4d] ring-1 ring-slate-900/[0.06]"
-                  >
-                    {uploadingKind === "doctor" ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="size-3.5" />
-                    )}
-                    {settings.doctor.photoKey ? "Değiştir" : "Yükle"}
-                  </label>
-                  {settings.doctor.photoKey ? (
-                    <button
-                      type="button"
-                      onClick={() => handleDoctorChange("photoKey", "")}
-                      className="tp-icon-btn inline-flex size-10 items-center justify-center rounded-xl text-rose-500 ring-1 ring-rose-100 hover:bg-rose-50"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            </form>
           )}
         </div>
       </section>

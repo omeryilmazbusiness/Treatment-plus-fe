@@ -722,6 +722,13 @@ export function DashboardClient({
         }}
         workspaceId={workspaceId}
         patients={patients}
+        doctors={
+          (initialSettings.team ?? []).filter((d) => d.name.trim().length > 0).length > 0
+            ? (initialSettings.team ?? []).filter((d) => d.name.trim().length > 0)
+            : initialSettings.doctor?.name?.trim()
+              ? [initialSettings.doctor]
+              : []
+        }
         initialPatientId={planModalPatientId}
         currency={initialSettings.currency || "TRY"}
         onPatientCreated={(patient) =>

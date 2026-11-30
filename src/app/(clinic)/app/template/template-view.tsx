@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
+  AlertCircle,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Coins,
@@ -33,27 +35,14 @@ import {
   type TemplateId,
 } from "@/ui/pdf-templates";
 
+import { PageHeaderPortal } from "../header-context-slot";
 import {
   CURRENCY_SYMBOLS,
   getMediaUrl,
   isDeepEqual,
   PALETTE_CONFIGS,
 } from "../_ui/clinic-shared";
-import {
-  FIELD_CLS,
-  LABEL_CLS,
-  SOFT_CARD,
-  SteppedPage,
-  type SteppedItem,
-} from "../_ui/stepped-page";
-
-type TabType = "prefs" | "copy" | "design";
-
-const STEPS: SteppedItem<TabType>[] = [
-  { id: "prefs", label: "Tercihler", icon: Sparkles },
-  { id: "copy", label: "Yazılar", icon: FileText },
-  { id: "design", label: "Şablon Tasarımı", icon: Layers },
-];
+import { FIELD_CLS, LABEL_CLS, SOFT_CARD } from "../_ui/stepped-page";
 
 const ZOOM_LEVELS = [50, 62, 75, 100] as const;
 
@@ -87,17 +76,12 @@ const PAGE_TITLES = [
 interface TemplateViewProps {
   initialSettings: ClinicSettings;
   userEmail: string;
-  initialTab?: TabType;
 }
 
 export function TemplateView({
   initialSettings,
   userEmail,
-  initialTab = "prefs",
 }: TemplateViewProps) {
-  const [activeTab, setActiveTab] = useState<TabType>(() =>
-    initialTab && STEPS.some((s) => s.id === initialTab) ? initialTab : "prefs"
-  );
   const [settings, setSettings] = useState<ClinicSettings>(() => ({
     ...initialSettings,
     templateId: normalizeTemplateId(initialSettings.templateId),
@@ -123,29 +107,6 @@ export function TemplateView({
 
   const isDirty = !isDeepEqual(settings, savedSettings);
   const currentPalette = PALETTE_CONFIGS[settings.palette] || PALETTE_CONFIGS.navy;
-
-  const handleTabChange = (tab: TabType) => {
-    setActiveTab(tab);
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", tab);
-    window.history.replaceState(null, "", url.toString());
-  };
-
-  useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    if (!sp.get("tab")) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("tab", activeTab);
-      window.history.replaceState(null, "", url.toString());
-    }
-    const onPopState = () => {
-      const next = new URLSearchParams(window.location.search).get("tab") as TabType | null;
-      if (next && STEPS.some((s) => s.id === next)) setActiveTab(next);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const handleFieldChange = <K extends keyof ClinicSettings>(
     field: K,
@@ -303,130 +264,163 @@ export function TemplateView({
   };
 
   return (
-    <SteppedPage
-      eyebrow="Klinik Varsayılanları"
-      title="Şablon"
-      steps={STEPS}
-      active={activeTab}
-      onStepChange={handleTabChange}
-      saving={isPending}
-      status={status}
-    >
-      {/* 1. TERCİHLER */}
-      {activeTab === "prefs" && (
-        <div className="tp-stagger mx-auto grid w-full max-w-3xl gap-5">
-          <div className={SOFT_CARD}>
-            <div className="mb-3 flex items-center gap-2">
-              <Globe className="size-4 text-[#0b1f4d]" />
-              <h2 className="text-sm font-bold text-[#0b1f4d]">Dil</h2>
-            </div>
-            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 ring-1 ring-slate-900/[0.05] sm:grid-cols-4">
-              {(
-                [
-                  { code: "tr", label: "Türkçe" },
-                  { code: "en", label: "English" },
-                  { code: "ar", label: "Arabic" },
-                  { code: "ru", label: "Russia" },
-                ] as { code: Locale; label: string }[]
-              ).map((loc) => (
-                <button
-                  key={loc.code}
-                  type="button"
-                  onClick={() => handleFieldChange("locale", loc.code)}
-                  className={`tp-tab rounded-xl px-2 py-2.5 text-sm font-semibold transition ${
-                    settings.locale === loc.code
-                      ? "bg-[#0b1f4d] text-white"
-                      : "text-slate-500 hover:text-[#0b1f4d]"
-                  }`}
-                >
-                  {loc.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={SOFT_CARD}>
-            <div className="mb-3 flex items-center gap-2">
-              <Coins className="size-4 text-[#0b1f4d]" />
-              <h2 className="text-sm font-bold text-[#0b1f4d]">Para birimi</h2>
-            </div>
-            <div className="flex rounded-2xl bg-white p-1 ring-1 ring-slate-900/[0.05]">
-              {(["TRY", "EUR", "USD"] as Currency[]).map((cur) => (
-                <button
-                  key={cur}
-                  type="button"
-                  onClick={() => handleFieldChange("currency", cur)}
-                  className={`tp-tab flex-1 rounded-xl py-2.5 text-sm font-semibold ${
-                    settings.currency === cur
-                      ? "bg-[#0b1f4d] text-white"
-                      : "text-slate-500 hover:text-[#0b1f4d]"
-                  }`}
-                >
-                  {CURRENCY_SYMBOLS[cur]} {cur}
-                </button>
-              ))}
-            </div>
-          </div>
+    <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
+      <PageHeaderPortal>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-400">Klinik Varsayılanları</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
+            Şablon
+          </h1>
         </div>
-      )}
 
-      {/* 2. YAZILAR */}
-      {activeTab === "copy" && (
-        <div className="tp-stagger mx-auto w-full max-w-3xl space-y-4">
-          <div className={SOFT_CARD}>
-            <div className="flex rounded-2xl bg-white p-1 ring-1 ring-slate-900/[0.05]">
-              {(
-                [
-                  { id: "welcome" as const, label: "Karşılama", icon: FileText },
-                  { id: "legal" as const, label: "Yasal", icon: FileCheck2 },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setPdfTextTab(t.id)}
-                  className={`tp-tab flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold ${
-                    pdfTextTab === t.id
-                      ? "bg-[#0b1f4d] text-white"
-                      : "text-slate-500 hover:text-[#0b1f4d]"
-                  }`}
-                >
-                  <t.icon className="size-3.5" />
-                  {t.label}
-                </button>
-              ))}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {isPending ? (
+            <div className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-100/80 px-3 text-xs font-semibold text-slate-500">
+              <Loader2 className="size-3.5 animate-spin" />
+              <span>Kaydediliyor…</span>
+            </div>
+          ) : status ? (
+            <div
+              className={`inline-flex h-9 max-w-[260px] items-center gap-1.5 truncate rounded-xl px-3 text-xs font-semibold ${
+                status.type === "success"
+                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+                  : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
+              }`}
+            >
+              {status.type === "success" ? (
+                <CheckCircle2 className="size-3.5 shrink-0" />
+              ) : (
+                <AlertCircle className="size-3.5 shrink-0" />
+              )}
+              <span className="truncate">{status.message}</span>
+            </div>
+          ) : null}
+        </div>
+      </PageHeaderPortal>
+
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
+        <div className="tp-panel-enter flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-6 py-6 sm:px-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
+            {/* Üst satır: Sol (Dil + Para birimi), Sağ (Yazılar) */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+              <div className="flex flex-col gap-5 lg:col-span-5">
+                <div className={SOFT_CARD}>
+                  <div className="mb-3 flex items-center gap-2">
+                    <Globe className="size-4 text-[#0b1f4d]" />
+                    <h2 className="text-sm font-bold text-[#0b1f4d]">Dil</h2>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 ring-1 ring-slate-900/[0.05] sm:grid-cols-4">
+                    {(
+                      [
+                        { code: "tr", label: "Türkçe" },
+                        { code: "en", label: "English" },
+                        { code: "ar", label: "Arabic" },
+                        { code: "ru", label: "Russia" },
+                      ] as { code: Locale; label: string }[]
+                    ).map((loc) => (
+                      <button
+                        key={loc.code}
+                        type="button"
+                        onClick={() => handleFieldChange("locale", loc.code)}
+                        className={`tp-tab rounded-xl px-2 py-2.5 text-sm font-semibold transition ${
+                          settings.locale === loc.code
+                            ? "bg-[#0b1f4d] text-white"
+                            : "text-slate-500 hover:text-[#0b1f4d]"
+                        }`}
+                      >
+                        {loc.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={SOFT_CARD}>
+                  <div className="mb-3 flex items-center gap-2">
+                    <Coins className="size-4 text-[#0b1f4d]" />
+                    <h2 className="text-sm font-bold text-[#0b1f4d]">Para birimi</h2>
+                  </div>
+                  <div className="flex rounded-2xl bg-white p-1 ring-1 ring-slate-900/[0.05]">
+                    {(["TRY", "EUR", "USD"] as Currency[]).map((cur) => (
+                      <button
+                        key={cur}
+                        type="button"
+                        onClick={() => handleFieldChange("currency", cur)}
+                        className={`tp-tab flex-1 rounded-xl py-2.5 text-sm font-semibold ${
+                          settings.currency === cur
+                            ? "bg-[#0b1f4d] text-white"
+                            : "text-slate-500 hover:text-[#0b1f4d]"
+                        }`}
+                      >
+                        {CURRENCY_SYMBOLS[cur]} {cur}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col lg:col-span-7">
+                <div className={`${SOFT_CARD} flex flex-1 flex-col`}>
+                  <div className="mb-3 flex items-center gap-2">
+                    <FileText className="size-4 text-[#0b1f4d]" />
+                    <h2 className="text-sm font-bold text-[#0b1f4d]">Yazılar</h2>
+                  </div>
+                  <div className="flex rounded-2xl bg-white p-1 ring-1 ring-slate-900/[0.05]">
+                    {(
+                      [
+                        { id: "welcome" as const, label: "Karşılama", icon: FileText },
+                        { id: "legal" as const, label: "Yasal", icon: FileCheck2 },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setPdfTextTab(t.id)}
+                        className={`tp-tab flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold ${
+                          pdfTextTab === t.id
+                            ? "bg-[#0b1f4d] text-white"
+                            : "text-slate-500 hover:text-[#0b1f4d]"
+                        }`}
+                      >
+                        <t.icon className="size-3.5" />
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className={`${LABEL_CLS} mt-4`}>
+                    {pdfTextTab === "welcome"
+                      ? "Hasta karşılama metni"
+                      : "Yasal uyarı metni"}
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={
+                      pdfTextTab === "welcome" ? settings.welcomeBody : settings.legal
+                    }
+                    onChange={(e) =>
+                      handleFieldChange(
+                        pdfTextTab === "welcome" ? "welcomeBody" : "legal",
+                        e.target.value
+                      )
+                    }
+                    placeholder={
+                      pdfTextTab === "welcome"
+                        ? "Hasta karşılama metni"
+                        : "Yasal uyarı metni"
+                    }
+                    className={`${FIELD_CLS} min-h-[140px] flex-1 resize-y`}
+                  />
+                </div>
+              </div>
             </div>
 
-            <label className={`${LABEL_CLS} mt-4`}>
-              {pdfTextTab === "welcome"
-                ? "Hasta karşılama metni"
-                : "Yasal uyarı metni"}
-            </label>
-            <textarea
-              rows={10}
-              value={
-                pdfTextTab === "welcome" ? settings.welcomeBody : settings.legal
-              }
-              onChange={(e) =>
-                handleFieldChange(
-                  pdfTextTab === "welcome" ? "welcomeBody" : "legal",
-                  e.target.value
-                )
-              }
-              placeholder={
-                pdfTextTab === "welcome"
-                  ? "Hasta karşılama metni"
-                  : "Yasal uyarı metni"
-              }
-              className={`${FIELD_CLS} min-h-[220px] resize-y`}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* 3. ŞABLON TASARIMI */}
-      {activeTab === "design" && (
-        <div className="tp-stagger mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-6 md:grid-cols-12">
+            {/* Alt bölüm: Şablon Tasarımı */}
+            <div className="border-t border-slate-100 pt-6">
+              <div className="mb-4 flex items-center gap-2">
+                <Layers className="size-4 text-[#0b1f4d]" />
+                <h2 className="text-sm font-bold text-[#0b1f4d]">Şablon Tasarımı</h2>
+              </div>
+              <div className="grid w-full grid-cols-1 items-start gap-6 md:grid-cols-12">
           <div className="space-y-4 md:col-span-6">
             {/* Birleşik ve Sade Önizleme Araç Çubuğu */}
             <div className="rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 shadow-xs">
@@ -796,8 +790,11 @@ export function TemplateView({
               </div>
             </div>
           </div>
+              </div>
+            </div>
+          </div>
         </div>
-      )}
-    </SteppedPage>
+      </section>
+    </div>
   );
 }

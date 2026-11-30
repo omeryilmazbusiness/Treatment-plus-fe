@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
+  UserCheck,
 } from "lucide-react";
 
 import { logoutClinicAction } from "@/app/login/actions";
@@ -48,6 +49,12 @@ const SETTINGS_CHILDREN: NavLeaf[] = [
     short: "Klinik",
     icon: Building2,
     exact: true,
+  },
+  {
+    href: "/app/doctors",
+    label: "Hekimler",
+    short: "Hekimler",
+    icon: UserCheck,
   },
   {
     href: "/app/template",
@@ -122,7 +129,7 @@ function ClinicNavContent() {
   );
   const isSettingsRoute = isActive(pathname, "/app/settings");
 
-  const [desktopOpen, setDesktopOpen] = useState(isChildActive);
+  const [desktopOpen, setDesktopOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const settingsGroupRef = useRef<HTMLDivElement>(null);
 

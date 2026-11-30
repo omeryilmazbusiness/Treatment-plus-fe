@@ -19,7 +19,10 @@ async function ClinicSettingsContent({ searchParams }: PageProps) {
   if (rawTab === "pricing") {
     redirect("/app/pricing");
   }
-  const allowed = ["general", "media", "doctor"] as const;
+  if (rawTab === "doctor") {
+    redirect("/app/doctors");
+  }
+  const allowed = ["general", "media"] as const;
   const initialTab =
     rawTab && (allowed as readonly string[]).includes(rawTab)
       ? (rawTab as (typeof allowed)[number])

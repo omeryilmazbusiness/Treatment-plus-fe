@@ -100,6 +100,7 @@ export type ClinicSettings = {
   signerTitle: string;
   highlights: ClinicStat[];
   doctor: ClinicDoctor;
+  team?: ClinicDoctor[];
   lab: ClinicLab;
   awards: ClinicAwards;
   hotel: ClinicHotel;

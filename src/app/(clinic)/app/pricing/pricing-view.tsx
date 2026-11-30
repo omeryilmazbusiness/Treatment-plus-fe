@@ -42,21 +42,6 @@ const CURRENCY_SYMBOLS: Record<Currency, string> = {
   USD: "$",
 };
 
-const QUICK_TREATMENT_TEMPLATES = [
-  { code: "TR01", name: "Kompozit Dolgu (Estetik)", priceMinor: 150000 },
-  { code: "TR02", name: "Kanal Tedavisi (Endodonti)", priceMinor: 350000 },
-  { code: "TR03", name: "Zirkonyum Porselen Kron", priceMinor: 480000 },
-  { code: "TR04", name: "Dental İmplant Tedavisi", priceMinor: 1400000 },
-  { code: "TR06", name: "Diş Çekimi (Cerrahi Ekstraksiyon)", priceMinor: 180000 },
-  { code: "TR07", name: "Multi-Unit Abutment & İyileşme Başlığı", priceMinor: 320000 },
-  { code: "TR08", name: "Fissür Örtücü (Koruyucu Sealant)", priceMinor: 90000 },
-  { code: "TR09", name: "Lamina Veneer (Yaprak Porselen)", priceMinor: 650000 },
-  { code: "TR10", name: "Kalıcı Zirkonyum Köprü Protezi", priceMinor: 1440000 },
-  { code: "TR11", name: "Diş Taşı Temizliği (Detertraj & Polisaj)", priceMinor: 160000 },
-  { code: "TR12", name: "Ofis Tipi Diş Beyazlatma (Bleaching)", priceMinor: 420000 },
-  { code: "TR13", name: "Sinüs Lifting & Kemik Grefti", priceMinor: 850000 },
-];
-
 export function PricingView({
   initialSettings,
   initialTreatments = [],
@@ -115,7 +100,7 @@ export function PricingView({
     if (!name) {
       setPricingStatus({
         type: "error",
-        message: "Lütfen eklenecek tedavi işleminin adını yazın veya aşağıdaki hazır şablonlardan birine tıklayın.",
+        message: "Lütfen eklenecek tedavi işleminin adını yazın.",
       });
       treatNameInputRef.current?.focus();
       return;
@@ -441,31 +426,6 @@ export function PricingView({
                   </button>
                 </div>
               </form>
-
-              <div className="mt-4">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Hızlı ekle
-                </p>
-                <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {QUICK_TREATMENT_TEMPLATES.map((tpl) => (
-                    <button
-                      key={tpl.code}
-                      type="button"
-                      disabled={isAddingTreatment}
-                      onClick={() => {
-                        void submitNewTreatment({
-                          name: tpl.name,
-                          code: tpl.code,
-                          priceMinor: tpl.priceMinor,
-                        });
-                      }}
-                      className="tp-tab shrink-0 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-900/[0.05] hover:text-[#0b1f4d] disabled:opacity-50"
-                    >
-                      {tpl.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
 
             <div className={softCard}>

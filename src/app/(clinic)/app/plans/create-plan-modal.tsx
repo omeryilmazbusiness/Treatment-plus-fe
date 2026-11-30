@@ -1,36 +1,28 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Check,
-  FileText,
+  ChevronDown,
   Loader2,
-  Phone,
   Search,
-  User,
   UserPlus,
-  Users,
   X,
 } from "lucide-react";
 
+import type { ClinicDoctor } from "@/modules/clinic/domain/clinic";
 import type { Patient } from "@/modules/plan/domain/plan";
 import { createPatientAction, createPlanAction } from "./actions";
-
-const TITLE_SUGGESTIONS = [
-  "İmplant ve Kuron",
-  "Estetik Gülüş",
-  "Zirkonyum",
-  "Kanal & Dolgu",
-  "Ortodonti",
-];
 
 type Props = {
   open: boolean;
   onClose: () => void;
   workspaceId: string;
   patients: Patient[];
+  doctors?: ClinicDoctor[];
   onPatientCreated?: (patient: Patient) => void;
   currency?: "TRY" | "EUR" | "USD";
   initialPatientId?: string;
@@ -45,11 +37,27 @@ function getInitials(name: string): string {
   return (first.charAt(0) + last.charAt(0)).toUpperCase();
 }
 
+function getMediaUrl(key?: string | null): string | null {
+  if (!key || !key.trim()) return null;
+  const trimmed = key.trim();
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("blob:")
+  ) {
+    return trimmed;
+  }
+  const cleanKey = trimmed.replace(/\\/g, "/").replace(/^\/+/, "");
+  return `/api/media/${cleanKey}`;
+}
+
 export function CreatePlanModal({
   open,
   onClose,
   workspaceId,
   patients,
+  doctors = [],
   onPatientCreated,
   currency,
   initialPatientId,
@@ -61,8 +69,12 @@ export function CreatePlanModal({
   const [isCreatingPatient, setIsCreatingPatient] = useState(
     patients.length === 0
   );
+  const [patientPickerOpen, setPatientPickerOpen] = useState(false);
   const [selectedPatientId, setSelectedPatientId] = useState(
     initialPatientId || patients[0]?.id || ""
+  );
+  const [selectedDoctorIndex, setSelectedDoctorIndex] = useState<number>(
+    doctors.length > 0 ? 0 : -1
   );
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientContact, setNewPatientContact] = useState("");
@@ -76,10 +88,12 @@ export function CreatePlanModal({
     setPatientSearch("");
     setNewPatientName("");
     setNewPatientContact("");
+    setPatientPickerOpen(false);
     const nextId = initialPatientId || patients[0]?.id || "";
     setSelectedPatientId(nextId);
     setIsCreatingPatient(patients.length === 0 || !nextId);
-  }, [open, initialPatientId, patients]);
+    setSelectedDoctorIndex(doctors.length > 0 ? 0 : -1);
+  }, [open, initialPatientId, patients, doctors.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -99,6 +113,16 @@ export function CreatePlanModal({
         (p.contact && p.contact.toLowerCase().includes(q))
     );
   }, [patients, patientSearch]);
+
+  const selectedPatient = useMemo(
+    () => patients.find((p) => p.id === selectedPatientId) ?? null,
+    [patients, selectedPatientId]
+  );
+
+  const selectedDoctor =
+    selectedDoctorIndex >= 0 && selectedDoctorIndex < doctors.length
+      ? doctors[selectedDoctorIndex]
+      : undefined;
 
   const patientReady = isCreatingPatient
     ? newPatientName.trim().length > 1
@@ -144,7 +168,8 @@ export function CreatePlanModal({
         planTitle.trim(),
         [],
         workspaceId,
-        currency
+        currency,
+        selectedDoctor
       );
 
       if (!planRes.success || !planRes.data) {
@@ -160,7 +185,7 @@ export function CreatePlanModal({
   if (!open) return null;
 
   return (
-    <div className="tp-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-xl">
+    <div className="tp-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-4 backdrop-blur-sm">
       <button
         type="button"
         aria-label="Kapat"
@@ -172,143 +197,158 @@ export function CreatePlanModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-plan-title"
-        className="tp-modal-enter relative z-10 flex max-h-[min(90dvh,680px)] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_28px_80px_-28px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/[0.06]"
+        className="tp-modal-enter relative z-10 flex max-h-[min(90dvh,640px)] w-full max-w-[460px] flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_24px_70px_-20px_rgba(11,31,77,0.3)] ring-1 ring-slate-900/[0.06]"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <FileText className="size-5 shrink-0 text-[#0b1f4d]" strokeWidth={1.8} />
-            <h3
-              id="create-plan-title"
-              className="truncate text-lg font-bold tracking-tight text-[#0b1f4d]"
-            >
-              Yeni Plan
-            </h3>
-          </div>
+        <div className="flex shrink-0 items-center justify-between px-6 pt-6 pb-2">
+          <h3
+            id="create-plan-title"
+            className="text-lg font-bold tracking-tight text-[#0b1f4d]"
+          >
+            Yeni Plan
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+            className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
             aria-label="Kapat"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        {/* Body — scrollable, no overflow outside */}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
+        {/* Body */}
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4 [scrollbar-width:thin]">
           {error ? (
-            <p className="text-sm font-medium text-rose-600">{error}</p>
+            <p className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-600">
+              {error}
+            </p>
           ) : null}
 
-          {/* Patient mode */}
-          {patients.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCreatingPatient(false);
-                  setError("");
-                }}
-                className={`tp-tab flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold ${
-                  !isCreatingPatient
-                    ? "bg-[#0b1f4d] text-white"
-                    : "bg-slate-50 text-slate-500 hover:text-[#0b1f4d]"
-                }`}
-              >
-                <Users className="size-4" strokeWidth={1.9} />
-                Kayıtlı
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCreatingPatient(true);
-                  setError("");
-                }}
-                className={`tp-tab flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold ${
-                  isCreatingPatient
-                    ? "bg-[#0b1f4d] text-white"
-                    : "bg-slate-50 text-slate-500 hover:text-[#0b1f4d]"
-                }`}
-              >
-                <UserPlus className="size-4" strokeWidth={1.9} />
-                Yeni
-              </button>
+          {/* 1. Hasta */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-500">Hasta</label>
+              {patients.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCreatingPatient((prev) => !prev);
+                    setPatientPickerOpen(false);
+                    setError("");
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0b1f4d] transition hover:opacity-75"
+                >
+                  {isCreatingPatient ? (
+                    "Kayıtlı hastadan seç"
+                  ) : (
+                    <>
+                      <UserPlus className="size-3.5" />
+                      Yeni hasta
+                    </>
+                  )}
+                </button>
+              ) : null}
             </div>
-          ) : null}
 
-          {/* Patient selection — inline scroll list, no floating dropdown */}
-          {!isCreatingPatient && patients.length > 0 ? (
-            <div className="overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-900/[0.04]">
-              <div className="relative border-b border-slate-200/60 px-2 py-2">
-                <Search className="pointer-events-none absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="search"
-                  value={patientSearch}
-                  onChange={(e) => setPatientSearch(e.target.value)}
-                  placeholder="Hasta ara…"
-                  className="h-9 w-full rounded-xl bg-transparent pl-8 pr-3 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden"
-                />
-              </div>
-              <div className="max-h-40 space-y-0.5 overflow-y-auto p-1.5">
-                {filteredPatients.length === 0 ? (
-                  <div className="flex justify-center py-5">
-                    <Search className="size-7 text-slate-200" strokeWidth={1.4} />
-                  </div>
-                ) : (
-                  filteredPatients.map((pat) => {
-                    const active = pat.id === selectedPatientId;
-                    return (
-                      <button
-                        key={pat.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedPatientId(pat.id);
-                          setError("");
-                        }}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
-                          active
-                            ? "bg-[#0b1f4d] text-white"
-                            : "text-slate-700 hover:bg-white"
-                        }`}
-                      >
-                        <span
-                          className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
-                            active
-                              ? "bg-white/15 text-white"
-                              : "bg-white text-[#0b1f4d]"
-                          }`}
-                        >
-                          {getInitials(pat.name)}
+            {!isCreatingPatient && patients.length > 0 ? (
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPatientPickerOpen((prev) => !prev)}
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-slate-50 px-3.5 py-2.5 text-left ring-1 ring-slate-900/[0.06] transition hover:bg-slate-100/70"
+                >
+                  {selectedPatient ? (
+                    <>
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0b1f4d] text-[11px] font-bold text-white">
+                        {getInitials(selectedPatient.name)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-[#0b1f4d]">
+                          {selectedPatient.name}
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">
-                            {pat.name}
+                        {selectedPatient.contact ? (
+                          <span className="block truncate text-xs text-slate-400">
+                            {selectedPatient.contact}
                           </span>
-                          {pat.contact ? (
-                            <span
-                              className={`mt-0.5 flex items-center gap-1 truncate text-xs ${
-                                active ? "text-white/60" : "text-slate-400"
+                        ) : null}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="flex-1 text-sm text-slate-400">
+                      Hasta seçin…
+                    </span>
+                  )}
+                  <ChevronDown
+                    className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                      patientPickerOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {patientPickerOpen ? (
+                  <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-lg shadow-slate-900/5">
+                    <div className="relative border-b border-slate-100 px-3 py-2">
+                      <Search className="pointer-events-none absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="search"
+                        autoFocus
+                        value={patientSearch}
+                        onChange={(e) => setPatientSearch(e.target.value)}
+                        placeholder="Hasta ara…"
+                        className="h-7 w-full bg-transparent pl-6 pr-2 text-xs text-[#0b1f4d] placeholder:text-slate-400 outline-hidden"
+                      />
+                    </div>
+                    <div className="max-h-44 overflow-y-auto p-1.5 [scrollbar-width:thin]">
+                      {filteredPatients.length === 0 ? (
+                        <p className="py-4 text-center text-xs text-slate-400">
+                          Sonuç bulunamadı
+                        </p>
+                      ) : (
+                        filteredPatients.map((pat) => {
+                          const active = pat.id === selectedPatientId;
+                          return (
+                            <button
+                              key={pat.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedPatientId(pat.id);
+                                setPatientPickerOpen(false);
+                                setPatientSearch("");
+                                setError("");
+                              }}
+                              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
+                                active
+                                  ? "bg-slate-100 text-[#0b1f4d]"
+                                  : "text-slate-700 hover:bg-slate-50"
                               }`}
                             >
-                              <Phone className="size-3 shrink-0" />
-                              {pat.contact}
-                            </span>
-                          ) : null}
-                        </span>
-                        {active ? (
-                          <Check className="size-4 shrink-0" strokeWidth={2.4} />
-                        ) : null}
-                      </button>
-                    );
-                  })
-                )}
+                              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-200/70 text-[10px] font-bold text-[#0b1f4d]">
+                                {getInitials(pat.name)}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-semibold">
+                                  {pat.name}
+                                </span>
+                                {pat.contact ? (
+                                  <span className="block truncate text-[11px] text-slate-400">
+                                    {pat.contact}
+                                  </span>
+                                ) : null}
+                              </span>
+                              {active ? (
+                                <Check className="size-3.5 shrink-0 text-[#0b1f4d]" strokeWidth={2.5} />
+                              ) : null}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <input
                   type="text"
                   autoFocus={isCreatingPatient || patients.length === 0}
@@ -318,78 +358,110 @@ export function CreatePlanModal({
                     setError("");
                   }}
                   placeholder="Ad Soyad"
-                  className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
+                  className="h-11 w-full rounded-2xl bg-slate-50 px-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.06] transition focus:bg-white focus:ring-[#0b1f4d]/25"
                 />
-              </div>
-              <div className="relative">
-                <Phone className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={newPatientContact}
                   onChange={(e) => setNewPatientContact(e.target.value)}
                   placeholder="Telefon"
-                  className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
+                  className="h-11 w-full rounded-2xl bg-slate-50 px-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.06] transition focus:bg-white focus:ring-[#0b1f4d]/25"
                 />
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
-          {/* Title */}
-          <div className="space-y-2.5">
-            <div className="relative">
-              <FileText className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={planTitle}
-                onChange={(e) => {
-                  setPlanTitle(e.target.value);
-                  setError("");
-                }}
-                placeholder="Plan başlığı"
-                className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {TITLE_SUGGESTIONS.map((sug) => {
-                const active = planTitle === sug;
-                return (
-                  <button
-                    key={sug}
-                    type="button"
-                    onClick={() => {
-                      setPlanTitle(sug);
-                      setError("");
-                    }}
-                    className={`rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? "bg-[#0b1f4d] text-white"
-                        : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0b1f4d]"
-                    }`}
-                  >
-                    {sug}
-                  </button>
-                );
-              })}
-            </div>
+          {/* 2. Hekim */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-500">
+              Hekim
+            </label>
+
+            {doctors.length === 0 ? (
+              <p className="rounded-2xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-400">
+                Kayıtlı hekim bulunmuyor
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {doctors.map((doc, idx) => {
+                  const active = idx === selectedDoctorIndex;
+                  const photoUrl = getMediaUrl(doc.photoKey);
+                  return (
+                    <button
+                      key={`${doc.name}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedDoctorIndex(idx)}
+                      className={`inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-semibold transition ${
+                        active
+                          ? "bg-[#0b1f4d] text-white shadow-sm shadow-[#0b1f4d]/20"
+                          : "bg-slate-50 text-slate-700 ring-1 ring-slate-900/[0.06] hover:bg-slate-100"
+                      }`}
+                    >
+                      <span
+                        className={`flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[10px] font-bold ${
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.06]"
+                        }`}
+                      >
+                        {photoUrl ? (
+                          <img
+                            src={photoUrl}
+                            alt={doc.name}
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          getInitials(doc.name)
+                        )}
+                      </span>
+                      <span className="truncate">{doc.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 3. Plan Başlığı */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-500">
+              Plan Başlığı
+            </label>
+            <input
+              type="text"
+              value={planTitle}
+              onChange={(e) => {
+                setPlanTitle(e.target.value);
+                setError("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && canSubmit) {
+                  e.preventDefault();
+                  handleCreate();
+                }
+              }}
+              placeholder="Plan başlığı"
+              className="h-11 w-full rounded-2xl bg-slate-50 px-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.06] transition focus:bg-white focus:ring-[#0b1f4d]/25"
+            />
           </div>
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-slate-100 px-5 py-4 sm:px-6">
+        <div className="shrink-0 px-6 pb-6 pt-2">
           <button
             type="button"
             onClick={handleCreate}
             disabled={!canSubmit}
-            className={`tp-btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold ${
+            className={`tp-btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition ${
               canSubmit
-                ? "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25"
+                ? "tp-btn-primary cursor-pointer bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/20"
                 : "cursor-not-allowed bg-slate-100 text-slate-400"
             }`}
           >
             {isPending ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Oluşuyor
+                Oluşturuluyor…
               </>
             ) : (
               <>

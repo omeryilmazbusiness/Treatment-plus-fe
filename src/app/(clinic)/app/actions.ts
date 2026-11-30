@@ -254,6 +254,7 @@ export async function updateClinicSettingsAction(
     );
     revalidatePath("/app");
     revalidatePath("/app/clinic");
+    revalidatePath("/app/doctors");
     revalidatePath("/app/template");
     revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
@@ -429,6 +430,7 @@ export async function createTreatmentWithPriceAction(data: {
     await runtime.catalog.setPriceItems(defaultPl.id, updatedItems, session.accessToken);
 
     revalidatePath("/app/clinic");
+    revalidatePath("/app/doctors");
     revalidatePath("/app/template");
     revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
@@ -502,6 +504,7 @@ export async function updateTreatmentItemAction(data: {
     }
 
     revalidatePath("/app/clinic");
+    revalidatePath("/app/doctors");
     revalidatePath("/app/template");
     revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
@@ -574,6 +577,7 @@ export async function batchSaveTreatmentPricesAction(
 
     await runtime.catalog.setPriceItems(defaultPl.id, merged, session.accessToken);
     revalidatePath("/app/clinic");
+    revalidatePath("/app/doctors");
     revalidatePath("/app/template");
     revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
@@ -601,6 +605,7 @@ export async function deleteTreatmentAction(
 
     await runtime.catalog.deleteTreatment(treatmentId as ID, session.accessToken);
     revalidatePath("/app/clinic");
+    revalidatePath("/app/doctors");
     revalidatePath("/app/template");
     revalidatePath("/app/pricing");
     revalidatePath("/app/plans");

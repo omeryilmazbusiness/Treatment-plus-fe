@@ -60,6 +60,7 @@ type RawClinicSettings = {
   signer_title?: string;
   highlights?: RawStat[];
   doctor?: RawDoctor;
+  team?: RawDoctor[];
   lab?: RawLab;
   awards?: RawAwards;
   hotel?: RawHotel;
@@ -137,6 +138,17 @@ function toDomain(raw: RawClinicSettings): ClinicSettings {
         label: s.label ?? "",
       })),
     },
+    team: (raw.team ?? []).map((d) => ({
+      name: d.name ?? "",
+      title: d.title ?? "",
+      subtitle: d.subtitle ?? "",
+      bio: d.bio ?? "",
+      photoKey: d.photo_key ?? "",
+      stats: (d.stats ?? []).map((s) => ({
+        value: s.value ?? "",
+        label: s.label ?? "",
+      })),
+    })),
     lab: {
       title: raw.lab?.title ?? "",
       text: raw.lab?.text ?? "",
@@ -195,6 +207,16 @@ function toBackendBody(patch: Partial<ClinicSettings>): Record<string, unknown> 
       photo_key: patch.doctor.photoKey,
       stats: patch.doctor.stats,
     };
+  }
+  if (patch.team !== undefined) {
+    body.team = patch.team.map((d) => ({
+      name: d.name,
+      title: d.title,
+      subtitle: d.subtitle,
+      bio: d.bio,
+      photo_key: d.photoKey,
+      stats: d.stats,
+    }));
   }
   if (patch.lab !== undefined) {
     body.lab = {

@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 
+import type { ClinicDoctor } from "@/modules/clinic/domain/clinic";
 import type { Patient, Plan } from "@/modules/plan/domain/plan";
 import { formatMoney, money } from "@/shared/money";
 import { PageHeaderPortal } from "../header-context-slot";
@@ -27,6 +28,8 @@ interface Props {
   workspaceId: string;
   initialPlans: Plan[];
   initialPatients: Patient[];
+  doctors?: ClinicDoctor[];
+  currency?: "TRY" | "EUR" | "USD";
 }
 
 function formatPlanDate(iso?: string): string {
@@ -45,6 +48,8 @@ export function PlansListClient({
   workspaceId,
   initialPlans,
   initialPatients,
+  doctors = [],
+  currency = "TRY",
 }: Props) {
   const router = useRouter();
   const [patients, setPatients] = useState<Patient[]>(initialPatients);
@@ -312,6 +317,8 @@ export function PlansListClient({
         onClose={() => setShowModal(false)}
         workspaceId={workspaceId}
         patients={patients}
+        doctors={doctors}
+        currency={currency}
         onPatientCreated={(patient) =>
           setPatients((prev) =>
             prev.some((p) => p.id === patient.id) ? prev : [patient, ...prev]
