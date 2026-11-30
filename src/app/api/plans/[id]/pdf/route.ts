@@ -313,9 +313,14 @@ export async function GET(
         ? SAMPLE_CLINIC_HIGHLIGHTS_EN
         : SAMPLE_CLINIC_HIGHLIGHTS;
 
+    const activeDoctor =
+      plan.situation?.doctor?.name?.trim()
+        ? plan.situation.doctor
+        : clinicSettings?.doctor;
+
     const doctorStats =
-      clinicSettings?.doctor?.stats && clinicSettings.doctor.stats.length >= 3
-        ? clinicSettings.doctor.stats
+      activeDoctor?.stats && activeDoctor.stats.length >= 3
+        ? activeDoctor.stats
         : isAr
         ? SAMPLE_DOCTOR_STATS_AR
         : isRu
@@ -338,6 +343,8 @@ export async function GET(
     const requestedTemplate =
       searchParams.get("template") ||
       searchParams.get("templateId") ||
+      plan.situation?.template_id ||
+      plan.situation?.templateId ||
       clinicSettings?.template_id ||
       clinicSettings?.templateId ||
       "klinik-minimal";
@@ -354,17 +361,17 @@ export async function GET(
       website: clinicSettings?.website || "www.klinik.com",
       address: clinicSettings?.address || (isEn ? "Bagdat Avenue, Istanbul" : "Bağdat Caddesi, Kadıköy, İstanbul"),
       doctorName:
-        clinicSettings?.doctor?.name ||
+        activeDoctor?.name ||
         clinicSettings?.signer_name ||
         clinicSettings?.signerName ||
         "Dr. Dt. Selin Arslan",
       doctorTitle:
+        activeDoctor?.title ||
         clinicSettings?.signer_title ||
         clinicSettings?.signerTitle ||
-        clinicSettings?.doctor?.title ||
         (isEn ? "Chief Oral Surgeon & Medical Director" : "Ağız ve Çene Cerrahisi Uzmanı"),
-      doctorBio: clinicSettings?.doctor?.bio,
-      doctorPhotoUrl: getMediaUrl(clinicSettings?.doctor?.photo_key || clinicSettings?.doctor?.photoKey),
+      doctorBio: activeDoctor?.bio,
+      doctorPhotoUrl: getMediaUrl(activeDoctor?.photo_key || activeDoctor?.photoKey),
       doctorStats,
       aboutText: clinicSettings?.about_text || clinicSettings?.aboutText,
       highlights,

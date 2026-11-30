@@ -438,26 +438,14 @@ export async function createPlanAction(
       };
     }
 
-    // 0. If a doctor was selected, set as active clinic doctor so the plan snapshot uses them
-    if (doctor && doctor.name.trim()) {
-      await runtime.clinic
-        .updateSettings(
-          {
-            doctor,
-            signerName: doctor.name.trim(),
-          },
-          session.accessToken
-        )
-        .catch(() => undefined);
-    }
-
-    // 1. Create plan
+    // 1. Create plan (persist selected doctor directly on this plan's situation)
     const newPlan = await runtime.plan.createPlan(
       {
         patientId,
         title: title || "Tedavi Planı",
         currency,
         diagnoses,
+        situation: doctor && doctor.name.trim() ? { doctor } : undefined,
       },
       session.accessToken
     );

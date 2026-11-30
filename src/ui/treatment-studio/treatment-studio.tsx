@@ -44,10 +44,20 @@ import type {
   ToothCondition,
 } from "./types";
 import type { Treatment } from "@/modules/catalog/domain/catalog";
-import type { ClinicSettings } from "@/modules/clinic/domain/clinic";
+import type {
+  ClinicDoctor,
+  ClinicSettings,
+  Locale as ClinicLocale,
+  Palette as ClinicPalette,
+} from "@/modules/clinic/domain/clinic";
+import {
+  normalizeTemplateId,
+  type TemplateId,
+} from "@/ui/pdf-templates";
 import { DiagnosisModule } from "./diagnosis-module";
 import { TreatmentsModule } from "./treatments-module";
 import { SimulationModule, DEFAULT_ANIMATION_STAGES } from "./simulation-module";
+import { PlanSettingsModule } from "./plan-settings-module";
 import { OverviewModule } from "./overview-module";
 import { AiSummaryModule } from "./ai-summary-module";
 
@@ -113,7 +123,16 @@ export interface TreatmentStudioProps {
   initialItems?: StudioPlanItem[];
   initialVisits?: StudioVisit[];
   initialCurrency?: "EUR" | "USD" | "TRY";
-  initialLocale?: "en" | "tr" | "ar" | "ru";
+  initialLocale?: ClinicLocale;
+  initialPalette?: ClinicPalette;
+  initialTemplateId?: TemplateId;
+  initialDoctor?: ClinicDoctor;
+  availableDoctors?: ClinicDoctor[];
+  onLocaleChange?: (locale: ClinicLocale) => void;
+  onPaletteChange?: (palette: ClinicPalette) => void;
+  onTemplateIdChange?: (templateId: TemplateId) => void;
+  onCurrencyChange?: (currency: "EUR" | "USD" | "TRY") => void;
+  onDoctorChange?: (doctor: ClinicDoctor) => void;
   planId?: string;
   planTitle?: string;
   onPlanTitleChange?: (title: string) => void;
@@ -128,6 +147,11 @@ export interface TreatmentStudioProps {
     discounts?: PlanDiscount[];
     generalDiagnoses?: string[];
     xrayUrl?: string;
+    locale?: ClinicLocale;
+    palette?: ClinicPalette;
+    templateId?: TemplateId;
+    currency?: "EUR" | "USD" | "TRY";
+    doctor?: ClinicDoctor;
   }) => Promise<void> | void;
   isSaving?: boolean;
   onItemsChange?: (items: StudioPlanItem[]) => void;
@@ -159,6 +183,15 @@ export function TreatmentStudio({
   onDiscountsChange: onDiscountsChangeProp,
   initialCurrency = "EUR",
   initialLocale = "tr",
+  initialPalette,
+  initialTemplateId,
+  initialDoctor,
+  availableDoctors,
+  onLocaleChange: onLocaleChangeProp,
+  onPaletteChange: onPaletteChangeProp,
+  onTemplateIdChange: onTemplateIdChangeProp,
+  onCurrencyChange: onCurrencyChangeProp,
+  onDoctorChange: onDoctorChangeProp,
   planId,
   planTitle,
   onPlanTitleChange,
@@ -302,9 +335,63 @@ export function TreatmentStudio({
     }
   }, [isPlanLocked]);
 
-  // Locale & Currency
-  const [locale, setLocale] = useState<"en" | "tr" | "ar" | "ru">(initialLocale);
+  // Locale, Palette, Currency & Plan-specific Doctor
+  const [locale, setLocale] = useState<ClinicLocale>(initialLocale);
   const [currency, setCurrency] = useState<"EUR" | "USD" | "TRY">(initialCurrency);
+  const [palette] = useState<ClinicPalette>(
+    initialPalette || clinicSettings?.palette || "navy"
+  );
+  const [templateId, setTemplateIdState] = useState<TemplateId>(() =>
+    normalizeTemplateId(initialTemplateId || clinicSettings?.templateId)
+  );
+  const [selectedDoctor, setSelectedDoctor] = useState<ClinicDoctor | undefined>(
+    initialDoctor || clinicSettings?.doctor
+  );
+
+  const handleTemplateIdChange = (next: TemplateId) => {
+    setTemplateIdState(next);
+    onTemplateIdChangeProp?.(next);
+  };
+
+  const doctorsList = useMemo<ClinicDoctor[]>(() => {
+    if (availableDoctors && availableDoctors.length > 0) return availableDoctors;
+    const fromTeam = (clinicSettings?.team ?? []).filter((d) => d.name.trim().length > 0);
+    if (fromTeam.length > 0) return fromTeam;
+    if (clinicSettings?.doctor?.name?.trim()) return [clinicSettings.doctor];
+    return [];
+  }, [availableDoctors, clinicSettings]);
+
+  const handleLocaleChange = (next: ClinicLocale) => {
+    setLocale(next);
+    onLocaleChangeProp?.(next);
+  };
+  const handleCurrencyChange = (next: "EUR" | "USD" | "TRY") => {
+    setCurrency(next);
+    onCurrencyChangeProp?.(next);
+  };
+  const handleDoctorChange = (next: ClinicDoctor) => {
+    setSelectedDoctor(next);
+    onDoctorChangeProp?.(next);
+  };
+
+  // Clinic settings scoped to this specific document
+  const effectiveClinicSettings = useMemo<ClinicSettings | undefined>(() => {
+    if (!clinicSettings) return undefined;
+    return {
+      ...clinicSettings,
+      locale,
+      palette,
+      currency,
+      templateId,
+      ...(selectedDoctor?.name?.trim()
+        ? {
+            doctor: selectedDoctor,
+            signerName: selectedDoctor.name,
+            signerTitle: selectedDoctor.title || clinicSettings.signerTitle,
+          }
+        : {}),
+    };
+  }, [clinicSettings, locale, palette, currency, templateId, selectedDoctor]);
 
   // Patient Info
   const [patient, setPatient] = useState<PatientInfo>(
@@ -317,8 +404,8 @@ export function TreatmentStudio({
     }
   );
 
-  // Clinic Brand Info
-  const [clinic] = useState<ClinicBrandInfo>(
+  // Clinic Brand Info (reflects document-specific doctor)
+  const [baseClinic] = useState<ClinicBrandInfo>(
     initialClinic || {
       name: "Treatment+ Dental Clinic",
       doctorName: "",
@@ -331,6 +418,13 @@ export function TreatmentStudio({
         happySmiles: "12,000+",
       },
     }
+  );
+  const clinic = useMemo<ClinicBrandInfo>(
+    () => ({
+      ...baseClinic,
+      doctorName: selectedDoctor?.name?.trim() || baseClinic.doctorName,
+    }),
+    [baseClinic, selectedDoctor]
   );
 
   // Conditions (Module 1)
@@ -432,6 +526,7 @@ export function TreatmentStudio({
       v: v.map((x) => ({
         id: x.id,
         title: x.title,
+        phase: x.phaseLabel || "",
         teeth: [...(x.chartTeeth || [])].sort(),
         hNote: x.healingNote || "",
       })),
@@ -439,6 +534,11 @@ export function TreatmentStudio({
         l: x.label,
         a: x.amount,
       })),
+      loc: locale,
+      pal: palette,
+      tmpl: templateId,
+      cur: currency,
+      doc: selectedDoctor?.name || "",
     });
 
   // Baseline snapshot of saved state (server state)
@@ -449,7 +549,7 @@ export function TreatmentStudio({
   // Current state snapshot
   const currentSnapshot = useMemo(
     () => serializeState(conditions, items, visits, currentTitle, discounts),
-    [conditions, items, visits, currentTitle, discounts]
+    [conditions, items, visits, currentTitle, discounts, locale, palette, templateId, currency, selectedDoctor]
   );
 
   // Dirty check: Are there any unsaved modifications?
@@ -514,13 +614,31 @@ export function TreatmentStudio({
     setSaveError(null);
   }, [currentSnapshot]);
 
+  // Keep latest onSave callback in a ref so parent re-renders never cancel the auto-save debounce
+  const onSaveRef = React.useRef(onSave);
+  useEffect(() => {
+    onSaveRef.current = onSave;
+  }, [onSave]);
+
   const handleSave = React.useCallback(async () => {
-    if (isPlanLocked || !onSave) return;
+    const saveFn = onSaveRef.current;
+    if (isPlanLocked || !saveFn) return;
     setIsLocalSaving(true);
     setSaveError(null);
     try {
       const snap = currentSnapshot;
-      await onSave({ conditions, items, visits, discounts, xrayUrl });
+      await saveFn({
+        conditions,
+        items,
+        visits,
+        discounts,
+        xrayUrl,
+        locale,
+        palette,
+        templateId,
+        currency,
+        doctor: selectedDoctor,
+      });
       setLastSavedSnapshot(snap);
       setSaveSuccessMsg(true);
       setTimeout(() => setSaveSuccessMsg(false), 2000);
@@ -530,7 +648,20 @@ export function TreatmentStudio({
     } finally {
       setIsLocalSaving(false);
     }
-  }, [isPlanLocked, onSave, currentSnapshot, conditions, items, visits, discounts, xrayUrl]);
+  }, [
+    isPlanLocked,
+    currentSnapshot,
+    conditions,
+    items,
+    visits,
+    discounts,
+    xrayUrl,
+    locale,
+    palette,
+    templateId,
+    currency,
+    selectedDoctor,
+  ]);
 
   // Keep handleSave accessible to tab switches
   const handleSaveRef = React.useRef(handleSave);
@@ -550,8 +681,19 @@ export function TreatmentStudio({
   }, [hasUnsavedChanges, isPlanLocked, isSavingActive, saveError, handleSave]);
 
   const handleStudioLockAndReady = async () => {
-    if (onSave) {
-      await onSave({ conditions, items, visits, discounts, xrayUrl });
+    if (onSaveRef.current) {
+      await onSaveRef.current({
+        conditions,
+        items,
+        visits,
+        discounts,
+        xrayUrl,
+        locale,
+        palette,
+        templateId,
+        currency,
+        doctor: selectedDoctor,
+      });
       setLastSavedSnapshot(currentSnapshot);
     }
     if (onLockReady) {
@@ -859,18 +1001,37 @@ export function TreatmentStudio({
           </div>
         ) : null}
 
-        {/* AI Summary Tab */}
+        {/* Özet Tab: Sol (Belgeye Özel Ayarlar & Plan Süreci) + Sağ (AI Analizi) */}
         {activeTab === "ai_summary" && (
           <>
-            <AiSummaryModule
-              patient={patient}
-              clinic={clinic}
-              items={items}
-              conditions={conditions}
-              visits={visits}
-              currency={currency}
-              onNavigateToOverview={() => goContinue("ai_summary")}
-            />
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-start">
+              <div className="xl:col-span-5">
+                <PlanSettingsModule
+                  doctors={doctorsList}
+                  selectedDoctor={selectedDoctor}
+                  onDoctorChange={handleDoctorChange}
+                  locale={locale}
+                  onLocaleChange={handleLocaleChange}
+                  templateId={templateId}
+                  onTemplateIdChange={handleTemplateIdChange}
+                  currency={currency}
+                  onCurrencyChange={handleCurrencyChange}
+                  isLocked={isPlanLocked}
+                />
+              </div>
+              <div className="xl:col-span-7">
+                <AiSummaryModule
+                  patient={patient}
+                  clinic={clinic}
+                  items={items}
+                  conditions={conditions}
+                  generalDiagnoses={generalDiagnoses}
+                  visits={visits}
+                  currency={currency}
+                  onNavigateToOverview={() => goContinue("ai_summary")}
+                />
+              </div>
+            </div>
             <ContinueToBar
               label="Continue to Hasta Sunumu"
               enabled={summaryReady}
@@ -897,7 +1058,7 @@ export function TreatmentStudio({
             isLocked={isPlanLocked}
             onLockReady={handleStudioLockAndReady}
             onPatientDobChange={(dob) => setPatient({ ...patient, dob })}
-            clinicSettings={clinicSettings}
+            clinicSettings={effectiveClinicSettings}
           />
         )}
       </div>

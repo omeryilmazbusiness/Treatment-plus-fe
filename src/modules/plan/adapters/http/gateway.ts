@@ -18,6 +18,16 @@ type RawPatient = {
   created_at?: string;
 };
 
+type RawSituationDoctor = {
+  name?: string;
+  title?: string;
+  subtitle?: string;
+  bio?: string;
+  photo_key?: string;
+  photoKey?: string;
+  stats?: { value?: string; label?: string }[];
+};
+
 type RawSituation = {
   xray_key?: string;
   chart_teeth?: string[];
@@ -27,6 +37,9 @@ type RawSituation = {
   chartTeeth?: string[];
   toothFindings?: { tooth: string; status: string; note?: string }[];
   generalDiagnoses?: string[];
+  doctor?: RawSituationDoctor;
+  template_id?: string;
+  templateId?: string;
 };
 
 type RawPlan = {
@@ -131,7 +144,7 @@ export class PlanHttpGateway
         palette: input.palette,
         locale: input.locale,
         diagnoses: input.diagnoses,
-        situation: input.situation,
+        situation: toSituationBody(input.situation),
       },
     });
     return toPlanDomain(res);
@@ -149,18 +162,7 @@ export class PlanHttpGateway
     },
     accessToken?: string
   ): Promise<Plan> {
-    const rawSituation = input.situation
-      ? {
-          xray_key: input.situation.xrayKey,
-          chart_teeth: input.situation.chartTeeth,
-          tooth_findings: input.situation.toothFindings?.map((tf) => ({
-            tooth: tf.tooth,
-            status: tf.status,
-            note: tf.note,
-          })),
-          general_diagnoses: input.situation.generalDiagnoses,
-        }
-      : undefined;
+    const rawSituation = toSituationBody(input.situation);
 
     const res = await this.http.request<RawPlan>({
       path: `/v1/plans/${id}`,
@@ -373,6 +375,33 @@ function toDiscountDomain(raw: RawDiscount): Discount {
   };
 }
 
+function toSituationBody(sit?: Situation): Record<string, unknown> | undefined {
+  if (!sit) return undefined;
+  return {
+    xray_key: sit.xrayKey,
+    chart_teeth: sit.chartTeeth,
+    tooth_findings: sit.toothFindings?.map((tf) => ({
+      tooth: tf.tooth,
+      status: tf.status,
+      note: tf.note,
+    })),
+    general_diagnoses: sit.generalDiagnoses,
+    ...(sit.doctor && sit.doctor.name?.trim()
+      ? {
+          doctor: {
+            name: sit.doctor.name,
+            title: sit.doctor.title,
+            subtitle: sit.doctor.subtitle,
+            bio: sit.doctor.bio,
+            photo_key: sit.doctor.photoKey,
+            stats: sit.doctor.stats,
+          },
+        }
+      : {}),
+    ...(sit.templateId?.trim() ? { template_id: sit.templateId.trim() } : {}),
+  };
+}
+
 function toSituationDomain(raw?: RawSituation): Situation | undefined {
   if (!raw) return undefined;
   const findings = (raw.tooth_findings ?? raw.toothFindings ?? []).map((tf) => ({
@@ -380,10 +409,27 @@ function toSituationDomain(raw?: RawSituation): Situation | undefined {
     status: tf.status as any,
     note: tf.note,
   }));
+  const rawDoc = raw.doctor;
+  const doctor =
+    rawDoc && rawDoc.name?.trim()
+      ? {
+          name: rawDoc.name ?? "",
+          title: rawDoc.title ?? "",
+          subtitle: rawDoc.subtitle ?? "",
+          bio: rawDoc.bio ?? "",
+          photoKey: rawDoc.photo_key ?? rawDoc.photoKey ?? "",
+          stats: (rawDoc.stats ?? []).map((s) => ({
+            value: s.value ?? "",
+            label: s.label ?? "",
+          })),
+        }
+      : undefined;
   return {
     xrayKey: raw.xray_key ?? raw.xrayKey,
     chartTeeth: raw.chart_teeth ?? raw.chartTeeth,
     toothFindings: findings,
     generalDiagnoses: raw.general_diagnoses ?? raw.generalDiagnoses,
+    doctor,
+    templateId: raw.template_id ?? raw.templateId,
   };
 }

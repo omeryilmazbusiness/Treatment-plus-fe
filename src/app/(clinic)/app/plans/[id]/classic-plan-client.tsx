@@ -145,17 +145,24 @@ export function ClassicPlanClient({
   const [plan, setPlan] = useState<Plan>(initialPlan);
   const isLocked = Boolean(plan.status && plan.status.toLowerCase() !== "draft");
 
-  // Plan presentation & header states
+  // Plan presentation & header states (default to clinic defaults, override per document)
   const [title, setTitle] = useState(plan.title || "Tedavi Planı");
-  const palette = plan.palette || clinicSettings?.palette || "navy";
-  const [locale] = useState<"tr" | "en" | "ar" | "ru">(
-    (clinicSettings?.locale && clinicSettings.locale !== "tr" ? clinicSettings.locale : "") ||
-      plan.locale ||
+  const [palette, setPalette] = useState<"navy" | "forest" | "rose" | "slate">(
+    plan.palette || clinicSettings?.palette || "navy"
+  );
+  const [locale, setLocale] = useState<"tr" | "en" | "ar" | "ru">(
+    (plan.locale as "tr" | "en" | "ar" | "ru") ||
       clinicSettings?.locale ||
       "tr"
   );
   const [currency, setCurrency] = useState<Currency>(
     plan.currency || clinicSettings?.currency || "TRY"
+  );
+  const [planDoctor, setPlanDoctor] = useState(
+    plan.situation?.doctor?.name ? plan.situation.doctor : clinicSettings?.doctor
+  );
+  const [planTemplateId, setPlanTemplateId] = useState<string>(
+    plan.situation?.templateId || clinicSettings?.templateId || "klinik-minimal"
   );
   const [diagnoses] = useState<string[]>(plan.diagnoses ?? []);
   const [viewMode, setViewModeState] = useState<"studio" | "table">("studio");
@@ -850,18 +857,30 @@ export function ClassicPlanClient({
     items: StudioPlanItem[];
     visits: StudioVisit[];
     discounts?: PlanDiscount[];
+    locale?: "tr" | "en" | "ar" | "ru";
+    palette?: "navy" | "forest" | "rose" | "slate";
+    templateId?: string;
+    currency?: "TRY" | "EUR" | "USD";
+    doctor?: typeof planDoctor;
   }) => {
     const nextDiscounts = studioData.discounts || discounts;
+    const nextLocale = studioData.locale ?? locale;
+    const nextPalette = studioData.palette ?? palette;
+    const nextTemplateId = studioData.templateId ?? planTemplateId;
+    const nextCurrency = studioData.currency ?? currency;
+    const nextDoctor = studioData.doctor ?? planDoctor;
     const res = await savePlanDetailsAction(String(plan.id), {
       workspaceId,
       title: title.trim(),
-      palette,
-      locale,
-      currency,
+      palette: nextPalette,
+      locale: nextLocale,
+      currency: nextCurrency,
       diagnoses,
       situation: {
         xrayKey: xrayKeyRef.current ?? "",
         generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
+        doctor: nextDoctor?.name?.trim() ? nextDoctor : undefined,
+        templateId: nextTemplateId || undefined,
         chartTeeth: Object.entries(studioData.conditions)
           .filter(([, cond]) => cond && cond !== "intact")
           .map(([tooth]) => tooth),
@@ -904,6 +923,10 @@ export function ClassicPlanClient({
 
     setPlan(res.data);
       if (res.data.currency) setCurrency(res.data.currency);
+      if (res.data.locale) setLocale(res.data.locale as "tr" | "en" | "ar" | "ru");
+      if (res.data.palette) setPalette(res.data.palette);
+      if (res.data.situation?.doctor?.name) setPlanDoctor(res.data.situation.doctor);
+      if (res.data.situation?.templateId) setPlanTemplateId(res.data.situation.templateId);
       if (res.data.situation?.toothFindings) {
         const map: Record<string, ToothCondition> = {};
         res.data.situation.toothFindings.forEach((tf) => {
@@ -1145,7 +1168,12 @@ export function ClassicPlanClient({
           }}
           initialClinic={{
             name: clinicSettings?.name || "Treatment+ Dental Clinic",
-            doctorName: clinicSettings?.signerName || clinicSettings?.name || "",
+            doctorName:
+              plan.situation?.doctor?.name ||
+              clinicSettings?.doctor?.name ||
+              clinicSettings?.signerName ||
+              clinicSettings?.name ||
+              "",
             phone: clinicSettings?.phone || "+90 (212) 555 0199",
             whatsapp: clinicSettings?.phone || "",
             address: clinicSettings?.address || "İstanbul",
@@ -1165,13 +1193,30 @@ export function ClassicPlanClient({
           initialDiscounts={discounts}
           onDiscountsChange={setDiscounts}
           initialCurrency={currency === "TRY" ? "TRY" : currency === "USD" ? "USD" : "EUR"}
-          initialLocale={locale === "en" ? "en" : "tr"}
+          initialLocale={locale}
+          initialPalette={palette}
+          initialTemplateId={planTemplateId as any}
+          initialDoctor={planDoctor}
+          onLocaleChange={(next) => setLocale(next)}
+          onPaletteChange={(next) => setPalette(next)}
+          onTemplateIdChange={(next) => setPlanTemplateId(next)}
+          onCurrencyChange={(next) => setCurrency(next)}
+          onDoctorChange={(next) => setPlanDoctor(next)}
           onSave={handleStudioSave}
           onItemsChange={handleStudioItemsChange}
           onVisitsChange={handleStudioVisitsChange}
           onConditionsChange={setConditions}
           isSaving={isPending}
-          clinicSettings={clinicSettings}
+          clinicSettings={
+            clinicSettings && planDoctor?.name
+              ? {
+                  ...clinicSettings,
+                  doctor: planDoctor,
+                  signerName: planDoctor.name,
+                  signerTitle: planDoctor.title || clinicSettings.signerTitle,
+                }
+              : clinicSettings
+          }
         />
 
         {showShareModal && (

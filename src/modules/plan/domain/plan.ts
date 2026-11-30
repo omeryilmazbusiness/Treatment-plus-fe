@@ -1,3 +1,4 @@
+import type { ClinicDoctor } from "@/modules/clinic/domain/clinic";
 import type { ID } from "@/shared/id";
 import type { Currency } from "@/shared/money";
 
@@ -31,6 +32,8 @@ export type Situation = {
   chartTeeth?: string[];
   toothFindings?: ToothFinding[];
   generalDiagnoses?: string[];
+  doctor?: ClinicDoctor;
+  templateId?: string;
 };
 
 export type Patient = {

@@ -181,6 +181,13 @@ export function OverviewModule({
   });
 
   useEffect(() => {
+    const incoming = (clinicSettings as any)?.template_id || clinicSettings?.templateId;
+    if (incoming) {
+      setActiveTemplateId(normalizeTemplateId(incoming));
+    }
+  }, [clinicSettings]);
+
+  useEffect(() => {
     const nextTpl = (clinicSettings as any)?.template_id || clinicSettings?.templateId;
     if (nextTpl) {
       setActiveTemplateId(normalizeTemplateId(nextTpl));
@@ -314,8 +321,8 @@ export function OverviewModule({
         clinic.doctorName ||
         "Dr. Sorumlu Hekim",
       doctorTitle:
-        clinicSettings?.signerTitle ||
         clinicSettings?.doctor?.title ||
+        clinicSettings?.signerTitle ||
         (isEn ? "Medical Director" : "Klinik Direktörü"),
       doctorBio: clinicSettings?.doctor?.bio,
       doctorPhotoUrl: getMediaUrl(clinicSettings?.doctor?.photoKey),

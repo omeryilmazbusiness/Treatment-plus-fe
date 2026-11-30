@@ -309,9 +309,9 @@ export async function GET(
         clinic.signerName ||
         "Dr. Dt. Selin Arslan",
       doctorTitle:
+        clinic.doctor?.title ||
         clinic.signer_title ||
         clinic.signerTitle ||
-        clinic.doctor?.title ||
         (isEn ? "Chief Oral Surgeon & Medical Director" : "Ağız ve Çene Cerrahisi Uzmanı"),
       doctorBio: clinic.doctor?.bio,
       doctorPhotoUrl: getMediaUrl(clinic.doctor?.photo_key || clinic.doctor?.photoKey),

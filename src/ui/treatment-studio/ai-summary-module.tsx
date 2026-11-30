@@ -2,19 +2,12 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import {
-  Activity,
-  AlertCircle,
-  Bot,
-  Calendar,
   CheckCircle2,
-  Clock,
+  ClipboardList,
   Edit3,
-  HeartPulse,
   Layers,
   RotateCcw,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
+  Stethoscope,
 } from "lucide-react";
 
 import {
@@ -32,6 +25,7 @@ interface AiSummaryModuleProps {
   clinic?: ClinicBrandInfo;
   items: StudioPlanItem[];
   conditions: Record<string, ToothCondition>;
+  generalDiagnoses?: string[];
   visits: StudioVisit[];
   currency?: "EUR" | "USD" | "TRY";
   onNavigateToOverview?: () => void;
@@ -52,11 +46,11 @@ interface ClinicalPrognosis {
 
 export function AiSummaryModule({
   patient,
-  clinic,
   items,
   conditions,
+  generalDiagnoses = [],
   visits,
-  currency = "EUR",
+  currency = "TRY",
 }: AiSummaryModuleProps) {
   // Extract diagnosed teeth by condition
   const diagnosedTeeth = useMemo(() => {
@@ -454,36 +448,63 @@ export function AiSummaryModule({
     setIsEditing(false);
   };
 
+  // Group non-intact tooth conditions by diagnosis type
+  const groupedDiagnoses = useMemo(() => {
+    const groups = new Map<ToothCondition, string[]>();
+    Object.entries(conditions || {}).forEach(([tooth, cond]) => {
+      if (!cond || cond === "intact") return;
+      const list = groups.get(cond) ?? [];
+      list.push(tooth);
+      groups.set(cond, list);
+    });
+    return Array.from(groups.entries()).map(([cond, teeth]) => ({
+      cond,
+      config: CONDITION_CONFIG[cond],
+      teeth: teeth.sort((a, b) => Number(a) - Number(b)),
+    }));
+  }, [conditions]);
+
+  const currencySymbol = currency === "EUR" ? "€" : currency === "USD" ? "$" : "₺";
+  const formatPrice = (amount: number) =>
+    `${currencySymbol}${Math.round(amount).toLocaleString("tr-TR")}`;
+
+  const totalAmount = useMemo(
+    () =>
+      items.reduce(
+        (sum, it) =>
+          sum + (it.isPackage ? 0 : (it.unitPrice || 0) * (it.quantity || 1)),
+        0
+      ),
+    [items]
+  );
+
+  const totalDiagnosedTeeth = groupedDiagnoses.reduce(
+    (sum, g) => sum + g.teeth.length,
+    0
+  );
+
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 md:p-8 shadow-xs max-w-4xl mx-auto space-y-6">
+    <div className="w-full rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-        <div className="flex items-center gap-3.5">
-          <div className="size-12 rounded-2xl bg-gradient-to-tr from-slate-900 to-slate-800 text-white flex items-center justify-center shadow-xs shrink-0">
-            <Bot className="size-6 text-sky-400" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-slate-900">
-                AI Tedavi ve Prognoz Analizi
-              </h3>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <Sparkles className="size-3" />
-                Vakaya Özel
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              {patient?.name || "Hasta"} için planlanan tedavilere ve teşhis bulgularına göre dinamik olarak oluşturulmuştur.
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#0b1f4d] text-white shadow-xs">
+            <ClipboardList className="size-4" strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-[#0b1f4d]">Plan Özeti</h3>
+            <p className="truncate text-xs text-slate-400">
+              {patient?.name || "Hasta"} · {visits.length} seans · {items.length} işlem
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex items-center gap-1.5">
           {isEditing ? (
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0b1f4d] px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
             >
               <CheckCircle2 className="size-3.5" />
               <span>Kaydet</span>
@@ -492,187 +513,167 @@ export function AiSummaryModule({
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-900/[0.06] transition hover:bg-slate-100 hover:text-[#0b1f4d]"
             >
-              <Edit3 className="size-3.5 text-slate-500" />
-              <span>Metni Düzenle</span>
+              <Edit3 className="size-3.5" />
+              <span>Notu Düzenle</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={handleReset}
-            title="Yapay Zeka ile Yeniden Analiz Et"
-            className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
+            title="Değerlendirmeyi sıfırla"
+            className="flex size-8 cursor-pointer items-center justify-center rounded-xl bg-slate-50 text-slate-400 ring-1 ring-slate-900/[0.06] transition hover:bg-slate-100 hover:text-[#0b1f4d]"
           >
-            <RotateCcw className="size-4" />
+            <RotateCcw className="size-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Main Clinical Assessment Card */}
-      <div className="space-y-4 text-xs text-slate-700 leading-relaxed">
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/60 border border-slate-200 space-y-2">
-          <div className="flex items-center justify-between">
-            <h4 className="font-bold text-slate-900 flex items-center gap-2">
-              <Activity className="size-4 text-indigo-600" />
-              <span>Klinik Durum ve Prognoz Değerlendirmesi:</span>
-            </h4>
+      {/* 1. Klinik Değerlendirme */}
+      <div className="rounded-2xl bg-slate-50/80 p-4 ring-1 ring-slate-900/[0.04]">
+        {isEditing ? (
+          <textarea
+            value={customAssessment}
+            onChange={(e) => setCustomAssessment(e.target.value)}
+            rows={4}
+            className="w-full rounded-xl bg-white p-3 text-xs leading-relaxed text-[#0b1f4d] outline-hidden ring-1 ring-[#0b1f4d]/20"
+            placeholder="Klinik değerlendirme notu..."
+          />
+        ) : (
+          <p className="text-[13px] leading-relaxed text-slate-700">
+            {customAssessment}
+          </p>
+        )}
+      </div>
+
+      {/* 2. Koyulan Teşhisler */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <Stethoscope className="size-3.5 text-[#0b1f4d]" />
+            <span>Teşhisler</span>
+          </div>
+          {totalDiagnosedTeeth > 0 ? (
             <span className="text-[11px] font-medium text-slate-400">
-              {patient?.name ? `Hasta: ${patient.name}` : ""}
+              {totalDiagnosedTeeth} diş
             </span>
-          </div>
+          ) : null}
+        </div>
 
-          {isEditing ? (
-            <div className="space-y-2 pt-1">
-              <textarea
-                value={customAssessment}
-                onChange={(e) => setCustomAssessment(e.target.value)}
-                rows={5}
-                className="w-full text-xs text-slate-800 p-3 rounded-xl border border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 bg-white leading-relaxed"
-                placeholder="Klinik vaka değerlendirmesini düzenleyebilirsiniz..."
-              />
-              <div className="flex justify-between items-center text-[11px] text-slate-500">
-                <span>Doktor klinik notunu dilediğiniz gibi güncelleyebilirsiniz.</span>
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="text-indigo-600 hover:underline"
-                >
-                  Varsayılan AI Analizine Dön
-                </button>
+        {groupedDiagnoses.length === 0 && generalDiagnoses.length === 0 ? (
+          <p className="rounded-2xl bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-400">
+            Henüz teşhis eklenmedi.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {groupedDiagnoses.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {groupedDiagnoses.map(({ cond, config, teeth }) => (
+                  <div
+                    key={cond}
+                    className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-900/[0.05]"
+                  >
+                    <span
+                      className={`size-2 shrink-0 rounded-full ${config?.dotColor || "bg-slate-400"}`}
+                    />
+                    <span className="font-semibold text-[#0b1f4d]">
+                      {config?.labelTr || cond}
+                    </span>
+                    <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 ring-1 ring-slate-900/[0.05]">
+                      #{teeth.join(", #")}
+                    </span>
+                  </div>
+                ))}
               </div>
-            </div>
-          ) : (
-            <p className="text-slate-800 text-[13px] leading-relaxed pt-1">
-              {customAssessment}
-            </p>
-          )}
+            ) : null}
+
+            {generalDiagnoses.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {generalDiagnoses.map((diag, idx) => (
+                  <span
+                    key={`${diag}-${idx}`}
+                    className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600"
+                  >
+                    {diag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      {/* 3. Planlanan Tedaviler */}
+      <div className="space-y-2.5 border-t border-slate-100 pt-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <Layers className="size-3.5 text-[#0b1f4d]" />
+            <span>Tedaviler</span>
+          </div>
+          {items.length > 0 ? (
+            <span className="text-[11px] font-medium text-slate-400">
+              {items.length} işlem
+            </span>
+          ) : null}
         </div>
 
-        {/* 4-Stat Responsive Metric Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {/* Stat 1: Cerrahi / Klinik Başarı */}
-          <div className="p-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 space-y-1.5 transition hover:shadow-xs">
-            <div className="flex items-center justify-between text-slate-600">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                Başarı Beklentisi
-              </span>
-              <ShieldCheck className="size-4 text-emerald-600" />
-            </div>
-            <div className="text-2xl font-black text-emerald-600">
-              {generatedPrognosis.successRate}
-            </div>
-            <p className="text-slate-600 text-[11px] leading-tight">
-              {generatedPrognosis.successRateDesc}
-            </p>
-          </div>
-
-          {/* Stat 2: Tahmini İyileşme Periyodu */}
-          <div className="p-4 rounded-2xl border border-sky-100 bg-sky-50/40 space-y-1.5 transition hover:shadow-xs">
-            <div className="flex items-center justify-between text-slate-600">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-800">
-                İyileşme Periyodu
-              </span>
-              <Clock className="size-4 text-sky-600" />
-            </div>
-            <div className="text-2xl font-black text-slate-900">
-              {generatedPrognosis.healingPeriod}
-            </div>
-            <p className="text-slate-600 text-[11px] leading-tight">
-              {generatedPrognosis.healingPeriodDesc}
-            </p>
-          </div>
-
-          {/* Stat 3: Fonksiyonel / Biyolojik Kazanım */}
-          <div className="p-4 rounded-2xl border border-purple-100 bg-purple-50/40 space-y-1.5 transition hover:shadow-xs">
-            <div className="flex items-center justify-between text-slate-600">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-purple-800">
-                Klinik Kazanım
-              </span>
-              <TrendingUp className="size-4 text-purple-600" />
-            </div>
-            <div className="text-2xl font-black text-purple-700">
-              {generatedPrognosis.functionalGain}
-            </div>
-            <p className="text-slate-600 text-[11px] leading-tight">
-              {generatedPrognosis.functionalGainDesc}
-            </p>
-          </div>
-
-          {/* Stat 4: Seans Aşamalandırması */}
-          <div className="p-4 rounded-2xl border border-amber-100 bg-amber-50/40 space-y-1.5 transition hover:shadow-xs">
-            <div className="flex items-center justify-between text-slate-600">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                Planlanan Seans
-              </span>
-              <Calendar className="size-4 text-amber-600" />
-            </div>
-            <div className="text-2xl font-black text-amber-900">
-              {generatedPrognosis.visitsSummary}
-            </div>
-            <p className="text-slate-600 text-[11px] leading-tight">
-              {generatedPrognosis.visitsSummaryDesc}
-            </p>
-          </div>
-        </div>
-
-        {/* Treatment Distribution & FDI Badges */}
-        {items.length > 0 && (
-          <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
-            <div className="flex items-center justify-between">
-              <h5 className="font-bold text-slate-800 text-xs flex items-center gap-2">
-                <Layers className="size-3.5 text-slate-500" />
-                <span>Bu Hastaya Uygulanacak Tedavi Dağılımı:</span>
-              </h5>
-              <span className="text-[11px] text-slate-500 font-medium">
-                Toplam {items.length} Kalem İşlem
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
+        {items.length === 0 ? (
+          <p className="rounded-2xl bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-400">
+            Henüz tedavi eklenmedi.
+          </p>
+        ) : (
+          <div className="overflow-hidden rounded-2xl bg-slate-50/70 ring-1 ring-slate-900/[0.05]">
+            <div className="divide-y divide-slate-200/60">
               {items.map((it) => {
-                const teethCount = it.teeth?.length || 0;
+                const lineTotal = it.isPackage
+                  ? 0
+                  : (it.unitPrice || 0) * (it.quantity || 1);
                 return (
                   <div
                     key={it.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs shadow-2xs text-slate-800"
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
                   >
-                    <span className="font-semibold">{it.treatmentName}</span>
-                    {teethCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-mono font-bold">
-                        #{it.teeth.join(", #")}
-                      </span>
-                    )}
-                    {it.quantity > 1 && (
-                      <span className="text-[10px] text-slate-400 font-bold">
-                        x{it.quantity}
-                      </span>
-                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-[#0b1f4d]">
+                          {it.treatmentName}
+                        </span>
+                        {it.teeth && it.teeth.length > 0 ? (
+                          <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 ring-1 ring-slate-900/[0.06]">
+                            #{it.teeth.join(", #")}
+                          </span>
+                        ) : null}
+                        {it.quantity > 1 ? (
+                          <span className="text-[11px] font-semibold text-slate-400">
+                            ×{it.quantity}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-semibold tabular-nums text-[#0b1f4d]">
+                      {it.isPackage
+                        ? "Paket İçi"
+                        : lineTotal > 0
+                          ? formatPrice(lineTotal)
+                          : "—"}
+                    </span>
                   </div>
                 );
               })}
             </div>
+
+            {totalAmount > 0 ? (
+              <div className="flex items-center justify-between border-t border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-xs">
+                <span className="font-semibold text-slate-500">Toplam</span>
+                <span className="text-sm font-bold tabular-nums text-[#0b1f4d]">
+                  {formatPrice(totalAmount)}
+                </span>
+              </div>
+            ) : null}
           </div>
         )}
-
-        {/* Post-Op Recommendations */}
-        {generatedPrognosis.postOpTips.length > 0 && (
-          <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-2">
-            <h5 className="font-bold text-slate-900 text-xs flex items-center gap-2">
-              <HeartPulse className="size-3.5 text-rose-500" />
-              <span>Vakaya Özel Hasta Bilgilendirme & Tedavi Sonrası Öneriler:</span>
-            </h5>
-            <ul className="space-y-1.5 text-[11.5px] text-slate-600 pl-4 list-disc marker:text-slate-400">
-              {generatedPrognosis.postOpTips.map((tip, idx) => (
-                <li key={idx} className="leading-relaxed">
-                  {tip}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
       </div>
     </div>
   );
