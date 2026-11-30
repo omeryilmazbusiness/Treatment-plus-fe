@@ -13,14 +13,12 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Eye,
   FileCheck2,
   FileText,
   Globe,
   Layers,
   Loader2,
   Lock,
-  Maximize2,
   MessageCircle,
   Phone,
   QrCode,
@@ -31,8 +29,6 @@ import {
   Stethoscope,
   Trash2,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -62,7 +58,6 @@ import type { ClinicSettings } from "@/modules/clinic/domain/clinic";
 import {
   A4Document,
   exportPlanElementToPdf,
-  TEMPLATE_META,
   normalizeTemplateId,
   type TemplateId,
   type PaletteKey,
@@ -169,11 +164,6 @@ export function OverviewModule({
   const [pdfSuccessMsg, setPdfSuccessMsg] = useState<string | null>(null);
 
   const pdfPrintRef = useRef<HTMLDivElement>(null);
-  const fullScreenPdfRef = useRef<HTMLDivElement>(null);
-  const [showFullScreenPdf, setShowFullScreenPdf] = useState(false);
-  const [fullScreenScale, setFullScreenScale] = useState(0.85);
-  const [modalPdfFormat, setModalPdfFormat] = useState<"booklet" | "summary">("booklet");
-  const [phonePdfPage, setPhonePdfPage] = useState<number>(1);
   const [activeTemplateId, setActiveTemplateId] = useState<TemplateId>(() => {
     return normalizeTemplateId(
       (clinicSettings as any)?.template_id || clinicSettings?.templateId
@@ -357,7 +347,7 @@ export function OverviewModule({
       kvkkText: clinicSettings?.legal || "",
       legalText: clinicSettings?.legal || "",
       showMotifs: clinicSettings?.showMotifs !== false,
-      format: modalPdfFormat,
+      format: "booklet",
       xrayUrl: xrayUrl || null,
       items: mappedItems,
       discounts: mappedDiscounts,
@@ -385,7 +375,6 @@ export function OverviewModule({
     patient?.name,
     planId,
     planTitle,
-    modalPdfFormat,
     shareUrl,
     simulationUrl,
   ]);
@@ -624,7 +613,7 @@ export function OverviewModule({
         setPdfSuccessMsg("PDF başarıyla indiriliyor.");
         setTimeout(() => setPdfSuccessMsg(null), 3000);
       } else {
-        const targetEl = fullScreenPdfRef.current || pdfPrintRef.current;
+        const targetEl = pdfPrintRef.current;
         if (targetEl) {
           await exportPlanElementToPdf(
             targetEl,
@@ -1043,133 +1032,36 @@ export function OverviewModule({
               /* ============================================================== */
               /* 2. SEÇENEK: DETAYLI 23 SAYFALIK KURUMSAL SUNUM KİTAPÇIĞI       */
               /* ============================================================== */
-              <div className="flex-1 flex flex-col bg-slate-950 overflow-hidden relative no-scrollbar">
-                {/* Floating Top Mini Toolbar */}
-                <div className="z-30 flex items-center justify-between bg-slate-950/95 backdrop-blur-md px-3 py-2 border-b border-white/10 text-white shrink-0">
-                  <div className="flex items-center gap-1.5 text-xs font-bold min-w-0">
-                    <FileText className="size-3.5 text-cyan-400 shrink-0" />
-                    <select
-                      value={activeTemplateId}
-                      onChange={(e) => setActiveTemplateId(e.target.value as TemplateId)}
-                      className="bg-white/10 text-cyan-300 font-bold text-[10px] rounded px-1.5 py-0.5 border border-white/10 outline-none cursor-pointer max-w-[125px] truncate"
-                      title="Hasta Sunumu Şablonu"
-                    >
-                      {TEMPLATE_META.map((t) => (
-                        <option key={t.id} value={t.id} className="bg-slate-900 text-white">
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold shrink-0">
-                      23S
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setModalPdfFormat("booklet");
-                        setShowFullScreenPdf(true);
-                      }}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 px-2 py-1 text-[10px] font-semibold text-white transition active:scale-95"
-                      title="Büyük Ekranda İncele"
-                    >
-                      <Maximize2 className="size-3 text-cyan-400" />
-                      <span>Tam Ekran</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isGeneratingPdf}
-                      onClick={() => handleDownloadPdf("booklet")}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 px-2.5 py-1 text-[10px] font-bold text-white transition active:scale-95 shadow-xs disabled:opacity-50"
-                      title="PDF Olarak İndir"
-                    >
-                      {isGeneratingPdf ? (
-                        <Loader2 className="size-3 animate-spin text-white" />
-                      ) : (
-                        <Download className="size-3 text-white" />
-                      )}
-                      <span>İndir</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Sayfa Değiştirici Bar (Önceki / Sayfa Seçici / Sonraki) */}
-                <div className="z-20 flex items-center justify-between px-2.5 py-1.5 bg-slate-900 border-b border-white/10 text-[11px] text-white shrink-0">
-                  <button
-                    type="button"
-                    disabled={phonePdfPage <= 1}
-                    onClick={() => setPhonePdfPage((p) => Math.max(1, p - 1))}
-                    className="cursor-pointer rounded-md bg-white/10 hover:bg-white/20 px-2 py-0.5 disabled:opacity-30 disabled:cursor-not-allowed font-semibold text-[10px] text-slate-200 transition"
-                  >
-                    &larr; Önceki
-                  </button>
-                  <select
-                    value={phonePdfPage}
-                    onChange={(e) => setPhonePdfPage(Number(e.target.value))}
-                    className="bg-white/10 text-cyan-300 font-mono text-[10px] font-bold rounded px-1.5 py-0.5 border border-white/10 outline-none cursor-pointer max-w-[140px] truncate"
-                  >
-                    <option value={1} className="bg-slate-900 text-white">1. Kapak</option>
-                    <option value={2} className="bg-slate-900 text-white">2. Sıcak Bir Karşılama</option>
-                    <option value={3} className="bg-slate-900 text-white">3. Hasta Koordinatörü &amp; VIP Destek</option>
-                    <option value={4} className="bg-slate-900 text-white">4. Kliniğimiz Hakkında</option>
-                    <option value={5} className="bg-slate-900 text-white">5. Klinik Rakamları &amp; Kapasite</option>
-                    <option value={6} className="bg-slate-900 text-white">6. Baş Cerrah &amp; Hekim Profili</option>
-                    <option value={7} className="bg-slate-900 text-white">7. Hekim Fotoğrafı &amp; Uzmanlık</option>
-                    <option value={8} className="bg-slate-900 text-white">8. Mevcut Durum &amp; Diş Haritası</option>
-                    <option value={9} className="bg-slate-900 text-white">9. Teşhis &amp; Detaylı İnceleme</option>
-                    <option value={10} className="bg-slate-900 text-white">10. 1. Seans: Cerrahi &amp; İmplant</option>
-                    <option value={11} className="bg-slate-900 text-white">11. All-on-4 Biyomekanik Konsept</option>
-                    <option value={12} className="bg-slate-900 text-white">12. 2. Seans: Kalıcı Zirkonyum Köprü</option>
-                    <option value={13} className="bg-slate-900 text-white">13. Kalıcı Köprü Uygulaması &amp; Takip</option>
-                    <option value={14} className="bg-slate-900 text-white">14. Tedavi Planınızı 3D İzleyin</option>
-                    <option value={15} className="bg-slate-900 text-white">15. Neden Zirkonyum Köprü?</option>
-                    <option value={16} className="bg-slate-900 text-white">16. Sonuç: Kusursuz Gülüş Dönüşümü</option>
-                    <option value={17} className="bg-slate-900 text-white">17. Kendi Bünyemizdeki Laboratuvar</option>
-                    <option value={18} className="bg-slate-900 text-white">18. Laboratuvar Standartlarımız</option>
-                    <option value={19} className="bg-slate-900 text-white">19. Uluslararası Akreditasyon &amp; Ödüller</option>
-                    <option value={20} className="bg-slate-900 text-white">20. Avrupa Sağlık Ödülleri</option>
-                    <option value={21} className="bg-slate-900 text-white">21. Konaklamanız: 5 Yıldızlı Otel</option>
-                    <option value={22} className="bg-slate-900 text-white">22. 5 Yıldızlı Rezidans &amp; VIP Transfer</option>
-                    <option value={23} className="bg-slate-900 text-white">23. İletişim, Kroki &amp; Randevu</option>
-                  </select>
-                  <button
-                    type="button"
-                    disabled={phonePdfPage >= 23}
-                    onClick={() => setPhonePdfPage((p) => Math.min(23, p + 1))}
-                    className="cursor-pointer rounded-md bg-white/10 hover:bg-white/20 px-2 py-0.5 disabled:opacity-30 disabled:cursor-not-allowed font-semibold text-[10px] text-slate-200 transition"
-                  >
-                    Sonraki &rarr;
-                  </button>
-                </div>
-
-                {/* Scaled A4 Sheet to fit Phone Frame perfectly without horizontal overflow */}
-                <div className="flex-1 w-full h-full overflow-hidden flex justify-center items-start pt-1.5 pb-2 bg-slate-900 select-none">
+              <div
+                className="flex-1 w-full overflow-y-auto overflow-x-hidden scroll-smooth no-scrollbar bg-slate-900 flex flex-col items-center py-2.5 select-none"
+                style={{
+                  scrollbarWidth: "none",
+                  msOverflowStyle: "none",
+                }}
+              >
+                <div
+                  className="relative overflow-hidden shrink-0"
+                  style={{
+                    width: "calc(210mm * 0.38)",
+                    height: "calc((23 * 297mm + 22 * 32px) * 0.38)",
+                  }}
+                >
                   <div
-                    className={`relative overflow-hidden rounded-lg shadow-2xl shrink-0 ${
-                      activeTemplateId === "noir-gold"
-                        ? "bg-[#0A0A0A]"
-                        : activeTemplateId === "royal-gold"
-                        ? (phonePdfPage === 1 ? "bg-[#070709]" : "bg-white")
-                        : activeTemplateId === "botanical-serenity"
-                        ? "bg-[#F7F6F2]"
-                        : "bg-white"
-                    }`}
+                    ref={pdfPrintRef}
                     style={{
-                      width: "306px",
-                      height: "433px",
+                      width: "210mm",
+                      transform: "scale(0.38)",
+                      transformOrigin: "top left",
                     }}
                   >
-                    <div
-                      style={{
-                        width: "210mm",
-                        height: "297mm",
-                        transform: "scale(0.3855)",
-                        transformOrigin: "top left",
+                    <A4Document
+                      data={{
+                        ...pdfPlanData,
+                        templateId: activeTemplateId,
+                        activePage: undefined,
+                        format: "booklet",
                       }}
-                    >
-                      <A4Document data={{ ...pdfPlanData, templateId: activeTemplateId, activePage: Math.min(phonePdfPage, 23), format: "booklet" }} />
-                    </div>
+                    />
                   </div>
                 </div>
               </div>
@@ -1186,34 +1078,6 @@ export function OverviewModule({
               ></div>
             </div>
           </div>
-        </div>
-
-        {/* Phone Altı: Hızlı Önizleme ve İndirme Düğmeleri */}
-        <div className="mt-3 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setModalPdfFormat("booklet");
-              setShowFullScreenPdf(true);
-            }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition"
-          >
-            <Eye className="size-3.5 text-blue-600" />
-            <span>23 Sayfayı İncele</span>
-          </button>
-          <button
-            type="button"
-            disabled={isGeneratingPdf}
-            onClick={() => handleDownloadPdf("booklet")}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-slate-800 transition disabled:opacity-50"
-          >
-            {isGeneratingPdf ? (
-              <Loader2 className="size-3.5 animate-spin text-cyan-400" />
-            ) : (
-              <Download className="size-3.5 text-cyan-400" />
-            )}
-            <span>PDF İndir (23 Sayfa)</span>
-          </button>
         </div>
       </div>
 
@@ -1325,9 +1189,9 @@ export function OverviewModule({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-slate-900">Kapsamlı Hasta Sunumu (23 Sayfa)</h4>
+                      <h4 className="text-sm font-bold text-slate-900">Kapsamlı Hasta Sunumu</h4>
                       <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-[10px] font-bold text-cyan-700 border border-cyan-200">
-                        Detaylı Kitapçık
+                        PDF
                       </span>
                     </div>
                     <p className="text-xs text-slate-500">
@@ -1339,32 +1203,6 @@ export function OverviewModule({
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      setModalPdfFormat("booklet");
-                      setShowFullScreenPdf(true);
-                    }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition active:scale-95"
-                    title="23 Sayfalık Kitapçığı Tam Ekran İncele"
-                  >
-                    <Eye className="size-3.5 text-blue-600" />
-                    <span>23 Sayfayı İncele</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalPdfFormat("summary");
-                      setShowFullScreenPdf(true);
-                    }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition active:scale-95"
-                    title="1 Sayfalık Hızlı Fiyat Özetini İncele"
-                  >
-                    <FileText className="size-3.5 text-slate-600" />
-                    <span>1 Sayfa Özet</span>
-                  </button>
-
-                  <button
-                    type="button"
                     disabled={isGeneratingPdf}
                     onClick={() => handleDownloadPdf("booklet")}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
@@ -1374,7 +1212,7 @@ export function OverviewModule({
                     ) : (
                       <Download className="size-3.5 text-cyan-400" />
                     )}
-                    <span>{isGeneratingPdf ? "Hazırlanıyor..." : "PDF İndir (23 Sayfa)"}</span>
+                    <span>{isGeneratingPdf ? "Hazırlanıyor..." : "PDF İndir"}</span>
                   </button>
                 </div>
               </div>
@@ -1815,158 +1653,6 @@ export function OverviewModule({
           </div>
         </div>
       )}
-      {/* A4 Şablonu Tam Ekran Önizleme Modalı */}
-      {showFullScreenPdf && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-start bg-slate-950/85 backdrop-blur-md p-4 sm:p-6 overflow-hidden">
-          {/* Modal Header */}
-          <div className="w-full max-w-5xl flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-3 border-b border-white/10 text-white shrink-0 gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
-                <FileCheck2 className="size-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>Hasta Sunum Dokümanı Önizlemesi</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">
-                    {modalPdfFormat === "booklet" ? "23 Sayfa" : "A4 Özet"}
-                  </span>
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  {pdfPlanData.clinicName} • {pdfPlanData.patientName}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-              {/* Şablon Seçici Dropdown */}
-              <div className="flex items-center rounded-xl bg-white/10 px-2.5 py-1 text-xs">
-                <span className="text-[11px] text-slate-300 font-semibold mr-1.5 hidden md:inline">Şablon:</span>
-                <select
-                  value={activeTemplateId}
-                  onChange={(e) => setActiveTemplateId(e.target.value as TemplateId)}
-                  className="bg-transparent text-cyan-300 text-xs font-bold outline-none cursor-pointer"
-                >
-                  {TEMPLATE_META.map((t) => (
-                    <option key={t.id} value={t.id} className="bg-slate-900 text-white">
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Format Toggle */}
-              <div className="flex items-center rounded-xl bg-white/10 p-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setModalPdfFormat("booklet")}
-                  className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition ${modalPdfFormat === "booklet"
-                      ? "bg-cyan-500 text-white shadow-xs"
-                      : "text-slate-300 hover:text-white"
-                    }`}
-                >
-                  23 Sayfalık Kitapçık
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModalPdfFormat("summary")}
-                  className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition ${modalPdfFormat === "summary"
-                      ? "bg-cyan-500 text-white shadow-xs"
-                      : "text-slate-300 hover:text-white"
-                    }`}
-                >
-                  1 Sayfa Özet
-                </button>
-              </div>
-
-              {/* Zoom Buttons (Available for both booklet and summary) */}
-              <div className="hidden sm:flex items-center rounded-lg bg-white/10 p-0.5 text-xs">
-                {[0.6, 0.75, 0.85, 1.0].map((sc) => (
-                  <button
-                    key={sc}
-                    type="button"
-                    onClick={() => setFullScreenScale(sc)}
-                    className={`cursor-pointer px-2 py-1 rounded-md transition ${fullScreenScale === sc ? "bg-white text-slate-900 font-bold" : "text-slate-300 hover:text-white"
-                      }`}
-                  >
-                    {Math.round(sc * 100)}%
-                  </button>
-                ))}
-              </div>
-
-              {effectivePlanId && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    window.open(
-                      `/api/plans/${effectivePlanId}/pdf?template=${encodeURIComponent(
-                        activeTemplateId
-                      )}${
-                        activeToken && activeToken.length >= 16
-                          ? `&token=${encodeURIComponent(activeToken)}`
-                          : ""
-                      }${pdfPlanData.locale ? `&locale=${encodeURIComponent(pdfPlanData.locale)}` : ""}`,
-                      "_blank"
-                    )
-                  }
-                  className="hidden sm:inline-flex cursor-pointer items-center gap-1 rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-semibold text-white transition active:scale-95"
-                  title="Yeni Sekmede Aç"
-                >
-                  <ExternalLink className="size-3.5 text-cyan-400" />
-                  <span>Sekmede Aç</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                disabled={isGeneratingPdf}
-                onClick={() => handleDownloadPdf(modalPdfFormat)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 disabled:opacity-50"
-              >
-                {isGeneratingPdf ? (
-                  <Loader2 className="size-3.5 animate-spin text-white" />
-                ) : (
-                  <Download className="size-3.5 text-white" />
-                )}
-                <span>İndir</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowFullScreenPdf(false)}
-                className="cursor-pointer rounded-xl bg-white/10 hover:bg-white/20 p-2 text-slate-400 hover:text-white transition"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Modal Body: Direct Vector A4 Rendering with Full Zoom Support */}
-          <div className="flex-1 w-full max-w-5xl overflow-y-auto no-scrollbar flex justify-center py-2">
-            <div
-              style={{
-                transform: `scale(${fullScreenScale})`,
-                transformOrigin: "top center",
-                width: "210mm",
-                marginBottom: fullScreenScale < 1 ? `calc(297mm * ${fullScreenScale - 1})` : "20px",
-              }}
-              className={`shadow-2xl ring-1 ring-white/10 ${
-                activeTemplateId === "noir-gold"
-                  ? "bg-[#0A0A0A]"
-                  : activeTemplateId === "royal-gold"
-                  ? "bg-[#070709]"
-                  : activeTemplateId === "botanical-serenity"
-                  ? "bg-[#F7F6F2]"
-                  : "bg-white"
-              }`}
-            >
-              <div ref={fullScreenPdfRef}>
-                <A4Document data={{ ...pdfPlanData, templateId: activeTemplateId, format: modalPdfFormat, activePage: undefined }} />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Paylaşım Toast Bildirimi */}
       {shareToast && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 text-white px-4 py-3 text-xs font-bold shadow-2xl animate-in slide-in-from-bottom duration-200">
