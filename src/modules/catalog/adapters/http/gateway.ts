@@ -48,9 +48,14 @@ export class CatalogHttpGateway implements CatalogReader, CatalogWriter {
     }));
   }
 
-  async listTreatments(accessToken?: string): Promise<Treatment[]> {
+  async listTreatments(
+    accessToken?: string,
+    opts?: { includeInactive?: boolean }
+  ): Promise<Treatment[]> {
     const res = await this.http.request<{ treatments: RawTreatment[] }>({
-      path: "/v1/catalog/treatments",
+      path: opts?.includeInactive
+        ? "/v1/catalog/treatments?include_inactive=true"
+        : "/v1/catalog/treatments",
       accessToken,
     });
     return (res.treatments ?? []).map((t) => ({

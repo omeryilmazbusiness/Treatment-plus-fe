@@ -20,3 +20,22 @@ export function LogoutButton() {
     </form>
   );
 }
+
+/** Sidebar bottom logout button (dark drawer). */
+export function SidebarLogoutButton() {
+  return (
+    <form
+      action={logoutClinicAction}
+      onSubmit={clearTabs}
+      className="mt-auto hidden border-t border-white/10 pt-3 lg:block"
+    >
+      <button
+        type="submit"
+        className="tp-nav-item flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-4 py-3 text-[15px] font-semibold text-white/55 transition-colors hover:bg-rose-500/15 hover:text-rose-400"
+      >
+        <LogOut className="size-5 shrink-0" strokeWidth={1.7} />
+        <span>Oturumu Kapat</span>
+      </button>
+    </form>
+  );
+}

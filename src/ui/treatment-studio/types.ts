@@ -148,6 +148,27 @@ export function inferTreatmentType(name: string, code?: string): TreatmentType {
   return "other";
 }
 
+const ANIMATED_TREATMENT_TYPES = new Set<TreatmentType>([
+  "extraction",
+  "filling",
+  "fissure",
+  "dentures",
+  "root_canal",
+  "implant",
+  "abutment",
+  "crown",
+  "veneer",
+  "bridge",
+  "scaling",
+  "whitening",
+  "sinus_graft",
+  "xray",
+]);
+
+export function hasTreatmentAnimation(name: string, code?: string): boolean {
+  return ANIMATED_TREATMENT_TYPES.has(inferTreatmentType(name, code));
+}
+
 export interface ToothDiagnosisData {
   condition: ToothCondition;
   cariesSeverity?: "mild" | "moderate" | "severe";

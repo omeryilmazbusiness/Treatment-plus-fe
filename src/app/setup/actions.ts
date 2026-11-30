@@ -100,7 +100,9 @@ export async function ensureCatalogAction(): Promise<SetupResult<SetupCatalog>> 
     let pending = seeding.get(session.clinicId);
     if (!pending) {
       pending = (async () => {
-        const existing = await runtime.catalog.listTreatments(session.accessToken);
+        const existing = await runtime.catalog.listTreatments(session.accessToken, {
+          includeInactive: true,
+        });
         if (existing.length === 0) await seedDefaultCatalog(session.accessToken);
       })().finally(() => seeding.delete(session.clinicId));
       seeding.set(session.clinicId, pending);

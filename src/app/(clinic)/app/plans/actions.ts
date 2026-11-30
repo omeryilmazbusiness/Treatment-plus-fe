@@ -81,26 +81,28 @@ export async function fetchPlanDetailAction(planId: string): Promise<
     }
 
     const tok = session.accessToken;
-    let [diagnoses, treatments, priceLists] = await Promise.all([
+    let [diagnoses, allTreatments, priceLists] = await Promise.all([
       runtime.catalog.listDiagnoses(tok),
-      runtime.catalog.listTreatments(tok),
+      runtime.catalog.listTreatments(tok, { includeInactive: true }),
       runtime.catalog.listPriceLists(tok),
     ]);
 
-    if (treatments.length === 0) {
+    if (allTreatments.length === 0) {
       await seedDefaultCatalog(tok);
-      [diagnoses, treatments, priceLists] = await Promise.all([
+      [diagnoses, allTreatments, priceLists] = await Promise.all([
         runtime.catalog.listDiagnoses(tok),
-        runtime.catalog.listTreatments(tok),
+        runtime.catalog.listTreatments(tok, { includeInactive: true }),
         runtime.catalog.listPriceLists(tok),
       ]);
-    } else if (treatments.length <= 5 && !treatments.some((t) => t.code === "TR06")) {
-      await ensureStandard3DTreatments(tok, treatments, priceLists);
-      [treatments, priceLists] = await Promise.all([
-        runtime.catalog.listTreatments(tok),
+    } else if (allTreatments.length <= 5 && !allTreatments.some((t) => t.code === "TR06")) {
+      await ensureStandard3DTreatments(tok, allTreatments, priceLists);
+      [allTreatments, priceLists] = await Promise.all([
+        runtime.catalog.listTreatments(tok, { includeInactive: true }),
         runtime.catalog.listPriceLists(tok),
       ]);
     }
+
+    const treatments = allTreatments.filter((t) => t.isActive !== false);
 
     // Load items for default price list so treatment prices populate per workspace
     const defaultPl = priceLists.find((pl) => pl.isDefault) || priceLists[0];

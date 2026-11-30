@@ -10,8 +10,12 @@ import {
   FileCheck2,
   FileText,
   LayoutDashboard,
+  LogOut,
   Settings,
 } from "lucide-react";
+
+import { logoutClinicAction } from "@/app/login/actions";
+import { clearTabs } from "./tabs-store";
 
 type NavLeaf = {
   href: string;
@@ -232,6 +236,19 @@ function ClinicNavContent() {
                   </Link>
                 );
               })}
+              <form
+                action={logoutClinicAction}
+                onSubmit={clearTabs}
+                className="mt-1 border-t border-white/10 pt-1"
+              >
+                <button
+                  type="submit"
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-400 transition-colors hover:bg-rose-500/15"
+                >
+                  <LogOut className="size-4 shrink-0" strokeWidth={1.7} />
+                  <span>Oturumu Kapat</span>
+                </button>
+              </form>
             </div>
           </div>
         )}

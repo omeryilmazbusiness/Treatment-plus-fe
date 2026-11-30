@@ -5,7 +5,9 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
+  Film,
   Loader2,
+  Lock,
   Pencil,
   Plus,
   Search,
@@ -26,6 +28,7 @@ import type { PriceList, Treatment } from "@/modules/catalog/domain/catalog";
 import type { ClinicSettings } from "@/modules/clinic/domain/clinic";
 import type { Currency } from "@/shared/money";
 import { PriceInput } from "@/ui/price-input";
+import { hasTreatmentAnimation } from "@/ui/treatment-studio/types";
 
 interface PricingViewProps {
   initialSettings: ClinicSettings;
@@ -85,6 +88,7 @@ export function PricingView({
   const [editingTreatmentId, setEditingTreatmentId] = useState<string | null>(null);
   const [editingTreatmentName, setEditingTreatmentName] = useState("");
   const [isUpdatingTreatment, setIsUpdatingTreatment] = useState(false);
+  const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
 
   const [searchQuery, setSearchQuery] = useState("");
   const [pricingStatus, setPricingStatus] = useState<{
@@ -169,6 +173,14 @@ export function PricingView({
   };
 
   const handleMarkDelete = (treatId: string) => {
+    const target = treatmentsList.find((t) => String(t.id) === treatId);
+    if (target && hasTreatmentAnimation(target.name, target.code)) {
+      setPricingStatus({
+        type: "error",
+        message: "Animasyonlu tedaviler silinemez, yalnızca pasife alınabilir.",
+      });
+      return;
+    }
     setPendingDeleteIds((prev) => new Set(prev).add(treatId));
   };
 
@@ -285,6 +297,8 @@ export function PricingView({
   };
 
   const handleToggleActive = async (treatId: string, currentActive: boolean) => {
+    if (togglingIds.has(treatId)) return;
+    setTogglingIds((prev) => new Set(prev).add(treatId));
     try {
       const res = await updateTreatmentItemAction({
         id: treatId,
@@ -300,6 +314,12 @@ export function PricingView({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Hata oluştu.";
       setPricingStatus({ type: "error", message: msg });
+    } finally {
+      setTogglingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(treatId);
+        return next;
+      });
     }
   };
 
@@ -509,6 +529,9 @@ export function PricingView({
                         const displayPrice =
                           dirtyPrices.get(treatId) ?? priceMap.get(treatId) ?? 0;
                         const isEditing = editingTreatmentId === treatId;
+                        const isActive = t.isActive ?? true;
+                        const isAnimated = hasTreatmentAnimation(t.name, t.code);
+                        const isToggling = togglingIds.has(treatId);
 
                         return (
                           <tr
@@ -517,7 +540,9 @@ export function PricingView({
                               ? "bg-rose-50/50 opacity-60"
                               : dirty
                                 ? "bg-amber-50/40"
-                                : "hover:bg-slate-50/80"
+                                : !isActive
+                                  ? "bg-slate-50/40 opacity-65 hover:opacity-100"
+                                  : "hover:bg-slate-50/80"
                               }`}
                           >
                             <td className="px-4 py-3 font-mono text-xs text-slate-400">
@@ -564,18 +589,29 @@ export function PricingView({
                                   </button>
                                 </div>
                               ) : (
-                                <button
-                                  type="button"
-                                  disabled={isPendingDelete}
-                                  onClick={() => {
-                                    setEditingTreatmentId(treatId);
-                                    setEditingTreatmentName(t.name);
-                                  }}
-                                  className="group inline-flex max-w-full items-center gap-1.5 text-left font-semibold text-[#0b1f4d] disabled:cursor-default"
-                                >
-                                  <span className="truncate">{t.name}</span>
-                                  <Pencil className="size-3 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100" />
-                                </button>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isPendingDelete}
+                                    onClick={() => {
+                                      setEditingTreatmentId(treatId);
+                                      setEditingTreatmentName(t.name);
+                                    }}
+                                    className="group inline-flex max-w-full items-center gap-1.5 text-left font-semibold text-[#0b1f4d] disabled:cursor-default"
+                                  >
+                                    <span className="truncate">{t.name}</span>
+                                    <Pencil className="size-3 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100" />
+                                  </button>
+                                  {isAnimated ? (
+                                    <span
+                                      title="3D animasyonlu tedavi — silinemez, pasife alınabilir"
+                                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-600 ring-1 ring-indigo-200/70"
+                                    >
+                                      <Film className="size-2.5" />
+                                      3D
+                                    </span>
+                                  ) : null}
+                                </div>
                               )}
                             </td>
                             <td className="px-4 py-3 text-right">
@@ -591,23 +627,34 @@ export function PricingView({
                             <td className="px-4 py-3 text-center">
                               <button
                                 type="button"
-                                disabled={isPendingDelete}
+                                role="switch"
+                                aria-checked={isActive}
+                                aria-label={`${t.name} — ${isActive ? "Aktif" : "Pasif"}`}
+                                title={isActive ? "Pasife al" : "Aktife al"}
+                                disabled={isPendingDelete || isToggling}
                                 onClick={() =>
-                                  void handleToggleActive(
-                                    treatId,
-                                    t.isActive ?? true
-                                  )
+                                  void handleToggleActive(treatId, isActive)
                                 }
-                                className={`tp-tab inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${t.isActive ?? true
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-slate-100 text-slate-400"
-                                  }`}
+                                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b1f4d] disabled:cursor-not-allowed disabled:opacity-50 ${
+                                  isActive ? "bg-emerald-500" : "bg-slate-200"
+                                }`}
                               >
-                                {t.isActive ?? true ? "Aktif" : "Pasif"}
+                                <span
+                                  className={`pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm ring-1 ring-slate-900/5 transition-transform duration-200 ${
+                                    isActive ? "translate-x-[22px]" : "translate-x-0.5"
+                                  }`}
+                                />
                               </button>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              {isPendingDelete ? (
+                              {isAnimated ? (
+                                <span
+                                  title="Animasyonlu tedavi silinemez, yalnızca pasife alınabilir"
+                                  className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-300"
+                                >
+                                  <Lock className="size-3.5" />
+                                </span>
+                              ) : isPendingDelete ? (
                                 <button
                                   type="button"
                                   onClick={() => handleUndoDelete(treatId)}

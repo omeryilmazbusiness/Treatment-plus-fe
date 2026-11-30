@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { Mark } from "@/ui/mark";
 import { ClinicNav } from "./clinic-nav";
 import { HeaderContextSlot } from "./header-context-slot";
+import { SidebarLogoutButton } from "./logout-button";
 import { MotionShell } from "./motion-shell";
 
 /**
@@ -35,6 +36,7 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
         </Link>
 
         <ClinicNav />
+        <SidebarLogoutButton />
       </aside>
 
       <div className="relative flex min-h-dvh flex-col gap-3 px-3 pb-24 pt-3 lg:gap-4 lg:pb-5 lg:pl-[16.5rem] lg:pr-5 lg:pt-5">

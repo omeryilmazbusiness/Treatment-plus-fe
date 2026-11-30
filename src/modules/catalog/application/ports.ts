@@ -4,7 +4,10 @@ import type { Diagnosis, PriceItem, PriceList, Treatment } from "../domain/catal
 
 export interface CatalogReader {
   listDiagnoses(accessToken?: string): Promise<Diagnosis[]>;
-  listTreatments(accessToken?: string): Promise<Treatment[]>;
+  listTreatments(
+    accessToken?: string,
+    opts?: { includeInactive?: boolean }
+  ): Promise<Treatment[]>;
   listPriceLists(accessToken?: string): Promise<PriceList[]>;
   getPriceList(
     id: ID,

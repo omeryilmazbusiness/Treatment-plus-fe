@@ -197,7 +197,8 @@ export function TreatmentsModule({
     return map;
   }, [items]);
 
-  // Strictly treatments registered in Clinic Settings + Standard 10 3D Treatments + Quick Created
+  // Strictly active treatments registered in Clinic Settings + Quick Created
+  // (Demo fallbacks are only used when no clinic catalog is passed.)
   const clinicCatalog = useMemo(() => {
     const baseList = treatmentsCatalog
       ? treatmentsCatalog
@@ -218,37 +219,19 @@ export function TreatmentsModule({
           { id: "demo-tr02", code: "TR02", name: "Kanal Tedavisi (Endodonti)", price: 3500, type: "root_canal" as const },
           { id: "demo-tr03", code: "TR03", name: "Zirkonyum Porselen Kron", price: 4800, type: "crown" as const },
           { id: "demo-tr04", code: "TR04", name: "Dental İmplant Tedavisi", price: 14000, type: "implant" as const },
+          { id: "demo-tr05", code: "TR05", name: "Panoramik Röntgen (Paket İçi)", price: 0, type: "xray" as const },
+          { id: "demo-tr06", code: "TR06", name: "Diş Çekimi (Cerrahi Ekstraksiyon)", price: 1800, type: "extraction" as const },
+          { id: "demo-tr07", code: "TR07", name: "Multi-Unit Abutment & İyileşme Başlığı", price: 3200, type: "abutment" as const },
+          { id: "demo-tr08", code: "TR08", name: "Fissür Örtücü (Koruyucu Sealant)", price: 900, type: "fissure" as const },
+          { id: "demo-tr09", code: "TR09", name: "Lamina Veneer (Yaprak Porselen)", price: 6500, type: "veneer" as const },
+          { id: "demo-tr10", code: "TR10", name: "Kalıcı Zirkonyum Köprü Protezi", price: 14400, type: "bridge" as const },
+          { id: "demo-tr11", code: "TR11", name: "Diş Taşı Temizliği (Detertraj & Polisaj)", price: 1600, type: "scaling" as const },
+          { id: "demo-tr12", code: "TR12", name: "Ofis Tipi Diş Beyazlatma (Bleaching)", price: 4200, type: "whitening" as const },
+          { id: "demo-tr13", code: "TR13", name: "Sinüs Lifting & Kemik Grefti", price: 8500, type: "sinus_graft" as const },
         ];
-
-    const standard3DFallbacks: {
-      id: string;
-      code: string;
-      name: string;
-      price: number;
-      type: TreatmentType;
-    }[] = [
-      { id: "demo-tr05", code: "TR05", name: "Panoramik Röntgen (Paket İçi)", price: 0, type: "xray" },
-      { id: "demo-tr06", code: "TR06", name: "Diş Çekimi (Cerrahi Ekstraksiyon)", price: 1800, type: "extraction" },
-      { id: "demo-tr07", code: "TR07", name: "Multi-Unit Abutment & İyileşme Başlığı", price: 3200, type: "abutment" },
-      { id: "demo-tr08", code: "TR08", name: "Fissür Örtücü (Koruyucu Sealant)", price: 900, type: "fissure" },
-      { id: "demo-tr09", code: "TR09", name: "Lamina Veneer (Yaprak Porselen)", price: 6500, type: "veneer" },
-      { id: "demo-tr10", code: "TR10", name: "Kalıcı Zirkonyum Köprü Protezi", price: 14400, type: "bridge" },
-      { id: "demo-tr11", code: "TR11", name: "Diş Taşı Temizliği (Detertraj & Polisaj)", price: 1600, type: "scaling" },
-      { id: "demo-tr12", code: "TR12", name: "Ofis Tipi Diş Beyazlatma (Bleaching)", price: 4200, type: "whitening" },
-      { id: "demo-tr13", code: "TR13", name: "Sinüs Lifting & Kemik Grefti", price: 8500, type: "sinus_graft" },
-    ];
 
     const merged = [...baseList];
     const seenNames = new Set(merged.map((m) => normalizeTurkishText(m.name)));
-    const seenCodes = new Set(merged.map((m) => (m.code || "").toUpperCase()));
-
-    for (const std of standard3DFallbacks) {
-      if (!seenCodes.has(std.code) && !seenNames.has(normalizeTurkishText(std.name))) {
-        merged.push(std);
-        seenCodes.add(std.code);
-        seenNames.add(normalizeTurkishText(std.name));
-      }
-    }
 
     for (const ext of extraTreatments) {
       if (!seenNames.has(normalizeTurkishText(ext.name))) {

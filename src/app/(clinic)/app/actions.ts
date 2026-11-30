@@ -61,7 +61,7 @@ export async function fetchDashboardDataAction(): Promise<
       runtime.clinic.getSettings(session.accessToken),
       runtime.plan.listPlans(session.accessToken),
       runtime.plan.list(session.accessToken),
-      runtime.catalog.listTreatments(session.accessToken),
+      runtime.catalog.listTreatments(session.accessToken, { includeInactive: true }),
       // Paket bilgisi paneli kırmamalı: hata olursa kart "alınamadı" gösterir.
       runtime.subscription.getCurrent(session.accessToken).catch((err: unknown) => {
         runtime.log.error("subscription_fetch_failed", {
@@ -157,20 +157,20 @@ export async function fetchClinicSettingsDataAction(): Promise<
       runtime.clinic.getSettings(session.accessToken),
     ]);
     let [treatments, priceLists] = await Promise.all([
-      runtime.catalog.listTreatments(session.accessToken),
+      runtime.catalog.listTreatments(session.accessToken, { includeInactive: true }),
       runtime.catalog.listPriceLists(session.accessToken),
     ]);
 
     if (treatments.length === 0) {
       await seedDefaultCatalog(session.accessToken);
       [treatments, priceLists] = await Promise.all([
-        runtime.catalog.listTreatments(session.accessToken),
+        runtime.catalog.listTreatments(session.accessToken, { includeInactive: true }),
         runtime.catalog.listPriceLists(session.accessToken),
       ]);
     } else if (treatments.length <= 5 && !treatments.some((t) => t.code === "TR06")) {
       await ensureStandard3DTreatments(session.accessToken, treatments, priceLists);
       [treatments, priceLists] = await Promise.all([
-        runtime.catalog.listTreatments(session.accessToken),
+        runtime.catalog.listTreatments(session.accessToken, { includeInactive: true }),
         runtime.catalog.listPriceLists(session.accessToken),
       ]);
     }
@@ -372,7 +372,9 @@ export async function createTreatmentWithPriceAction(data: {
     }
 
     // List existing treatments to auto-generate code if needed
-    const existingTreatments = await runtime.catalog.listTreatments(session.accessToken);
+    const existingTreatments = await runtime.catalog.listTreatments(session.accessToken, {
+      includeInactive: true,
+    });
     const existingCodes = new Set(existingTreatments.map((t) => (t.code || "").trim().toUpperCase()));
     let finalCode = (data.code || "").trim().toUpperCase();
     if (!finalCode || existingCodes.has(finalCode)) {
@@ -505,7 +507,9 @@ export async function updateTreatmentItemAction(data: {
     revalidatePath("/app/plans");
 
     if (!tr) {
-      const allTreatments = await runtime.catalog.listTreatments(session.accessToken);
+      const allTreatments = await runtime.catalog.listTreatments(session.accessToken, {
+        includeInactive: true,
+      });
       tr = allTreatments.find((t) => t.id === data.id);
     }
 
