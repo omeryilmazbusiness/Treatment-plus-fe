@@ -60,12 +60,12 @@ const STUDIO_STEPS: {
   icon: typeof Stethoscope;
   continueTo?: string;
 }[] = [
-  { id: "diagnosis", title: "Teşhis", icon: Stethoscope, continueTo: "Continue to Tedavi Planı" },
-  { id: "treatments", title: "Tedavi", icon: Layers, continueTo: "Continue to 3D Simülasyon" },
-  { id: "animation", title: "3D", icon: Sparkles, continueTo: "Continue to Akıllı Özet" },
-  { id: "ai_summary", title: "Özet", icon: Bot, continueTo: "Continue to Hasta Sunumu" },
-  { id: "overview", title: "Sunum", icon: Eye },
-];
+    { id: "diagnosis", title: "Teşhis", icon: Stethoscope, continueTo: "Continue to Tedavi Planı" },
+    { id: "treatments", title: "Tedavi", icon: Layers, continueTo: "Continue to 3D Simülasyon" },
+    { id: "animation", title: "3D", icon: Sparkles, continueTo: "Continue to Akıllı Özet" },
+    { id: "ai_summary", title: "Özet", icon: Bot, continueTo: "Continue to Hasta Sunumu" },
+    { id: "overview", title: "Sunum", icon: Eye },
+  ];
 
 function ContinueToBar({
   label,
@@ -90,11 +90,10 @@ function ContinueToBar({
         type="button"
         disabled={!enabled}
         onClick={onClick}
-        className={`tp-btn inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold ${
-          enabled
-            ? "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25"
-            : "cursor-not-allowed bg-slate-100 text-slate-400"
-        }`}
+        className={`tp-btn inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold ${enabled
+          ? "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25"
+          : "cursor-not-allowed bg-slate-100 text-slate-400"
+          }`}
       >
         {label}
         <ArrowRight className="size-4" strokeWidth={2.2} />
@@ -358,22 +357,22 @@ export function TreatmentStudio({
     initialVisits && initialVisits.length > 0
       ? initialVisits
       : [
-          {
-            id: "v-1",
-            orderNum: 1,
-            title: "1. Seans: Muayene & Tedavi",
-            phaseLabel: "1. Aşama",
-            chartTeeth: [],
-          },
-        ]
+        {
+          id: "v-1",
+          orderNum: 1,
+          title: "1. Seans: Muayene & Tedavi",
+          phaseLabel: "1. Aşama",
+          chartTeeth: [],
+        },
+      ]
   );
 
   const [items, setItems] = useState<StudioPlanItem[]>(
     initialItems !== undefined
       ? initialItems
       : embedded
-      ? []
-      : [
+        ? []
+        : [
           {
             id: "it-allon4-up",
             treatmentType: "implant",
@@ -617,107 +616,114 @@ export function TreatmentStudio({
     headerMount &&
     createPortal(
       <>
-        <div className="mx-1 hidden h-5 w-px shrink-0 bg-slate-200/80 xl:block" aria-hidden />
+        {/* Sol: Geri Dön + Klasik Tablo Geçiş Butonu + Hasta & Başlık Rozeti */}
+        <div className="flex min-w-0 items-center gap-2.5 flex-wrap">
+          {backHref ? (
+            <Link
+              href={backHref}
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:border-slate-300 transition shadow-2xs mr-0.5"
+              title="Tedavi Planlarına Dön"
+            >
+              <ArrowLeft className="size-4" />
+            </Link>
+          ) : null}
 
-        {backHref ? (
-          <Link
-            href={backHref}
-            className="tp-icon-btn flex size-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-50 hover:text-[#0b1f4d]"
-            title="Planlara Dön"
-          >
-            <ArrowLeft className="size-4" strokeWidth={1.9} />
-          </Link>
-        ) : null}
+          {onViewModeChange ? (
+            <button
+              type="button"
+              onClick={handleSwitchToTable}
+              className="group flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold px-3.5 py-2 text-xs border border-slate-800 shadow-xs hover:shadow-md transition-all duration-150 cursor-pointer active:scale-95"
+              title="Klasik Tablo Görünümüne Geç"
+              aria-label="Klasik Tablo Görünümüne Geç"
+            >
+              <Table className="size-3.5 text-blue-400" />
+              <span>Klasik Tablo Görünümüne Geç</span>
+              <ArrowRight className="size-3.5 text-blue-400 group-hover:translate-x-0.5 transition-transform" />
+            </button>
+          ) : null}
 
-        {onViewModeChange ? (
-          <button
-            type="button"
-            onClick={handleSwitchToTable}
-            className="tp-icon-btn flex size-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-50 hover:text-[#0b1f4d]"
-            title="Klasik Tablo Yapısına Geç"
-            aria-label="Tablo"
-          >
-            <Table className="size-4" strokeWidth={1.9} />
-          </button>
-        ) : null}
+          {/* Hasta & Plan Başlığı Rozeti */}
+          <div className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-700 shadow-2xs">
+            <User className="size-3.5 shrink-0 text-slate-400" />
+            <span className="truncate font-semibold text-slate-900">{patient.name}</span>
+            <span className="h-3.5 w-px shrink-0 bg-slate-200" />
+            {onPlanTitleChange && !isPlanLocked ? (
+              <input
+                type="text"
+                disabled={isPlanLocked}
+                value={currentTitle}
+                onChange={(e) => {
+                  setCurrentTitle(e.target.value);
+                  onPlanTitleChange(e.target.value);
+                }}
+                placeholder="Plan Başlığı"
+                className="bg-transparent font-medium text-slate-700 hover:text-slate-900 focus:text-slate-900 focus:outline-none w-32 sm:w-44 transition placeholder:text-slate-400"
+                title="Plan Başlığını Düzenle"
+              />
+            ) : (
+              <span className="truncate font-medium text-slate-700">
+                {currentTitle || "Plan"}
+              </span>
+            )}
+          </div>
+        </div>
 
-        <div className="hidden min-w-0 max-w-[12rem] items-center gap-1.5 xl:flex 2xl:max-w-[16rem]">
-          <User className="size-3.5 shrink-0 text-slate-300" strokeWidth={1.9} />
-          <span className="truncate text-xs font-semibold text-[#0b1f4d]">{patient.name}</span>
-          <span className="shrink-0 text-slate-200">·</span>
-          {onPlanTitleChange && !isPlanLocked ? (
-            <input
-              type="text"
-              disabled={isPlanLocked}
-              value={currentTitle}
-              onChange={(e) => {
-                setCurrentTitle(e.target.value);
-                onPlanTitleChange(e.target.value);
-              }}
-              placeholder="Plan"
-              className="min-w-0 flex-1 bg-transparent text-xs font-medium text-slate-500 outline-none placeholder:text-slate-300 hover:text-[#0b1f4d] focus:text-[#0b1f4d]"
-              title="Plan Başlığı"
-            />
+        {/* Sağ: İstatistik & Durum Rozeti */}
+        <div className="flex shrink-0 items-center gap-2 flex-wrap">
+          <div className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
+            <span>{visits.length} Seans</span>
+            <span className="text-slate-300">•</span>
+            <span>{items.length} Kalem</span>
+          </div>
+
+          {isPlanLocked ? (
+            onUnlockPlan ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await onUnlockPlan();
+                  if (ok) setLocalStatus("draft");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-2xs transition cursor-pointer"
+                title="Planı düzenlemeye aç"
+                aria-label="Kilidi Aç"
+              >
+                <Unlock className="size-3.5 text-amber-700" />
+                <span>Kilidi Aç (Düzenle)</span>
+              </button>
+            ) : null
+          ) : saveError ? (
+            <button
+              type="button"
+              onClick={handleSave}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 shadow-2xs transition cursor-pointer"
+              title={`Kayıt hatası: ${saveError}. Tekrar denemek için tıklayın.`}
+              aria-label="Tekrar Dene"
+            >
+              <AlertCircle className="size-3.5 text-rose-600" />
+              <span>Tekrar Dene</span>
+            </button>
           ) : (
-            <span className="truncate text-xs font-medium text-slate-500">
-              {currentTitle || "Plan"}
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
+              {isSavingActive ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin text-cyan-600" />
+                  <span>Kaydediliyor...</span>
+                </>
+              ) : hasUnsavedChanges ? (
+                <>
+                  <span className="size-2 rounded-full bg-amber-400 animate-pulse" />
+                  <span>Kaydediliyor...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                  <span>Otomatik Kaydedildi</span>
+                </>
+              )}
             </span>
           )}
         </div>
-
-        {isPlanLocked ? (
-          onUnlockPlan ? (
-            <button
-              type="button"
-              onClick={async () => {
-                const ok = await onUnlockPlan();
-                if (ok) setLocalStatus("draft");
-              }}
-              className="tp-icon-btn flex size-9 shrink-0 items-center justify-center rounded-xl text-amber-600 transition hover:bg-amber-50"
-              title="Plan kilidini aç ve düzenle"
-              aria-label="Kilidi Aç"
-            >
-              <Unlock className="size-4" strokeWidth={1.9} />
-            </button>
-          ) : null
-        ) : saveError ? (
-          <button
-            type="button"
-            onClick={handleSave}
-            className="tp-icon-btn flex size-9 shrink-0 items-center justify-center rounded-xl text-rose-500 transition hover:bg-rose-50"
-            title={`Kayıt hatası: ${saveError}. Tekrar denemek için tıklayın.`}
-            aria-label="Tekrar Dene"
-          >
-            <AlertCircle className="size-4" strokeWidth={1.9} />
-          </button>
-        ) : hasUnsavedChanges ? (
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSavingActive}
-            className="tp-icon-btn flex size-9 shrink-0 items-center justify-center rounded-xl text-amber-600 transition hover:bg-amber-50 disabled:opacity-60"
-            title="Değişiklikler algılandı. Şimdi kaydetmek için tıklayın."
-            aria-label={isSavingActive ? "Kaydediliyor" : "Kaydet"}
-          >
-            {isSavingActive ? (
-              <Loader2 className="size-4 animate-spin" strokeWidth={1.9} />
-            ) : (
-              <Save className="size-4" strokeWidth={1.9} />
-            )}
-          </button>
-        ) : (
-          <span
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl text-emerald-500"
-            title="Otomatik kaydedildi"
-            aria-label="Kaydedildi"
-          >
-            {isSavingActive ? (
-              <Loader2 className="size-4 animate-spin text-slate-400" strokeWidth={1.9} />
-            ) : (
-              <CheckCircle2 className="size-4" strokeWidth={1.9} />
-            )}
-          </span>
-        )}
       </>,
       headerMount
     );
@@ -755,15 +761,14 @@ export function TreatmentStudio({
                 aria-disabled={locked}
                 disabled={locked}
                 onClick={() => setActiveTab(tab.id)}
-                className={`tp-tab group inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold sm:text-sm ${
-                  isActive
-                    ? "bg-[#0b1f4d] text-white shadow-[0_10px_28px_-14px_rgba(11,31,77,0.45)]"
-                    : locked
-                      ? "cursor-not-allowed text-slate-300"
-                      : done
-                        ? "bg-slate-50 text-[#0b1f4d]"
-                        : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
-                }`}
+                className={`tp-tab group inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold sm:text-sm ${isActive
+                  ? "bg-[#0b1f4d] text-white shadow-[0_10px_28px_-14px_rgba(11,31,77,0.45)]"
+                  : locked
+                    ? "cursor-not-allowed text-slate-300"
+                    : done
+                      ? "bg-slate-50 text-[#0b1f4d]"
+                      : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+                  }`}
               >
                 {done && !isActive ? (
                   <Check className="size-4 shrink-0" strokeWidth={2.4} />

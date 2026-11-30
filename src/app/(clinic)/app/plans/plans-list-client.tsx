@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  Eye,
   FilePlus,
   FileText,
   Filter,
@@ -20,6 +19,7 @@ import {
 
 import type { Patient, Plan } from "@/modules/plan/domain/plan";
 import { formatMoney, money } from "@/shared/money";
+import { PageHeaderPortal } from "../header-context-slot";
 import { CreatePlanModal } from "./create-plan-modal";
 import { PlanShareModal } from "./plan-share-modal";
 
@@ -27,15 +27,6 @@ interface Props {
   workspaceId: string;
   initialPlans: Plan[];
   initialPatients: Patient[];
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  const first = parts[0];
-  const last = parts[parts.length - 1];
-  if (!first) return "H";
-  if (parts.length === 1 || !last) return first.slice(0, 2).toUpperCase();
-  return (first.charAt(0) + last.charAt(0)).toUpperCase();
 }
 
 function formatPlanDate(iso?: string): string {
@@ -104,27 +95,25 @@ export function PlansListClient({
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
-        {/* Header */}
-        <div className="relative flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:py-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-400">Klinik</p>
-            <h1 className="truncate text-3xl font-bold tracking-tight text-[#0b1f4d] lg:text-[1.75rem]">
-              Tedavi Planları
-            </h1>
-          </div>
-
-          <button
-            type="button"
-            onClick={openCreate}
-            className="tp-btn tp-btn-primary inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-xl bg-[#0b1f4d] px-6 text-base font-semibold text-white shadow-lg shadow-[#0b1f4d]/25"
-          >
-            <PlusCircle className="size-5" strokeWidth={1.8} />
-            Yeni Plan
-          </button>
+      <PageHeaderPortal>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-400">Klinik</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
+            Tedavi Planları
+          </h1>
         </div>
 
-        <div className="relative h-px bg-slate-100" />
+        <button
+          type="button"
+          onClick={openCreate}
+          className="tp-btn tp-btn-primary inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/25"
+        >
+          <PlusCircle className="size-4" strokeWidth={1.9} />
+          Yeni Plan
+        </button>
+      </PageHeaderPortal>
+
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
 
         {/* Soft metrics — icon led, frameless */}
         <div className="grid grid-cols-3 gap-2 px-6 py-4 sm:px-8">
@@ -187,9 +176,9 @@ export function PlansListClient({
             <Filter className="size-4 text-slate-300" strokeWidth={1.8} />
             {(
               [
-                { id: "all" as const, label: "Tümü", count: plans.length },
-                { id: "ready" as const, label: "Hazır", count: readyCount },
-                { id: "draft" as const, label: "Taslak", count: draftCount },
+                { id: "all" as const, label: "Tümü" },
+                { id: "ready" as const, label: "Hazır" },
+                { id: "draft" as const, label: "Taslak" },
               ] as const
             ).map((opt) => {
               const active = statusFilter === opt.id;
@@ -198,14 +187,12 @@ export function PlansListClient({
                   key={opt.id}
                   type="button"
                   onClick={() => setStatusFilter(opt.id)}
-                  className={`tp-tab inline-flex h-11 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-semibold ${
-                    active
-                      ? "bg-[#0b1f4d] text-white"
-                      : "bg-slate-50 text-slate-500 hover:text-[#0b1f4d]"
-                  }`}
+                  className={`tp-tab inline-flex h-11 items-center rounded-2xl px-4 text-sm font-semibold ${active
+                    ? "bg-[#0b1f4d] text-white"
+                    : "bg-slate-50 text-slate-500 hover:text-[#0b1f4d]"
+                    }`}
                 >
                   {opt.label}
-                  <span className="tabular-nums opacity-70">{opt.count}</span>
                 </button>
               );
             })}
@@ -245,11 +232,10 @@ export function PlansListClient({
                   className="tp-card group flex min-w-0 items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04] sm:gap-4"
                 >
                   <span
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-                      isReady
-                        ? "bg-emerald-50 text-emerald-500"
-                        : "bg-amber-50 text-amber-500"
-                    }`}
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${isReady
+                      ? "bg-emerald-50 text-emerald-500"
+                      : "bg-amber-50 text-amber-500"
+                      }`}
                   >
                     {isReady ? (
                       <FileText className="size-5" strokeWidth={1.9} />
@@ -263,9 +249,6 @@ export function PlansListClient({
                       {p.title || "Tedavi Planı"}
                     </p>
                     <p className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-sm text-slate-400">
-                      <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-[#0b1f4d]">
-                        {getInitials(patientName)}
-                      </span>
                       <span className="truncate">{patientName}</span>
                       {p.patient?.contact ? (
                         <>
@@ -298,20 +281,24 @@ export function PlansListClient({
                       >
                         <FileText className="size-4" strokeWidth={1.9} />
                       </button>
-                    ) : null}
+                    ) : (
+                      <Link
+                        href={`/app/plans/${p.id}`}
+                        aria-label="Düzenle"
+                        title="Düzenle"
+                        className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d]"
+                      >
+                        <Pencil className="size-4" strokeWidth={1.9} />
+                      </Link>
+                    )}
                     <Link
                       href={`/app/plans/${p.id}`}
-                      aria-label={isReady ? "Görüntüle" : "Düzenle"}
-                      title={isReady ? "Görüntüle" : "Düzenle"}
-                      className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d]"
+                      aria-label="Belgeyi aç"
+                      title="Belgeyi aç"
+                      className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-50 hover:text-[#0b1f4d]"
                     >
-                      {isReady ? (
-                        <Eye className="size-4" strokeWidth={1.9} />
-                      ) : (
-                        <Pencil className="size-4" strokeWidth={1.9} />
-                      )}
+                      <ChevronRight className="size-5 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d]" />
                     </Link>
-                    <ChevronRight className="size-5 text-slate-300 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d]" />
                   </div>
                 </div>
               );

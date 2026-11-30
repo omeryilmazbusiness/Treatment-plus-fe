@@ -1,14 +1,36 @@
 "use client";
 
+import { useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+const emptySubscribe = () => () => {};
+
 /**
- * Mount point for page-specific soft meta in the fixed app header
- * (back / table / patient · plan / save). Pages portal into #tp-header-context.
+ * Mount point for each page's top header in the app header bar.
+ * Pages portal their title + actions into #tp-header-context via PageHeaderPortal.
  */
 export function HeaderContextSlot() {
   return (
     <div
       id="tp-header-context"
-      className="flex min-w-0 items-center gap-0.5 empty:hidden sm:gap-1"
+      className="flex min-w-0 flex-1 items-center justify-between gap-3"
     />
   );
+}
+
+/**
+ * Portals a page's top header content (title, eyebrow, action buttons)
+ * into the persistent top bar (#tp-header-context).
+ */
+export function PageHeaderPortal({ children }: { children: ReactNode }) {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  if (!isClient) return null;
+  const mount = document.getElementById("tp-header-context");
+  if (!mount) return null;
+  return createPortal(children, mount);
 }

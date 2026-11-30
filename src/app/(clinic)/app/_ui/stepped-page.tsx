@@ -4,6 +4,8 @@ import type { LucideIcon } from "lucide-react";
 import { Check, Loader2, Save } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { PageHeaderPortal } from "../header-context-slot";
+
 export type SteppedItem<T extends string> = {
   id: T;
   label: string;
@@ -51,51 +53,54 @@ export function SteppedPage<T extends string>({
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
-        <div className="relative flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:py-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-400">{eyebrow}</p>
-            <h1 className="truncate text-3xl font-bold tracking-tight text-[#0b1f4d] lg:text-[1.75rem]">
-              {title}
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {status ? (
-              <div
-                className={`inline-flex h-11 max-w-[260px] items-center gap-2 truncate rounded-2xl px-3.5 text-sm font-semibold ${
-                  status.type === "success"
-                    ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80"
-                    : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
-                }`}
-              >
-                <span className="truncate">{status.message}</span>
-              </div>
-            ) : null}
-            {headerExtra}
-            {onSave ? (
-              <button
-                type="button"
-                onClick={onSave}
-                disabled={!canSave || saving}
-                className={`tp-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold ${
-                  !canSave || saving
-                    ? "cursor-not-allowed bg-slate-100 text-slate-400"
-                    : "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25"
-                }`}
-              >
-                {saving ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Save className="size-4" />
-                )}
-                {saveLabel}
-              </button>
-            ) : null}
-          </div>
+      <PageHeaderPortal>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-400">{eyebrow}</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
+            {title}
+          </h1>
         </div>
 
-        <div className="relative h-px bg-slate-100" />
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {saving && !onSave ? (
+            <div className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-100/80 px-3 text-xs font-semibold text-slate-500">
+              <Loader2 className="size-3.5 animate-spin" />
+              <span>Kaydediliyor…</span>
+            </div>
+          ) : status ? (
+            <div
+              className={`inline-flex h-9 max-w-[260px] items-center gap-1.5 truncate rounded-xl px-3 text-xs font-semibold ${
+                status.type === "success"
+                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+                  : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
+              }`}
+            >
+              <span className="truncate">{status.message}</span>
+            </div>
+          ) : null}
+          {headerExtra}
+          {onSave ? (
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={!canSave || saving}
+              className={`tp-btn inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-semibold ${!canSave || saving
+                ? "cursor-not-allowed bg-slate-100 text-slate-400"
+                : "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25"
+                }`}
+            >
+              {saving ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Save className="size-4" />
+              )}
+              {saveLabel}
+            </button>
+          ) : null}
+        </div>
+      </PageHeaderPortal>
+
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
 
         <div className="relative px-6 pt-4 sm:px-8">
           <div className="mb-3 h-1 overflow-hidden rounded-full bg-slate-100">
@@ -120,22 +125,20 @@ export function SteppedPage<T extends string>({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onStepChange(step.id)}
-                  className={`tp-tab group inline-flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
-                    isActive
-                      ? "bg-[#0b1f4d] text-white shadow-[0_10px_28px_-14px_rgba(11,31,77,0.45)]"
-                      : done
-                        ? "bg-slate-50 text-[#0b1f4d] ring-1 ring-slate-900/[0.04]"
-                        : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
-                  }`}
+                  className={`tp-tab group inline-flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${isActive
+                    ? "bg-[#0b1f4d] text-white shadow-[0_10px_28px_-14px_rgba(11,31,77,0.45)]"
+                    : done
+                      ? "bg-slate-50 text-[#0b1f4d] ring-1 ring-slate-900/[0.04]"
+                      : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+                    }`}
                 >
                   <span
-                    className={`flex size-7 items-center justify-center rounded-xl text-xs font-bold tabular-nums ${
-                      isActive
-                        ? "bg-white/15 text-white"
-                        : done
-                          ? "bg-[#0b1f4d]/10 text-[#0b1f4d]"
-                          : "bg-slate-100 text-slate-400"
-                    }`}
+                    className={`flex size-7 items-center justify-center rounded-xl text-xs font-bold tabular-nums ${isActive
+                      ? "bg-white/15 text-white"
+                      : done
+                        ? "bg-[#0b1f4d]/10 text-[#0b1f4d]"
+                        : "bg-slate-100 text-slate-400"
+                      }`}
                   >
                     {done && !isActive ? (
                       <Check className="size-3.5" strokeWidth={2.6} />

@@ -98,23 +98,26 @@ export function TemplateView({
     setStatus(null);
   };
 
-  const handleSave = () => {
+  useEffect(() => {
     if (!isDirty || isPending) return;
-    startTransition(async () => {
-      const res = await updateClinicSettingsAction(settings);
-      if (res.success && res.data) {
-        setSettings(res.data);
-        setSavedSettings(res.data);
-        setStatus({ type: "success", message: "Şablon kaydedildi." });
-        setTimeout(() => setStatus(null), 3500);
-      } else {
-        setStatus({
-          type: "error",
-          message: res.error || "Şablon kaydedilemedi.",
-        });
-      }
-    });
-  };
+    const payload = settings;
+    const timer = window.setTimeout(() => {
+      startTransition(async () => {
+        const res = await updateClinicSettingsAction(payload);
+        if (res.success && res.data) {
+          setSavedSettings(payload);
+          setStatus({ type: "success", message: "Kaydedildi" });
+          setTimeout(() => setStatus(null), 2500);
+        } else {
+          setStatus({
+            type: "error",
+            message: res.error || "Şablon kaydedilemedi.",
+          });
+        }
+      });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [settings, isDirty, isPending]);
 
   return (
     <SteppedPage
@@ -123,8 +126,6 @@ export function TemplateView({
       steps={STEPS}
       active={activeTab}
       onStepChange={handleTabChange}
-      onSave={handleSave}
-      canSave={isDirty}
       saving={isPending}
       status={status}
     >

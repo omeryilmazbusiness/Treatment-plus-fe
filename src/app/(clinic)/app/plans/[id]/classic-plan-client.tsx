@@ -43,6 +43,7 @@ import {
   type ToothCondition,
 } from "@/ui/treatment-studio";
 import { deleteMediaAction, uploadMediaAction } from "../../actions";
+import { PageHeaderPortal } from "../../header-context-slot";
 import { createShareLinkAction, generatePdfAction, readyPlanAction,
   reopenPlanAction, savePlanDetailsAction, updatePlanXrayAction } from "../actions";
 import { PlanShareModal } from "../plan-share-modal";
@@ -1191,58 +1192,57 @@ export function ClassicPlanClient({
 
   return (
     <div className="w-full space-y-5 pb-12">
-      {/* 1. Üst Araç Çubuğu (Treatment Studio ile Birebir Uyumlu Tasarım Dili) */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Sol: Geri Dön + Studio Geçiş Butonu + Hasta & Başlık Rozeti */}
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <Link
-              href="/app/plans"
-              className="flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:border-slate-300 transition shadow-2xs mr-0.5"
-              title="Tedavi Planlarına Dön"
-            >
-              <ArrowLeft className="size-4" />
-            </Link>
+      {/* 1. Üst Araç Çubuğu — sabit üst bara taşındı */}
+      <PageHeaderPortal>
+        {/* Sol: Geri Dön + Studio Geçiş Butonu + Hasta & Başlık Rozeti */}
+        <div className="flex min-w-0 items-center gap-2.5 flex-wrap">
+          <Link
+            href="/app/plans"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:border-slate-300 transition shadow-2xs mr-0.5"
+            title="Tedavi Planlarına Dön"
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
 
-            <button
-              type="button"
-              onClick={handleSwitchToStudio}
-              className="group flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold px-3.5 py-2 text-xs border border-slate-800 shadow-xs hover:shadow-md transition-all duration-150 cursor-pointer active:scale-95"
-              title="Modern 3D Treatment Studio Görünümüne Geç"
-            >
-              <Sparkles className="size-3.5 text-blue-400" />
-              <span>Modern 3D Treatment Studio Görünümüne Geç</span>
-              <ArrowRight className="size-3.5 text-blue-400 group-hover:translate-x-0.5 transition-transform" />
-            </button>
+          <button
+            type="button"
+            onClick={handleSwitchToStudio}
+            className="group flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold px-3.5 py-2 text-xs border border-slate-800 shadow-xs hover:shadow-md transition-all duration-150 cursor-pointer active:scale-95"
+            title="Modern 3D Treatment Studio Görünümüne Geç"
+          >
+            <Sparkles className="size-3.5 text-blue-400" />
+            <span>Modern 3D Treatment Studio Görünümüne Geç</span>
+            <ArrowRight className="size-3.5 text-blue-400 group-hover:translate-x-0.5 transition-transform" />
+          </button>
 
-            {/* Hasta & Plan Başlığı Rozeti (Treatment Studio ile Birebir Aynı) */}
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-700 shadow-2xs">
-              <User className="size-3.5 text-slate-400" />
-              <span className="font-semibold text-slate-900">{patientName}</span>
-              <span className="h-3.5 w-px bg-slate-200" />
-              <input
-                type="text"
-                disabled={isLocked}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Plan Başlığı"
-                className="bg-transparent font-medium text-slate-700 hover:text-slate-900 focus:text-slate-900 focus:outline-none w-32 sm:w-44 transition placeholder:text-slate-400"
-                title="Plan Başlığını Düzenle"
-              />
-            </div>
+          {/* Hasta & Plan Başlığı Rozeti */}
+          <div className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-700 shadow-2xs">
+            <User className="size-3.5 shrink-0 text-slate-400" />
+            <span className="truncate font-semibold text-slate-900">{patientName}</span>
+            <span className="h-3.5 w-px shrink-0 bg-slate-200" />
+            <input
+              type="text"
+              disabled={isLocked}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Plan Başlığı"
+              className="bg-transparent font-medium text-slate-700 hover:text-slate-900 focus:text-slate-900 focus:outline-none w-32 sm:w-44 transition placeholder:text-slate-400"
+              title="Plan Başlığını Düzenle"
+            />
+          </div>
+        </div>
+
+        {/* Sağ: İstatistik & Durum Rozeti */}
+        <div className="flex shrink-0 items-center gap-2 flex-wrap">
+          <div className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
+            <span>{visits.length} Seans</span>
+            <span className="text-slate-300">•</span>
+            <span>{items.length} Kalem</span>
           </div>
 
-          {/* Sağ: İstatistik & Durum Rozeti */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
-              <span>{visits.length} Seans</span>
-              <span className="text-slate-300">•</span>
-              <span>{items.length} Kalem</span>
-            </div>
-
-            {isLocked ? (
-              <div className="flex items-center gap-2">
-                <button
+          {isLocked ? (
+            <div className="flex items-center gap-2">
+              <button
                 type="button"
                 onClick={handleUnlockPlan}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-2xs transition cursor-pointer"
@@ -1251,30 +1251,29 @@ export function ClassicPlanClient({
                 <Unlock className="size-3.5 text-amber-700" />
                 <span>Kilidi Aç (Düzenle)</span>
               </button>
-              </div>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
-                {isAutoSaving || isPending ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin text-cyan-600" />
-                    <span>Kaydediliyor...</span>
-                  </>
-                ) : isDirty ? (
-                  <>
-                    <span className="size-2 rounded-full bg-amber-400 animate-pulse" />
-                    <span>Kaydediliyor...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="size-3.5 text-emerald-500" />
-                    <span>Otomatik Kaydedildi</span>
-                  </>
-                )}
-              </span>
-            )}
-          </div>
+            </div>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
+              {isAutoSaving || isPending ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin text-cyan-600" />
+                  <span>Kaydediliyor...</span>
+                </>
+              ) : isDirty ? (
+                <>
+                  <span className="size-2 rounded-full bg-amber-400 animate-pulse" />
+                  <span>Kaydediliyor...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                  <span>Otomatik Kaydedildi</span>
+                </>
+              )}
+            </span>
+          )}
         </div>
-      </div>
+      </PageHeaderPortal>
 
       {/* Mesaj Bildirimi */}
       {message && (

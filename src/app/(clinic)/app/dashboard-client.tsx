@@ -28,7 +28,7 @@ import {
 
 import { createPatientAction } from "@/app/(clinic)/app/plans/actions";
 import { CreatePlanModal } from "@/app/(clinic)/app/plans/create-plan-modal";
-import type { ClinicSettings, Palette } from "@/modules/clinic/domain/clinic";
+import type { ClinicSettings } from "@/modules/clinic/domain/clinic";
 import { doctorDisplayName } from "@/modules/clinic/domain/doctor";
 import { buildSetupOverview, needsSetup } from "@/modules/clinic/domain/setup";
 import type { Patient, Plan } from "@/modules/plan/domain/plan";
@@ -36,6 +36,7 @@ import type { Subscription, UpgradeOffer } from "@/modules/subscription/domain/s
 import { formatMoney, money } from "@/shared/money";
 
 import { PlansCard, SetupProgressChip } from "./dashboard-widgets";
+import { PageHeaderPortal } from "./header-context-slot";
 
 interface DashboardClientProps {
   initialSettings: ClinicSettings;
@@ -47,13 +48,6 @@ interface DashboardClientProps {
   subscription: Subscription | null;
   upgradeOffer: UpgradeOffer | null;
 }
-
-const PALETTE_META: Record<Palette, { name: string; hex: string; bg: string }> = {
-  navy: { name: "Derin Lacivert", hex: "#0f172a", bg: "bg-slate-900" },
-  forest: { name: "Zümrüt Orman", hex: "#064e3b", bg: "bg-emerald-900" },
-  rose: { name: "Zarif Gül", hex: "#881337", bg: "bg-rose-900" },
-  slate: { name: "Arduvaz Taş", hex: "#334155", bg: "bg-slate-700" },
-};
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -98,13 +92,13 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className={`tp-btn inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-xl px-6 text-base font-semibold ${
+      className={`tp-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-5 text-sm font-semibold ${
         primary
           ? "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25 hover:bg-[#132a5c]"
           : "text-[#0b1f4d] hover:bg-slate-50"
       }`}
     >
-      <Icon className="size-6" strokeWidth={1.8} />
+      <Icon className="size-5" strokeWidth={1.8} />
       <span>{label}</span>
     </button>
   );
@@ -129,11 +123,10 @@ function TabButton({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`tp-tab -mb-px inline-flex cursor-pointer items-center gap-2.5 border-b-2 pb-4 text-base font-semibold ${
-        active
-          ? "border-[#0b1f4d] text-[#0b1f4d]"
-          : "border-transparent text-slate-400 hover:text-slate-700"
-      }`}
+      className={`tp-tab -mb-px inline-flex cursor-pointer items-center gap-2.5 border-b-2 pb-4 text-base font-semibold ${active
+        ? "border-[#0b1f4d] text-[#0b1f4d]"
+        : "border-transparent text-slate-400 hover:text-slate-700"
+        }`}
     >
       <Icon className="size-5" strokeWidth={1.9} />
       <span>{label}</span>
@@ -147,22 +140,19 @@ function TabButton({
 function InfoItem({
   icon: Icon,
   value,
-  tone,
+  maxWidth,
 }: {
   icon: LucideIcon;
   value?: string;
-  tone: string;
+  maxWidth?: string;
 }) {
+  if (!value?.trim()) return null;
   return (
-    <div className="flex min-w-0 items-center gap-2.5 py-1.5 pr-3">
-      <Icon className={`size-5 shrink-0 ${tone}`} strokeWidth={1.7} />
-      <p
-        className={`min-w-0 flex-1 truncate text-sm font-medium ${
-          value ? "text-[#0b1f4d]" : "text-slate-300"
-        }`}
-      >
-        {value || "—"}
-      </p>
+    <div className={`flex min-w-0 items-center gap-1.5 text-xs font-medium text-slate-600 ${maxWidth ?? ""}`}>
+      <Icon className="size-3.5 shrink-0 text-slate-400" strokeWidth={1.8} />
+      <span className="truncate" title={value}>
+        {value}
+      </span>
     </div>
   );
 }
@@ -190,9 +180,9 @@ export function DashboardClient({
       draftPlans: sorted.filter((p) => p.status?.toLowerCase() === "draft"),
     };
   }, [initialPlans]);
-  const [tab, setTab] = useState<"plans" | "drafts" | null>(null);
+  const [tab, setTab] = useState<"plans" | "drafts" | "patients" | null>(null);
   const activeTab = tab ?? (readyPlans.length === 0 && draftPlans.length > 0 ? "drafts" : "plans");
-  const tabPlans = activeTab === "plans" ? readyPlans : draftPlans;
+  const tabPlans = activeTab === "drafts" ? draftPlans : readyPlans;
 
   // Planlar / Taslaklar ortak arama + soft filter
   type PlanFilter = "all" | "patient" | "date";
@@ -281,18 +271,18 @@ export function DashboardClient({
     };
   }, [initialSettings, treatmentCount]);
 
-  // Sidebar patient search state
-  const [patientSidebarSearch, setPatientSidebarSearch] = useState("");
+  // Patient tab search state
+  const [patientSearch, setPatientSearch] = useState("");
 
-  const sidebarFilteredPatients = useMemo(() => {
-    if (!patientSidebarSearch.trim()) return patients;
-    const q = patientSidebarSearch.toLowerCase().trim();
+  const filteredPatients = useMemo(() => {
+    if (!patientSearch.trim()) return patients;
+    const q = patientSearch.toLowerCase().trim();
     return patients.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         (p.contact && p.contact.toLowerCase().includes(q))
     );
-  }, [patients, patientSidebarSearch]);
+  }, [patients, patientSearch]);
 
   // Quick Action: Start Plan for Specific Patient
   const handleStartPlanForPatient = (patientId: string) => {
@@ -333,317 +323,343 @@ export function DashboardClient({
     });
   };
 
-  const activePalette =
-    PALETTE_META[initialSettings.palette] || PALETTE_META.navy;
-
-  const currencySymbol =
-    initialSettings.currency === "TRY"
-      ? "₺"
-      : initialSettings.currency === "EUR"
-      ? "€"
-      : "$";
-
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
-
-        {/* ÜST: KARŞILAMA + AKSİYONLAR */}
-        <div className="relative flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:py-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-400">{getGreeting()}</p>
-            <h1 className="truncate text-4xl font-bold tracking-tight text-[#0b1f4d] lg:text-3xl">
-              {doctorName || initialSettings.name || "Hoş Geldiniz"}
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SetupProgressChip
-              percent={setupPercent}
-              doneCount={setupDone}
-              totalSteps={setupTotal}
-            />
-            <ActionButton
-              icon={UserPlus}
-              label="Yeni Hasta"
-              onClick={() => {
-                setModalError("");
-                setShowPatientModal(true);
-              }}
-            />
-            <ActionButton
-              icon={PlusCircle}
-              label="Yeni Plan"
-              primary
-              onClick={() => openPlanModal()}
-            />
-          </div>
+      <PageHeaderPortal>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-400">{getGreeting()}</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
+            {doctorName || initialSettings.name || "Hoş Geldiniz"}
+          </h1>
         </div>
 
-        <div className="relative h-px bg-slate-100" />
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <SetupProgressChip
+            percent={setupPercent}
+            doneCount={setupDone}
+            totalSteps={setupTotal}
+          />
+          <ActionButton
+            icon={UserPlus}
+            label="Yeni Hasta"
+            onClick={() => {
+              setModalError("");
+              setShowPatientModal(true);
+            }}
+          />
+          <ActionButton
+            icon={PlusCircle}
+            label="Yeni Plan"
+            primary
+            onClick={() => openPlanModal()}
+          />
+        </div>
+      </PageHeaderPortal>
 
-        {/* ORTA: PLANLAR / TASLAKLAR + HASTALAR */}
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
+
+        {/* ORTA: PLANLAR / TASLAKLAR / HASTALAR + LİMİT KARTI */}
         <div className="relative grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]">
-          {/* Planlar & Taslaklar */}
-          <div className="flex min-h-[320px] min-w-0 flex-col px-6 py-7 sm:px-10 lg:col-span-8 lg:min-h-0 lg:overflow-x-clip lg:py-5">
-            <div role="tablist" aria-label="Planlar" className="flex gap-8 border-b border-slate-100">
-              <TabButton
-                active={activeTab === "plans"}
-                icon={FileText}
-                label="Planlar"
-                count={readyPlans.length}
-                onClick={() => setTab("plans")}
-              />
-              <TabButton
-                active={activeTab === "drafts"}
-                icon={PencilLine}
-                label="Taslaklar"
-                count={draftPlans.length}
-                onClick={() => setTab("drafts")}
-              />
-            </div>
-
-            <div className="mt-3 flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="search"
-                  aria-label="Plan veya hasta ara"
-                  placeholder={
-                    planFilter === "patient"
-                      ? "Hastaya göre ara…"
-                      : planFilter === "date"
-                        ? "Tarihe göre ara…"
-                        : "Hasta, plan veya tarih ara…"
-                  }
-                  value={planSearch}
-                  onChange={(e) => setPlanSearch(e.target.value)}
-                  className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
-                />
-                {planSearch && (
-                  <button
-                    type="button"
-                    aria-label="Aramayı temizle"
-                    onClick={() => setPlanSearch("")}
-                    className="tp-icon-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="size-4" />
-                  </button>
-                )}
-              </div>
-
-              <div ref={planFilterRef} className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-label="Filtrele"
-                  aria-expanded={planFilterOpen}
-                  aria-haspopup="listbox"
-                  data-testid="plan-filter"
-                  onClick={() => setPlanFilterOpen((v) => !v)}
-                  className={`tp-icon-btn flex size-11 items-center justify-center rounded-2xl ring-1 transition ${
-                    planFilter !== "all" || planFilterOpen
-                      ? "bg-[#0b1f4d] text-white ring-[#0b1f4d]"
-                      : "bg-slate-50 text-[#0b1f4d] ring-slate-900/[0.05] hover:bg-white"
-                  }`}
-                >
-                  <Filter className="size-4" strokeWidth={2} />
-                </button>
-                {planFilterOpen && (
-                  <div
-                    role="listbox"
-                    aria-label="Arama filtresi"
-                    data-testid="plan-filter-menu"
-                    className="tp-panel-enter absolute right-0 z-30 mt-2 w-52 overflow-hidden rounded-2xl bg-white/95 p-1.5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl"
-                  >
-                    {(
-                      [
-                        { id: "all", label: "Tümü" },
-                        { id: "patient", label: "Hastaya göre" },
-                        { id: "date", label: "Tarihe göre" },
-                      ] as const
-                    ).map((opt) => {
-                      const active = planFilter === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          role="option"
-                          aria-selected={active}
-                          data-testid={`plan-filter-${opt.id}`}
-                          onClick={() => {
-                            setPlanFilter(opt.id);
-                            setPlanFilterOpen(false);
-                          }}
-                          className={`tp-tab flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold ${
-                            active
-                              ? "bg-[#0b1f4d] text-white"
-                              : "text-slate-600 hover:bg-slate-50 hover:text-[#0b1f4d]"
-                          }`}
-                        >
-                          {opt.label}
-                          {active && <Check className="size-4" strokeWidth={2.4} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
+          {/* Planlar, Taslaklar & Hastalar */}
+          <div className="flex min-h-[360px] min-w-0 flex-col px-6 py-6 sm:px-8 lg:col-span-8 lg:min-h-0 lg:overflow-x-clip lg:py-5">
             <div
-              key={activeTab}
-              role="tabpanel"
-              className="tp-panel-enter tp-stagger flex flex-1 flex-col gap-2.5 overflow-x-clip p-0.5 pt-3 lg:min-h-0 lg:overflow-y-auto [scrollbar-gutter:stable]"
+              role="tablist"
+              aria-label="Planlar ve Hastalar"
+              className="flex items-center justify-between gap-4 border-b border-slate-100"
             >
-              {visiblePlans.length === 0 ? (
-                <div className="flex flex-1 flex-col items-center justify-center gap-4 py-12">
-                  {planSearch.trim() ? (
-                    <>
-                      <Search className="size-12 text-slate-200" strokeWidth={1.4} />
-                      <p className="text-sm font-medium text-slate-400">Sonuç bulunamadı</p>
-                    </>
-                  ) : activeTab === "plans" ? (
-                    <FileText className="size-12 text-slate-200" strokeWidth={1.4} />
-                  ) : (
-                    <PencilLine className="size-12 text-slate-200" strokeWidth={1.4} />
-                  )}
-                  {!planSearch.trim() && (
-                  <button
-                    type="button"
-                    onClick={() => openPlanModal()}
-                    className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 py-2.5 text-base font-semibold text-white shadow-md shadow-[#0b1f4d]/25"
-                  >
-                    <Plus className="size-4" strokeWidth={2.2} />
-                    Yeni Plan
-                  </button>
-                  )}
-                </div>
-              ) : (
-                visiblePlans.map((p) => {
-                  const isDraft = p.status?.toLowerCase() === "draft";
-                  const patientName =
-                    p.patient?.name ||
-                    patients.find((x) => x.id === p.patientId)?.name ||
-                    "İsimsiz Hasta";
-                  const date = formatPlanDate(p.updatedAt || p.createdAt);
-                  return (
-                    <Link
-                      key={p.id}
-                      href={`/app/plans/${p.id}`}
-                      className="tp-card group flex min-w-0 items-center gap-4 rounded-2xl bg-white px-4 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04]"
-                    >
-                      <span
-                        className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-                          isDraft ? "bg-amber-50 text-amber-500" : "bg-emerald-50 text-emerald-500"
-                        }`}
-                      >
-                        {isDraft ? (
-                          <PencilLine className="size-5" strokeWidth={1.9} />
-                        ) : (
-                          <FileText className="size-5" strokeWidth={1.9} />
-                        )}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-base font-semibold text-[#0b1f4d]">
-                          {p.title || "Tedavi Planı"}
-                        </p>
-                        <p className="mt-0.5 truncate text-sm text-slate-400">
-                          {patientName}
-                          {date && <span className="text-slate-300"> · </span>}
-                          {date}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-lg font-semibold tabular-nums text-[#0b1f4d]">
-                        {formatMoney(money(p.totalsGrand, p.currency))}
-                      </span>
-                      <ChevronRight className="size-5 shrink-0 text-slate-300 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d]" />
-                    </Link>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* Hastalar */}
-          <div className="flex min-w-0 flex-col border-t border-slate-100 px-6 py-7 sm:px-10 lg:col-span-4 lg:min-h-0 lg:overflow-x-clip lg:overflow-y-auto lg:border-l lg:border-slate-100 lg:border-t-0 lg:px-6 lg:py-5">
-            <div className="flex items-center gap-3 border-b border-slate-100 pb-2">
-              <div className="flex shrink-0 items-center gap-2 text-[#0b1f4d]">
-                <Users className="size-5 text-[#0b1f4d]" strokeWidth={1.8} />
-                <span className="text-xl font-bold tabular-nums">{patients.length}</span>
-              </div>
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  aria-label="Hasta ara"
-                  placeholder="Hasta ara"
-                  value={patientSidebarSearch}
-                  onChange={(e) => setPatientSidebarSearch(e.target.value)}
-                  className="w-full bg-transparent py-1.5 pl-6 pr-6 text-sm text-[#0b1f4d] placeholder:text-slate-300 focus:outline-hidden"
+              <div className="flex items-center gap-6 sm:gap-8">
+                <TabButton
+                  active={activeTab === "plans"}
+                  icon={FileText}
+                  label="Planlar"
+                  count={readyPlans.length}
+                  onClick={() => setTab("plans")}
                 />
-                {patientSidebarSearch && (
-                  <button
-                    type="button"
-                    aria-label="Temizle"
-                    onClick={() => setPatientSidebarSearch("")}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="size-4" />
-                  </button>
-                )}
+                <TabButton
+                  active={activeTab === "drafts"}
+                  icon={PencilLine}
+                  label="Taslaklar"
+                  count={draftPlans.length}
+                  onClick={() => setTab("drafts")}
+                />
               </div>
-              <button
-                type="button"
-                aria-label="Hasta Ekle"
-                title="Hasta Ekle"
-                onClick={() => {
-                  setModalError("");
-                  setShowPatientModal(true);
-                }}
-                className="tp-icon-btn flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#0b1f4d] hover:bg-slate-50"
-              >
-                <UserPlus className="size-5" strokeWidth={1.8} />
-              </button>
+
+              <TabButton
+                active={activeTab === "patients"}
+                icon={Users}
+                label="Hastalar"
+                count={patients.length}
+                onClick={() => setTab("patients")}
+              />
             </div>
 
-            <div className="tp-stagger mt-2 flex max-h-[340px] min-h-[160px] flex-col gap-2 overflow-x-clip overflow-y-auto p-0.5 lg:min-h-[56px] lg:flex-1 [@media(max-height:800px)]:lg:min-h-0 lg:max-h-none">
-              {sidebarFilteredPatients.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center py-8">
-                  <User className="size-12 text-slate-200" strokeWidth={1.4} />
-                </div>
-              ) : (
-                sidebarFilteredPatients.map((pat) => (
-                  <div
-                    key={pat.id}
-                    className="tp-card flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-white px-3 py-2.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04]"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-bold tracking-wide text-[#0b1f4d]">
-                        {getInitials(pat.name)}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-base font-semibold text-[#0b1f4d]">
-                          {pat.name}
-                        </p>
-                        {pat.contact && (
-                          <p className="truncate text-sm text-slate-400">{pat.contact}</p>
-                        )}
-                      </div>
-                    </div>
+            {activeTab === "patients" ? (
+              <>
+                <div className="mt-4 flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      aria-label="Hasta ara"
+                      placeholder="Hasta adı veya telefon ara…"
+                      value={patientSearch}
+                      onChange={(e) => setPatientSearch(e.target.value)}
+                      className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
+                    />
+                    {patientSearch && (
+                      <button
+                        type="button"
+                        aria-label="Aramayı temizle"
+                        onClick={() => setPatientSearch("")}
+                        className="tp-icon-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    )}
+                  </div>
 
+                  <button
+                    type="button"
+                    aria-label="Hasta Ekle"
+                    title="Hasta Ekle"
+                    onClick={() => {
+                      setModalError("");
+                      setShowPatientModal(true);
+                    }}
+                    className="tp-icon-btn flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-slate-50 text-[#0b1f4d] ring-1 ring-slate-900/[0.05] transition hover:bg-[#0b1f4d] hover:text-white"
+                  >
+                    <UserPlus className="size-4" strokeWidth={2} />
+                  </button>
+                </div>
+
+                <div
+                  key="patients"
+                  role="tabpanel"
+                  className="tp-panel-enter tp-stagger flex flex-1 flex-col gap-2.5 overflow-x-clip p-0.5 pt-3.5 lg:min-h-0 lg:overflow-y-auto [scrollbar-gutter:stable]"
+                >
+                  {filteredPatients.length === 0 ? (
+                    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-12">
+                      {patientSearch.trim() ? (
+                        <>
+                          <Search className="size-12 text-slate-200" strokeWidth={1.4} />
+                          <p className="text-sm font-medium text-slate-400">Sonuç bulunamadı</p>
+                        </>
+                      ) : (
+                        <>
+                          <Users className="size-12 text-slate-200" strokeWidth={1.4} />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalError("");
+                              setShowPatientModal(true);
+                            }}
+                            className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 py-2.5 text-base font-semibold text-white shadow-md shadow-[#0b1f4d]/25"
+                          >
+                            <UserPlus className="size-4" strokeWidth={2.2} />
+                            Yeni Hasta
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    filteredPatients.map((pat) => (
+                      <div
+                        key={pat.id}
+                        className="tp-card flex min-w-0 items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04]"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-bold tracking-wide text-[#0b1f4d]">
+                            {getInitials(pat.name)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-base font-semibold text-[#0b1f4d]">
+                              {pat.name}
+                            </p>
+                            {pat.contact && (
+                              <p className="mt-0.5 truncate text-sm text-slate-400">{pat.contact}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleStartPlanForPatient(pat.id)}
+                          aria-label={`${pat.name} için tedavi planı başlat`}
+                          title={`${pat.name} için tedavi planı başlat`}
+                          className="tp-btn inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 text-xs font-semibold text-[#0b1f4d] hover:bg-[#0b1f4d] hover:text-white"
+                        >
+                          <Plus className="size-4" strokeWidth={2.2} />
+                          <span className="hidden sm:inline">Plan Başlat</span>
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="mt-4 flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      aria-label="Plan veya hasta ara"
+                      placeholder={
+                        planFilter === "patient"
+                          ? "Hastaya göre ara…"
+                          : planFilter === "date"
+                            ? "Tarihe göre ara…"
+                            : "Hasta, plan veya tarih ara…"
+                      }
+                      value={planSearch}
+                      onChange={(e) => setPlanSearch(e.target.value)}
+                      className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
+                    />
+                    {planSearch && (
+                      <button
+                        type="button"
+                        aria-label="Aramayı temizle"
+                        onClick={() => setPlanSearch("")}
+                        className="tp-icon-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div ref={planFilterRef} className="relative shrink-0">
                     <button
                       type="button"
-                      onClick={() => handleStartPlanForPatient(pat.id)}
-                      aria-label={`${pat.name} için tedavi planı başlat`}
-                      title={`${pat.name} için tedavi planı başlat`}
-                      className="tp-icon-btn flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-[#0b1f4d] hover:bg-[#0b1f4d] hover:text-white"
+                      aria-label="Filtrele"
+                      aria-expanded={planFilterOpen}
+                      aria-haspopup="listbox"
+                      data-testid="plan-filter"
+                      onClick={() => setPlanFilterOpen((v) => !v)}
+                      className={`tp-icon-btn flex size-11 items-center justify-center rounded-2xl ring-1 transition ${planFilter !== "all" || planFilterOpen
+                        ? "bg-[#0b1f4d] text-white ring-[#0b1f4d]"
+                        : "bg-slate-50 text-[#0b1f4d] ring-slate-900/[0.05] hover:bg-white"
+                        }`}
                     >
-                      <Plus className="size-5" strokeWidth={2.2} />
+                      <Filter className="size-4" strokeWidth={2} />
                     </button>
+                    {planFilterOpen && (
+                      <div
+                        role="listbox"
+                        aria-label="Arama filtresi"
+                        data-testid="plan-filter-menu"
+                        className="tp-panel-enter absolute right-0 z-30 mt-2 w-52 overflow-hidden rounded-2xl bg-white/95 p-1.5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl"
+                      >
+                        {(
+                          [
+                            { id: "all", label: "Tümü" },
+                            { id: "patient", label: "Hastaya göre" },
+                            { id: "date", label: "Tarihe göre" },
+                          ] as const
+                        ).map((opt) => {
+                          const active = planFilter === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              role="option"
+                              aria-selected={active}
+                              data-testid={`plan-filter-${opt.id}`}
+                              onClick={() => {
+                                setPlanFilter(opt.id);
+                                setPlanFilterOpen(false);
+                              }}
+                              className={`tp-tab flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold ${active
+                                ? "bg-[#0b1f4d] text-white"
+                                : "text-slate-600 hover:bg-slate-50 hover:text-[#0b1f4d]"
+                                }`}
+                            >
+                              {opt.label}
+                              {active && <Check className="size-4" strokeWidth={2.4} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                ))
-              )}
-            </div>
+                </div>
 
+                <div
+                  key={activeTab}
+                  role="tabpanel"
+                  className="tp-panel-enter tp-stagger flex flex-1 flex-col gap-2.5 overflow-x-clip p-0.5 pt-3.5 lg:min-h-0 lg:overflow-y-auto [scrollbar-gutter:stable]"
+                >
+                  {visiblePlans.length === 0 ? (
+                    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-12">
+                      {planSearch.trim() ? (
+                        <>
+                          <Search className="size-12 text-slate-200" strokeWidth={1.4} />
+                          <p className="text-sm font-medium text-slate-400">Sonuç bulunamadı</p>
+                        </>
+                      ) : activeTab === "plans" ? (
+                        <FileText className="size-12 text-slate-200" strokeWidth={1.4} />
+                      ) : (
+                        <PencilLine className="size-12 text-slate-200" strokeWidth={1.4} />
+                      )}
+                      {!planSearch.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => openPlanModal()}
+                          className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 py-2.5 text-base font-semibold text-white shadow-md shadow-[#0b1f4d]/25"
+                        >
+                          <Plus className="size-4" strokeWidth={2.2} />
+                          Yeni Plan
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    visiblePlans.map((p) => {
+                      const isDraft = p.status?.toLowerCase() === "draft";
+                      const patientName =
+                        p.patient?.name ||
+                        patients.find((x) => x.id === p.patientId)?.name ||
+                        "İsimsiz Hasta";
+                      const date = formatPlanDate(p.updatedAt || p.createdAt);
+                      return (
+                        <Link
+                          key={p.id}
+                          href={`/app/plans/${p.id}`}
+                          className="tp-card group flex min-w-0 items-center gap-4 rounded-2xl bg-white px-4 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04]"
+                        >
+                          <span
+                            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${isDraft ? "bg-amber-50 text-amber-500" : "bg-emerald-50 text-emerald-500"
+                              }`}
+                          >
+                            {isDraft ? (
+                              <PencilLine className="size-5" strokeWidth={1.9} />
+                            ) : (
+                              <FileText className="size-5" strokeWidth={1.9} />
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-base font-semibold text-[#0b1f4d]">
+                              {p.title || "Tedavi Planı"}
+                            </p>
+                            <p className="mt-0.5 truncate text-sm text-slate-400">
+                              {patientName}
+                              {date && <span className="text-slate-300"> · </span>}
+                              {date}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-lg font-semibold tabular-nums text-[#0b1f4d]">
+                            {formatMoney(money(p.totalsGrand, p.currency))}
+                          </span>
+                          <ChevronRight className="size-5 shrink-0 text-slate-300 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d]" />
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Limit Kartı */}
+          <div className="flex min-w-0 flex-col border-t border-slate-100 p-6 sm:px-8 lg:col-span-4 lg:min-h-0 lg:border-l lg:border-slate-100 lg:border-t-0 lg:p-5">
             <PlansCard subscription={subscription} upgradeOffer={upgradeOffer} />
           </div>
         </div>
@@ -651,52 +667,50 @@ export function DashboardClient({
         <div className="relative h-px bg-slate-100" />
 
         {/* ALT: KLİNİK */}
-        <div className="relative flex flex-col gap-1 px-6 py-5 sm:px-10 lg:py-3 2xl:flex-row 2xl:items-center 2xl:gap-3">
-          <div className="flex min-w-0 items-center gap-3 2xl:w-80 2xl:shrink-0">
-            <Building2 className="size-6 shrink-0 text-blue-600" strokeWidth={1.8} />
-            <h2 className="truncate text-base font-bold text-[#0b1f4d]">
-              {initialSettings.name || "Klinik"}
-            </h2>
-            {hasMissingInfo ? (
+        <div className="relative flex flex-col gap-3 bg-slate-50/60 px-6 py-3.5 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+            {/* Klinik Kimliği */}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.06]">
+                <Building2 className="size-4" strokeWidth={1.8} />
+              </span>
+              <h2 className="truncate text-sm font-bold text-[#0b1f4d]">
+                {initialSettings.name || "Klinik"}
+              </h2>
+            </div>
+
+            <span className="hidden h-4 w-px bg-slate-200/90 lg:block" aria-hidden />
+
+            {/* İletişim & Hekim */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5">
+              <InfoItem icon={Stethoscope} value={doctorName} maxWidth="max-w-[180px]" />
+              <InfoItem icon={Phone} value={initialSettings.phone} />
+              <InfoItem icon={Mail} value={initialSettings.email || userEmail} maxWidth="max-w-[220px]" />
+              <InfoItem icon={MapPin} value={initialSettings.address} maxWidth="max-w-[240px]" />
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 self-start lg:self-auto">
+            {hasMissingInfo && (
               <Link
                 href="/app/clinic"
-                title={missingFields.map((f) => f.label).join(", ")}
-                className="inline-flex items-center gap-1 text-sm font-bold text-amber-600 transition hover:text-amber-700"
+                title={`Eksik bilgiler: ${missingFields.map((f) => f.label).join(", ")}`}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200/70 transition hover:bg-amber-100"
               >
-                <AlertCircle className="size-5" />
-                {missingFields.length}
+                <AlertCircle className="size-3.5" strokeWidth={2} />
+                <span>{missingFields.length} eksik</span>
               </Link>
-            ) : (
-              <Check className="size-5 text-emerald-600" />
             )}
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500">
-              <span
-                className="size-2 rounded-full"
-                style={{ backgroundColor: activePalette.hex }}
-              />
-              {currencySymbol}
-            </span>
+            <Link
+              href="/app/clinic"
+              aria-label="Profili Düzenle"
+              title="Profili Düzenle"
+              className="tp-btn inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-slate-600 ring-1 ring-slate-900/[0.06] hover:text-[#0b1f4d] hover:ring-slate-900/15"
+            >
+              <Pencil className="size-3.5" strokeWidth={1.9} />
+              <span>Düzenle</span>
+            </Link>
           </div>
-
-          <div className="grid flex-1 grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
-            <InfoItem
-              icon={Stethoscope}
-              tone="text-[#0b1f4d]"
-              value={doctorName}
-            />
-            <InfoItem icon={Phone} tone="text-emerald-500" value={initialSettings.phone} />
-            <InfoItem icon={Mail} tone="text-sky-500" value={initialSettings.email || userEmail} />
-            <InfoItem icon={MapPin} tone="text-rose-500" value={initialSettings.address} />
-          </div>
-
-          <Link
-            href="/app/clinic"
-            aria-label="Profili Düzenle"
-            title="Profili Düzenle"
-            className="tp-icon-btn absolute right-4 top-2.5 flex size-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-50 hover:text-[#0b1f4d] sm:right-8 2xl:static 2xl:size-11"
-          >
-            <Pencil className="size-5" strokeWidth={1.8} />
-          </Link>
         </div>
       </section>
 

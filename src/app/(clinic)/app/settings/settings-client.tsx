@@ -20,6 +20,7 @@ import {
 
 import { logoutClinicAction } from "@/app/login/actions";
 import type { ClinicSettings } from "@/modules/clinic/domain/clinic";
+import { PageHeaderPortal } from "../header-context-slot";
 import {
   clearTabs,
   readRememberTabs,
@@ -292,15 +293,21 @@ export function SettingsClient({
       className="mx-auto w-full max-w-[1500px] rounded-[2.25rem] bg-[#f2f2f7] p-5 shadow-[0_30px_80px_-40px_rgba(30,27,107,0.45)] ring-1 ring-white/80 sm:p-6 lg:min-h-[calc(100dvh-8.5rem)] lg:p-8"
       data-testid="settings-hub"
     >
+      <PageHeaderPortal>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-400">Klinik</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
+            Ayarlar
+          </h1>
+        </div>
+      </PageHeaderPortal>
+
       <div className="lg:grid lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start lg:gap-8">
         {/* Sol: liste */}
         <aside
-          className={`${detail ? "hidden lg:block" : "block"} lg:sticky lg:top-[7rem] lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto lg:pb-6 lg:pe-1`}
+          className={`${detail ? "hidden lg:block" : "block"} lg:sticky lg:top-5 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto lg:pb-6 lg:pe-1`}
         >
           <nav aria-label="Ayarlar" className="space-y-5">
-            <h1 className="px-1 text-[34px] font-bold leading-tight tracking-tight text-zinc-950">
-              Ayarlar
-            </h1>
 
             <button
               type="button"

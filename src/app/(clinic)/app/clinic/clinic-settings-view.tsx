@@ -20,7 +20,6 @@ import {
   Pencil,
   Phone,
   Plus,
-  Save,
   Search,
   Sparkles,
   Trash2,
@@ -30,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 
+import { PageHeaderPortal } from "../header-context-slot";
 import {
   A4Document,
   exportPlanElementToPdf,
@@ -269,19 +269,19 @@ export function ClinicSettingsView({
       loc === "ar"
         ? SAMPLE_TREATMENT_ITEMS_AR
         : loc === "ru"
-        ? SAMPLE_TREATMENT_ITEMS_RU
-        : loc === "en"
-        ? SAMPLE_TREATMENT_ITEMS_EN
-        : SAMPLE_TREATMENT_ITEMS;
+          ? SAMPLE_TREATMENT_ITEMS_RU
+          : loc === "en"
+            ? SAMPLE_TREATMENT_ITEMS_EN
+            : SAMPLE_TREATMENT_ITEMS;
     const grandTotal = items.reduce((sum, item) => sum + item.amount, 0);
     const dateLocale =
       loc === "en"
         ? "en-US"
         : loc === "ar"
-        ? "ar-SA"
-        : loc === "ru"
-        ? "ru-RU"
-        : "tr-TR";
+          ? "ar-SA"
+          : loc === "ru"
+            ? "ru-RU"
+            : "tr-TR";
 
     return {
       templateId: (settings.templateId as TemplateId) || "klinik-minimal",
@@ -292,19 +292,19 @@ export function ClinicSettingsView({
         (isAr
           ? "عيادة الأسنان الحديثة"
           : isRu
-          ? "Современная Стоматологическая Клиника"
-          : isEn
-          ? "Modern Dental Clinic"
-          : "Modern Diş Kliniği"),
+            ? "Современная Стоматологическая Клиника"
+            : isEn
+              ? "Modern Dental Clinic"
+              : "Modern Diş Kliniği"),
       slogan:
         settings.slogan ||
         (isAr
           ? "التميز في رعاية الأسنان"
           : isRu
-          ? "Совершенство в стоматологии"
-          : isEn
-          ? "Excellence in Dental Care"
-          : "Gülüşünüz Bizim Tutkumuz"),
+            ? "Совершенство в стоматологии"
+            : isEn
+              ? "Excellence in Dental Care"
+              : "Gülüşünüz Bizim Tutkumuz"),
       phone: settings.phone || "+90 212 555 0100",
       email: settings.email || userEmail || "info@klinik.com",
       website: settings.website || "www.treatment-plus.com",
@@ -313,10 +313,10 @@ export function ClinicSettingsView({
         (isAr
           ? "نيشانتاشي، إسطنبول"
           : isRu
-          ? "Нишанташи, Стамбул"
-          : isEn
-          ? "Nisantasi, Istanbul"
-          : "Nişantaşı, İstanbul"),
+            ? "Нишанташи, Стамбул"
+            : isEn
+              ? "Nisantasi, Istanbul"
+              : "Nişantaşı, İstanbul"),
       logoUrl: getMediaUrl(settings.logoKey) || undefined,
       doctorName: settings.doctor?.name || "Dr. Dt. Selin Arslan",
       doctorTitle:
@@ -325,10 +325,10 @@ export function ClinicSettingsView({
         (isAr
           ? "كبير جراحي الفم والأسنان"
           : isRu
-          ? "Главный хирург-стоматолог"
-          : isEn
-          ? "Chief Oral Surgeon"
-          : "Klinik Direktörü"),
+            ? "Главный хирург-стоматолог"
+            : isEn
+              ? "Chief Oral Surgeon"
+              : "Klinik Direktörü"),
       doctorBio: settings.doctor?.bio,
       doctorPhotoUrl: getMediaUrl(settings.doctor?.photoKey),
       doctorStats: settings.doctor?.stats,
@@ -337,18 +337,18 @@ export function ClinicSettingsView({
       labStats: settings.lab?.stats,
       hotelDetails: settings.hotel
         ? {
-            name: settings.hotel.name,
-            text: settings.hotel.text,
-            imageKey: settings.hotel.imageKey,
-          }
+          name: settings.hotel.name,
+          text: settings.hotel.text,
+          imageKey: settings.hotel.imageKey,
+        }
         : undefined,
       patientName: isAr
         ? "أحمد محمد"
         : isRu
-        ? "Иван Петров"
-        : isEn
-        ? "John Doe"
-        : "Ali Yılmaz",
+          ? "Иван Петров"
+          : isEn
+            ? "John Doe"
+            : "Ali Yılmaz",
       patientId: "#P-2026-089",
       planNo: "TP-2026-0842",
       dateStr: new Date().toLocaleDateString(dateLocale, {
@@ -679,26 +679,46 @@ export function ClinicSettingsView({
     setSaveStatus("idle");
   };
 
-  // Save Settings Action
+  // Save Settings Action (called by auto-save debounce or Enter submit)
   const handleSave = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isDirty || isPending) return;
     setStatusMessage("");
+    const payload = settings;
 
     startTransition(async () => {
-      const res = await updateClinicSettingsAction(settings);
+      const res = await updateClinicSettingsAction(payload);
       if (res.success && res.data) {
-        setSettings(res.data);
-        setSavedSettings(res.data);
+        setSavedSettings(payload);
         setSaveStatus("success");
-        setStatusMessage("Değişiklikler başarıyla kaydedildi.");
-        setTimeout(() => setSaveStatus("idle"), 4000);
+        setStatusMessage("Kaydedildi");
+        setTimeout(() => setSaveStatus("idle"), 2500);
       } else {
         setSaveStatus("error");
         setStatusMessage(res.error || "Ayarlar kaydedilirken bir hata oluştu.");
       }
     });
   };
+
+  // Debounced auto-save for clinic settings
+  useEffect(() => {
+    if (!isDirty || isPending || uploadingKind) return;
+    const timer = window.setTimeout(() => {
+      handleSave();
+    }, 800);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings, isDirty, isPending, uploadingKind]);
+
+  // Debounced auto-save for pricing edits / pending deletes
+  useEffect(() => {
+    if (totalChanges === 0 || isSavingPrices) return;
+    const timer = window.setTimeout(() => {
+      void handleSaveAllChanges();
+    }, 900);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirtyPrices, pendingDeleteIds, totalChanges, isSavingPrices]);
 
   // Image File Upload Helper
   const handleFileUpload = async (
@@ -802,75 +822,40 @@ export function ClinicSettingsView({
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
-        {/* Header */}
-        <div className="relative flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:py-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-400">Klinik Profili</p>
-            <h1 className="truncate text-3xl font-bold tracking-tight text-[#0b1f4d] lg:text-[1.75rem]">
-              {settings.name?.trim() || "Klinik & Şablon"}
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {saveStatus !== "idle" && (
-              <div
-                className={`inline-flex h-11 max-w-[260px] items-center gap-2 truncate rounded-2xl px-3.5 text-sm font-semibold ${
-                  saveStatus === "success"
-                    ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80"
-                    : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
-                }`}
-              >
-                {saveStatus === "success" ? (
-                  <CheckCircle2 className="size-4 shrink-0" />
-                ) : (
-                  <AlertCircle className="size-4 shrink-0" />
-                )}
-                <span className="truncate">{statusMessage}</span>
-              </div>
-            )}
-            {activeTab === "pricing" ? (
-              totalChanges > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => void handleSaveAllChanges()}
-                  disabled={isSavingPrices}
-                  className="tp-btn tp-btn-primary inline-flex h-11 items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/25 disabled:opacity-60"
-                >
-                  {isSavingPrices ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Save className="size-4" />
-                  )}
-                  Kaydet
-                  <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs tabular-nums">
-                    {totalChanges}
-                  </span>
-                </button>
-              ) : null
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleSave()}
-                disabled={!isDirty || isPending}
-                className={`tp-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold ${
-                  !isDirty || isPending
-                    ? "cursor-not-allowed bg-slate-100 text-slate-400"
-                    : "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25"
-                }`}
-              >
-                {isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Save className="size-4" />
-                )}
-                Kaydet
-              </button>
-            )}
-          </div>
+      <PageHeaderPortal>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-400">Klinik Profili</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
+            {settings.name?.trim() || "Klinik & Şablon"}
+          </h1>
         </div>
 
-        <div className="relative h-px bg-slate-100" />
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {isPending || isSavingPrices ? (
+            <div className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-100/80 px-3 text-xs font-semibold text-slate-500">
+              <Loader2 className="size-3.5 animate-spin" />
+              <span>Kaydediliyor…</span>
+            </div>
+          ) : saveStatus !== "idle" ? (
+            <div
+              className={`inline-flex h-9 max-w-[260px] items-center gap-1.5 truncate rounded-xl px-3 text-xs font-semibold ${
+                saveStatus === "success"
+                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+                  : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
+              }`}
+            >
+              {saveStatus === "success" ? (
+                <CheckCircle2 className="size-3.5 shrink-0" />
+              ) : (
+                <AlertCircle className="size-3.5 shrink-0" />
+              )}
+              <span className="truncate">{statusMessage}</span>
+            </div>
+          ) : null}
+        </div>
+      </PageHeaderPortal>
+
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
 
         {/* Stepped tabs */}
         <div className="relative px-6 pt-4 sm:px-8">
@@ -896,22 +881,20 @@ export function ClinicSettingsView({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleTabChange(step.id)}
-                  className={`tp-tab group inline-flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
-                    active
-                      ? "bg-[#0b1f4d] text-white shadow-[0_10px_28px_-14px_rgba(11,31,77,0.45)]"
-                      : done
-                        ? "bg-slate-50 text-[#0b1f4d] ring-1 ring-slate-900/[0.04]"
-                        : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
-                  }`}
+                  className={`tp-tab group inline-flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${active
+                    ? "bg-[#0b1f4d] text-white shadow-[0_10px_28px_-14px_rgba(11,31,77,0.45)]"
+                    : done
+                      ? "bg-slate-50 text-[#0b1f4d] ring-1 ring-slate-900/[0.04]"
+                      : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+                    }`}
                 >
                   <span
-                    className={`flex size-7 items-center justify-center rounded-xl text-xs font-bold tabular-nums ${
-                      active
-                        ? "bg-white/15 text-white"
-                        : done
-                          ? "bg-[#0b1f4d]/10 text-[#0b1f4d]"
-                          : "bg-slate-100 text-slate-400"
-                    }`}
+                    className={`flex size-7 items-center justify-center rounded-xl text-xs font-bold tabular-nums ${active
+                      ? "bg-white/15 text-white"
+                      : done
+                        ? "bg-[#0b1f4d]/10 text-[#0b1f4d]"
+                        : "bg-slate-100 text-slate-400"
+                      }`}
                   >
                     {done && !active ? (
                       <Check className="size-3.5" strokeWidth={2.6} />
@@ -923,9 +906,8 @@ export function ClinicSettingsView({
                   <span>{step.label}</span>
                   {step.id === "pricing" && totalChanges > 0 ? (
                     <span
-                      className={`size-1.5 rounded-full ${
-                        active ? "bg-amber-300" : "bg-amber-500"
-                      }`}
+                      className={`size-1.5 rounded-full ${active ? "bg-amber-300" : "bg-amber-500"
+                        }`}
                     />
                   ) : null}
                 </button>
@@ -1259,11 +1241,10 @@ export function ClinicSettingsView({
                             key={loc.code}
                             type="button"
                             onClick={() => handleFieldChange("locale", loc.code)}
-                            className={`tp-tab rounded-xl px-2 py-2 text-xs font-semibold transition ${
-                              settings.locale === loc.code
-                                ? "bg-[#0b1f4d] text-white"
-                                : "text-slate-500 hover:text-[#0b1f4d]"
-                            }`}
+                            className={`tp-tab rounded-xl px-2 py-2 text-xs font-semibold transition ${settings.locale === loc.code
+                              ? "bg-[#0b1f4d] text-white"
+                              : "text-slate-500 hover:text-[#0b1f4d]"
+                              }`}
                           >
                             {loc.label}
                           </button>
@@ -1280,11 +1261,10 @@ export function ClinicSettingsView({
                             key={cur}
                             type="button"
                             onClick={() => handleFieldChange("currency", cur)}
-                            className={`tp-tab flex-1 rounded-xl py-2 text-xs font-semibold ${
-                              settings.currency === cur
-                                ? "bg-[#0b1f4d] text-white"
-                                : "text-slate-500 hover:text-[#0b1f4d]"
-                            }`}
+                            className={`tp-tab flex-1 rounded-xl py-2 text-xs font-semibold ${settings.currency === cur
+                              ? "bg-[#0b1f4d] text-white"
+                              : "text-slate-500 hover:text-[#0b1f4d]"
+                              }`}
                           >
                             {CURRENCY_SYMBOLS[cur]}
                           </button>
@@ -1314,11 +1294,10 @@ export function ClinicSettingsView({
                           key={tmpl.id}
                           type="button"
                           onClick={() => handleFieldChange("templateId", tmpl.id as TemplateId)}
-                          className={`group relative flex flex-col justify-between rounded-2xl border p-3 text-left transition cursor-pointer ${
-                            isSelected
-                              ? "border-[#0b1f4d] bg-white shadow-md ring-2 ring-[#0b1f4d]/20"
-                              : "border-slate-200 bg-white/70 hover:border-slate-300 hover:bg-white"
-                          }`}
+                          className={`group relative flex flex-col justify-between rounded-2xl border p-3 text-left transition cursor-pointer ${isSelected
+                            ? "border-[#0b1f4d] bg-white shadow-md ring-2 ring-[#0b1f4d]/20"
+                            : "border-slate-200 bg-white/70 hover:border-slate-300 hover:bg-white"
+                            }`}
                         >
                           {/* Üst Kısım: Mini Wireframe & Rozet */}
                           <div className="flex items-start justify-between gap-2">
@@ -1412,11 +1391,10 @@ export function ClinicSettingsView({
 
                             <div className="flex items-center gap-1.5">
                               <span
-                                className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${
-                                  isSelected
-                                    ? "bg-[#0b1f4d] text-white"
-                                    : "bg-slate-100 text-slate-600"
-                                }`}
+                                className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${isSelected
+                                  ? "bg-[#0b1f4d] text-white"
+                                  : "bg-slate-100 text-slate-600"
+                                  }`}
                               >
                                 {tmpl.badge}
                               </span>
@@ -1431,9 +1409,8 @@ export function ClinicSettingsView({
                           {/* Alt Kısım: Başlık & Açıklama */}
                           <div className="mt-2.5">
                             <h4
-                              className={`text-xs ${
-                                isSelected ? "font-bold text-[#0b1f4d]" : "font-semibold text-slate-800"
-                              }`}
+                              className={`text-xs ${isSelected ? "font-bold text-[#0b1f4d]" : "font-semibold text-slate-800"
+                                }`}
                             >
                               {tmpl.name}
                             </h4>
@@ -1465,15 +1442,13 @@ export function ClinicSettingsView({
                     <button
                       type="button"
                       onClick={() => handleFieldChange("showMotifs", !(settings.showMotifs !== false))}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                        settings.showMotifs !== false ? "bg-[#0b1f4d]" : "bg-slate-300"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${settings.showMotifs !== false ? "bg-[#0b1f4d]" : "bg-slate-300"
+                        }`}
                       aria-pressed={settings.showMotifs !== false}
                     >
                       <span
-                        className={`pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                          settings.showMotifs !== false ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${settings.showMotifs !== false ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -1492,11 +1467,10 @@ export function ClinicSettingsView({
                         key={t.id}
                         type="button"
                         onClick={() => setPdfTextTab(t.id)}
-                        className={`tp-tab flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold ${
-                          pdfTextTab === t.id
-                            ? "bg-[#0b1f4d] text-white"
-                            : "text-slate-500 hover:text-[#0b1f4d]"
-                        }`}
+                        className={`tp-tab flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold ${pdfTextTab === t.id
+                          ? "bg-[#0b1f4d] text-white"
+                          : "text-slate-500 hover:text-[#0b1f4d]"
+                          }`}
                       >
                         <t.icon className="size-3.5" />
                         {t.label}
@@ -1546,22 +1520,20 @@ export function ClinicSettingsView({
                       <button
                         type="button"
                         onClick={() => setPdfFormat("booklet")}
-                        className={`tp-tab rounded-lg px-2.5 py-1.5 transition ${
-                          pdfFormat === "booklet"
-                            ? "bg-[#0b1f4d] text-white font-bold"
-                            : "hover:text-[#0b1f4d]"
-                        }`}
+                        className={`tp-tab rounded-lg px-2.5 py-1.5 transition ${pdfFormat === "booklet"
+                          ? "bg-[#0b1f4d] text-white font-bold"
+                          : "hover:text-[#0b1f4d]"
+                          }`}
                       >
                         24 Sayfa Kitapçık
                       </button>
                       <button
                         type="button"
                         onClick={() => setPdfFormat("summary")}
-                        className={`tp-tab rounded-lg px-2.5 py-1.5 transition ${
-                          pdfFormat === "summary"
-                            ? "bg-[#0b1f4d] text-white font-bold"
-                            : "hover:text-[#0b1f4d]"
-                        }`}
+                        className={`tp-tab rounded-lg px-2.5 py-1.5 transition ${pdfFormat === "summary"
+                          ? "bg-[#0b1f4d] text-white font-bold"
+                          : "hover:text-[#0b1f4d]"
+                          }`}
                       >
                         1 Sayfa Özet
                       </button>
@@ -1574,11 +1546,10 @@ export function ClinicSettingsView({
                           key={sc}
                           type="button"
                           onClick={() => setPdfZoom(sc)}
-                          className={`tp-tab rounded-lg px-2 py-1 transition ${
-                            pdfZoom === sc
-                              ? "bg-white text-slate-900 font-bold shadow-2xs"
-                              : "hover:text-slate-900"
-                          }`}
+                          className={`tp-tab rounded-lg px-2 py-1 transition ${pdfZoom === sc
+                            ? "bg-white text-slate-900 font-bold shadow-2xs"
+                            : "hover:text-slate-900"
+                            }`}
                         >
                           %{sc}
                         </button>
@@ -1690,11 +1661,10 @@ export function ClinicSettingsView({
             <div className="tp-stagger mx-auto flex w-full max-w-5xl flex-col gap-5">
               {pricingStatus ? (
                 <div
-                  className={`inline-flex items-center gap-2 self-start rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
-                    pricingStatus.type === "success"
-                      ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80"
-                      : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
-                  }`}
+                  className={`inline-flex items-center gap-2 self-start rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${pricingStatus.type === "success"
+                    ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80"
+                    : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
+                    }`}
                 >
                   {pricingStatus.type === "success" ? (
                     <CheckCircle2 className="size-4 shrink-0" />
@@ -1858,13 +1828,12 @@ export function ClinicSettingsView({
                           return (
                             <tr
                               key={treatId}
-                              className={`transition ${
-                                isPendingDelete
-                                  ? "bg-rose-50/50 opacity-60"
-                                  : dirty
-                                    ? "bg-amber-50/40"
-                                    : "hover:bg-slate-50/80"
-                              }`}
+                              className={`transition ${isPendingDelete
+                                ? "bg-rose-50/50 opacity-60"
+                                : dirty
+                                  ? "bg-amber-50/40"
+                                  : "hover:bg-slate-50/80"
+                                }`}
                             >
                               <td className="px-4 py-3 font-mono text-xs text-slate-400">
                                 {t.code}
@@ -1944,11 +1913,10 @@ export function ClinicSettingsView({
                                       t.isActive ?? true
                                     )
                                   }
-                                  className={`tp-tab inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                                    t.isActive ?? true
-                                      ? "bg-emerald-50 text-emerald-700"
-                                      : "bg-slate-100 text-slate-400"
-                                  }`}
+                                  className={`tp-tab inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${t.isActive ?? true
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-slate-100 text-slate-400"
+                                    }`}
                                 >
                                   {t.isActive ?? true ? "Aktif" : "Pasif"}
                                 </button>

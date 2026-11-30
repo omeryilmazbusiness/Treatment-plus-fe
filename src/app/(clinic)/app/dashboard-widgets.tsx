@@ -118,11 +118,11 @@ const STATUS_DOT: Record<string, string> = {
 
 /** Communication: soft beyaz. */
 const SOFT_SURFACE =
-  "relative overflow-hidden rounded-[1.5rem] bg-white p-4 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.2)] ring-1 ring-slate-900/[0.04]";
+  "relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] bg-white p-5 sm:p-6 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.2)] ring-1 ring-slate-900/[0.04]";
 
 /** Professional: gold + shine. */
 const PRO_SURFACE =
-  "tp-gold-card relative overflow-hidden rounded-[1.5rem] p-4 text-[#6b4e12]";
+  "tp-gold-card relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 sm:p-6 text-[#6b4e12]";
 
 function ExtraPdfPacks({ pro }: { pro: boolean }) {
   const [pendingPdf, setPendingPdf] = useState<number | null>(null);
@@ -150,7 +150,7 @@ function ExtraPdfPacks({ pro }: { pro: boolean }) {
 
   if (pro) {
     return (
-      <div data-testid="extra-pdf" className="relative mt-3.5">
+      <div data-testid="extra-pdf" className="relative pt-2">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#8a6a28]/80">
           Hemen ek paket al
         </p>
@@ -158,13 +158,13 @@ function ExtraPdfPacks({ pro }: { pro: boolean }) {
           <p
             role="status"
             data-testid="extra-pdf-sent"
-            className="mt-2 flex items-center gap-1.5 rounded-xl bg-white/75 px-3 py-2.5 text-sm font-semibold text-emerald-700"
+            className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-white/75 px-3 py-3 text-sm font-semibold text-emerald-700"
           >
             <Check className="size-4 shrink-0" strokeWidth={2.6} />
             +{sentPdf} PDF talebiniz alındı.
           </p>
         ) : (
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
             {EXTRA_PDF_PACKS.map((pack) => {
               const price = extraPackPriceMinor(pack);
               const loading = pending && pendingPdf === pack.pdfs;
@@ -175,7 +175,7 @@ function ExtraPdfPacks({ pro }: { pro: boolean }) {
                   data-testid={`extra-pack-${pack.pdfs}`}
                   disabled={pending}
                   onClick={() => buy(pack.pdfs)}
-                  className="tp-btn group relative flex cursor-pointer flex-col items-start overflow-hidden rounded-2xl bg-white/80 px-3 py-2.5 text-left shadow-[0_10px_28px_-14px_rgba(212,175,55,0.4)] ring-1 ring-white/70 backdrop-blur-sm disabled:cursor-wait disabled:opacity-70"
+                  className="tp-btn group relative flex cursor-pointer flex-col items-start overflow-hidden rounded-2xl bg-white/80 px-3.5 py-3 text-left shadow-[0_10px_28px_-14px_rgba(212,175,55,0.4)] ring-1 ring-white/70 backdrop-blur-sm disabled:cursor-wait disabled:opacity-70"
                 >
                   <span
                     data-testid={`extra-discount-${pack.pdfs}`}
@@ -395,9 +395,11 @@ export function PlansCard({
 }) {
   if (!subscription) {
     return (
-      <section data-testid="plans-card" aria-label="Planlarım" className={`mt-3 shrink-0 ${SOFT_SURFACE}`}>
-        <h3 className="text-sm font-semibold text-[#0b1f4d]">Planlarım</h3>
-        <p className="mt-1.5 text-sm text-slate-400">Paket bilgisi şu anda alınamadı.</p>
+      <section data-testid="plans-card" aria-label="Planlarım" className="flex h-full flex-1 flex-col">
+        <div className={`${SOFT_SURFACE} justify-center`}>
+          <h3 className="text-sm font-semibold text-[#0b1f4d]">Planlarım</h3>
+          <p className="mt-1.5 text-sm text-slate-400">Paket bilgisi şu anda alınamadı.</p>
+        </div>
       </section>
     );
   }
@@ -406,9 +408,10 @@ export function PlansCard({
   const pro = isProfessionalTier(subscription.tier);
   const fill = usage.unlimited ? 100 : Math.max(usage.ratio * 100, usage.used > 0 ? 4 : 0);
   const strong = pro ? "text-[#6b4e12]" : "text-[#0b1f4d]";
+  const muted = pro ? "text-[#8a6a28]/80" : "text-slate-400";
 
   return (
-    <section data-testid="plans-card" aria-label="Planlarım" className="mt-3 shrink-0 space-y-3">
+    <section data-testid="plans-card" aria-label="Planlarım" className="flex h-full flex-1 flex-col gap-3">
       <div className={pro ? PRO_SURFACE : SOFT_SURFACE} data-theme={pro ? "pro" : "soft"}>
         {pro && <div className="tp-gold-sheen" aria-hidden />}
 
@@ -420,11 +423,7 @@ export function PlansCard({
                 : "bg-[#0b1f4d] text-white shadow-[#0b1f4d]/25"
             }`}
           >
-            {pro ? (
-              <Crown className="size-8" strokeWidth={2.1} />
-            ) : (
-              <Crown className="size-8" strokeWidth={1.9} />
-            )}
+            <Crown className="size-8" strokeWidth={pro ? 2.1 : 1.9} />
           </span>
           <div className="min-w-0 flex-1">
             <p
@@ -457,54 +456,73 @@ export function PlansCard({
           </div>
         </div>
 
-        <div className="relative mt-4 flex items-end justify-between gap-3">
-          <span
-            data-testid="plan-remaining"
-            className={`text-[4.25rem] font-black leading-none tracking-tighter tabular-nums ${strong}`}
-            title="Kalan PDF hakkı"
-          >
-            {usage.unlimited ? (
-              <>
-                <InfinityIcon className="inline size-16" strokeWidth={2.4} />
-                <span className="sr-only">Sınırsız</span>
-              </>
-            ) : (
-              usage.remaining
-            )}
-          </span>
-          <span
-            data-testid="plan-usage"
-            className={`pb-1.5 text-2xl font-extrabold tabular-nums ${strong}`}
-            title="Kullanılan / kota"
-          >
-            {usage.unlimited ? usage.used : `${usage.used}/${usage.quota}`}
-          </span>
-        </div>
+        <div className="relative my-auto flex flex-col py-6">
+          <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${muted}`}>
+            Kalan PDF hakkı
+          </p>
 
-        <div
-          role="progressbar"
-          aria-label="Aylık PDF hakkı kullanımı"
-          aria-valuemin={0}
-          aria-valuemax={usage.unlimited ? undefined : usage.quota}
-          aria-valuenow={usage.used}
-          className={`relative mt-3 h-2.5 overflow-hidden rounded-full ${
-            pro ? "bg-white/55" : "bg-slate-100"
-          }`}
-        >
+          <div className="mt-2 flex items-end justify-between gap-3">
+            <span
+              data-testid="plan-remaining"
+              className={`text-[4.75rem] font-black leading-none tracking-tighter tabular-nums ${strong}`}
+              title="Kalan PDF hakkı"
+            >
+              {usage.unlimited ? (
+                <>
+                  <InfinityIcon className="inline size-16" strokeWidth={2.4} />
+                  <span className="sr-only">Sınırsız</span>
+                </>
+              ) : (
+                usage.remaining
+              )}
+            </span>
+            <span
+              data-testid="plan-usage"
+              className={`pb-1.5 text-2xl font-extrabold tabular-nums ${strong}`}
+              title="Kullanılan / kota"
+            >
+              {usage.unlimited ? usage.used : `${usage.used}/${usage.quota}`}
+            </span>
+          </div>
+
           <div
-            className={`h-full rounded-full ${
-              pro
-                ? "bg-gradient-to-r from-white via-[#ffe9b0] to-[#f0c56a] shadow-[0_0_16px_rgba(255,233,176,0.9)]"
-                : `bg-gradient-to-r ${usage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[usage.level]}`
+            role="progressbar"
+            aria-label="Aylık PDF hakkı kullanımı"
+            aria-valuemin={0}
+            aria-valuemax={usage.unlimited ? undefined : usage.quota}
+            aria-valuenow={usage.used}
+            className={`relative mt-4 h-3 overflow-hidden rounded-full ${
+              pro ? "bg-white/55" : "bg-slate-100"
             }`}
-            style={{ width: `${fill}%` }}
-          />
+          >
+            <div
+              className={`h-full rounded-full ${
+                pro
+                  ? "bg-gradient-to-r from-white via-[#ffe9b0] to-[#f0c56a] shadow-[0_0_16px_rgba(255,233,176,0.9)]"
+                  : `bg-gradient-to-r ${usage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[usage.level]}`
+              }`}
+              style={{ width: `${fill}%` }}
+            />
+          </div>
+
+          <div className={`mt-2.5 flex items-center justify-between text-xs font-semibold ${muted}`}>
+            <span>
+              {usage.unlimited ? `${usage.used} PDF oluşturuldu` : `${usage.used} kullanıldı`}
+            </span>
+            <span className="tabular-nums">
+              <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>{" "}
+              kaldı
+            </span>
+          </div>
+
+          {usage.level === "full" && (
+            <p role="alert" className="relative mt-3 text-sm font-bold text-rose-600">
+              PDF hakkınız doldu.
+            </p>
+          )}
         </div>
 
         {/* E2E meta — görünmez */}
-        <span data-testid="plan-days" className="sr-only" aria-hidden>
-          {Math.max(0, subscription.usageDaysRemaining)} gün
-        </span>
         <span data-testid="plan-end" className="sr-only" aria-hidden>
           {subscription.periodEnd}
         </span>
@@ -513,16 +531,14 @@ export function PlansCard({
           {formatMinor(subscription.priceMinor, subscription.currency)}
         </span>
 
-        {usage.level === "full" && (
-          <p role="alert" className="relative mt-2 text-sm font-bold text-rose-600">
-            PDF hakkınız doldu.
-          </p>
-        )}
-
         <ExtraPdfPacks pro={pro} />
       </div>
 
-      {!pro && upgradeOffer && <UpgradeBlock offer={upgradeOffer} />}
+      {!pro && upgradeOffer && (
+        <div className="shrink-0">
+          <UpgradeBlock offer={upgradeOffer} />
+        </div>
+      )}
     </section>
   );
 }
