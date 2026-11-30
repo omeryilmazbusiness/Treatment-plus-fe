@@ -77,6 +77,15 @@ export function RegisterForm() {
     });
   };
 
+  const isRegisterReady = Boolean(
+    fields.name.trim() &&
+      fields.signerName.trim() &&
+      fields.email.trim() &&
+      fields.phone.trim() &&
+      fields.address.trim() &&
+      fields.password.length >= 8
+  );
+
   const inputCls = (hasErr: boolean) =>
     `mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition-all focus:bg-white focus:outline-hidden ${
       hasErr
@@ -258,8 +267,8 @@ export function RegisterForm() {
 
       <button
         type="submit"
-        disabled={isPending}
-        className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={isPending || !isRegisterReady}
+        className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:bg-slate-900"
       >
         {isPending ? (
           <>

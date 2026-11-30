@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
   Check,
   Cuboid,
   FileSearch,
@@ -19,11 +18,10 @@ import {
   PlanCover,
   ScreenIntro,
 } from "./landing-devices";
-import { PillLink, SoftIcon, type SoftTone } from "./landing-ui";
+import { SoftIcon, type SoftTone } from "./landing-ui";
 
 export interface LandingHeroProps {
   readonly copy: LandingDictionary["hero"];
-  readonly demoHref: string;
 }
 
 type ChipTone = "emerald" | "blue" | "violet" | "sky";
@@ -65,7 +63,7 @@ function NoticeChip({ icon: Icon, tone, title, caption, className }: NoticeChipP
 const GLASS_LINK =
   "group relative inline-flex items-center gap-3 overflow-hidden rounded-2xl py-3.5 ps-4 pe-6 text-sm font-semibold text-white ring-1 backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300";
 
-export function LandingHero({ copy, demoHref }: LandingHeroProps) {
+export function LandingHero({ copy }: LandingHeroProps) {
   const { scene } = copy;
 
   return (
@@ -162,18 +160,9 @@ export function LandingHero({ copy, demoHref }: LandingHeroProps) {
       </div>
 
       <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-14 pb-20 text-center sm:px-6 sm:pt-16 sm:pb-24">
-        <PillLink href={demoHref} className="px-8 py-4 text-base">
-          <span>{copy.demoCta}</span>
-          <ArrowRight
-            aria-hidden="true"
-            className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
-          />
-        </PillLink>
-        <p className="mt-4 text-xs text-slate-400">{copy.demoNote}</p>
-
         <nav
           aria-label={copy.plansAriaLabel}
-          className="relative isolate mt-9 flex flex-wrap items-center justify-center gap-3"
+          className="relative isolate flex flex-wrap items-center justify-center gap-3"
         >
           <span
             aria-hidden="true"

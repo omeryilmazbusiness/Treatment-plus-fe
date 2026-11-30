@@ -24,7 +24,7 @@ import {
   PhoneFrame,
   PlanCover,
 } from "./landing-devices";
-import { PillLink, SectionHeading } from "./landing-ui";
+import { SectionHeading } from "./landing-ui";
 
 /** 13 MB'lık ağız modeli yalnızca film sekmesi açılınca indirilir. */
 const MouthPreview = dynamic(
@@ -53,9 +53,6 @@ export interface LandingShowcaseProps {
   readonly copy: LandingDictionary["showcase"];
   readonly scene: Pick<LandingDictionary["hero"]["scene"], "coverTitle" | "patientName">;
   readonly approveLabel: string;
-  readonly demoHref: string;
-  readonly demoLabel: string;
-  readonly demoNote: string;
 }
 
 interface ScreenProps {
@@ -313,9 +310,6 @@ export function LandingShowcase({
   copy,
   scene,
   approveLabel,
-  demoHref,
-  demoLabel,
-  demoNote,
 }: LandingShowcaseProps) {
   const [format, setFormat] = useState<Format>("desktop");
   const [active, setActive] = useState(0);
@@ -445,11 +439,6 @@ export function LandingShowcase({
               );
             })}
           </div>
-        </div>
-
-        <div className="mt-14 flex flex-col items-center text-center">
-          <PillLink href={demoHref}>{demoLabel}</PillLink>
-          <p className="mt-3 text-xs text-slate-500">{demoNote}</p>
         </div>
       </div>
     </section>

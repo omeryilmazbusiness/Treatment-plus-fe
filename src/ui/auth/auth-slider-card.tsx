@@ -344,6 +344,19 @@ export function AuthSliderCard({
   const activeRegisterBanner = registerBannerError ?? registerState.error;
   const activeLoginBanner = loginBannerError ?? loginState.error;
 
+  const isRegisterReady = Boolean(
+    registerFields.name.trim() &&
+      registerFields.signerName.trim() &&
+      registerFields.email.trim() &&
+      registerFields.phone.trim() &&
+      registerFields.address.trim() &&
+      registerFields.password.length >= 8
+  );
+
+  const isLoginReady = Boolean(
+    loginFields.email.trim() && loginFields.password.length >= 8
+  );
+
   return (
     <div
       id="auth-container"
@@ -613,8 +626,8 @@ export function AuthSliderCard({
 
           <button
             type="submit"
-            disabled={isRegisterPending}
-            className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#172647] via-slate-900 to-blue-900 px-6 py-3.5 text-xs font-bold tracking-wider text-white uppercase shadow-lg shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:from-blue-600 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isRegisterPending || !isRegisterReady}
+            className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#172647] via-slate-900 to-blue-900 px-6 py-3.5 text-xs font-bold tracking-wider text-white uppercase shadow-lg shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:from-blue-600 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:from-[#172647] disabled:hover:via-slate-900 disabled:hover:to-blue-900"
           >
             {isRegisterPending ? (
               <>
@@ -765,8 +778,8 @@ export function AuthSliderCard({
 
           <button
             type="submit"
-            disabled={isLoginPending}
-            className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#172647] via-slate-900 to-blue-900 px-6 py-4 text-xs font-bold tracking-wider text-white uppercase shadow-lg shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:from-blue-600 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isLoginPending || !isLoginReady}
+            className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#172647] via-slate-900 to-blue-900 px-6 py-4 text-xs font-bold tracking-wider text-white uppercase shadow-lg shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:from-blue-600 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:from-[#172647] disabled:hover:via-slate-900 disabled:hover:to-blue-900"
           >
             {isLoginPending ? (
               <>

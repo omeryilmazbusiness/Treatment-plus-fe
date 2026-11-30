@@ -16,11 +16,10 @@ import {
 import type { LandingDictionary, PlanCopy } from "./i18n";
 import { Mark } from "@/ui/mark";
 
-import { PillLink, SectionHeading, SoftIcon } from "./landing-ui";
+import { SectionHeading, SoftIcon } from "./landing-ui";
 
 export interface LandingPricingProps {
   readonly copy: LandingDictionary["pricing"];
-  readonly demoHref: string;
 }
 
 const INCLUDED_ICONS: readonly [
@@ -119,7 +118,7 @@ function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardPro
   );
 }
 
-export function LandingPricing({ copy, demoHref }: LandingPricingProps) {
+export function LandingPricing({ copy }: LandingPricingProps) {
   return (
     <section
       id="packages"
@@ -128,9 +127,6 @@ export function LandingPricing({ copy, demoHref }: LandingPricingProps) {
     >
       <div className="landing-reveal mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading heading={copy.heading} id="packages-title" />
-        <p className="mx-auto mt-5 max-w-xl text-center text-base leading-relaxed text-balance text-slate-500 sm:text-lg">
-          {copy.subtitle}
-        </p>
 
         <div className="mt-14 grid gap-5 lg:grid-cols-2">
           <PlanCard
@@ -195,9 +191,6 @@ export function LandingPricing({ copy, demoHref }: LandingPricingProps) {
               <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-slate-300">
                 {copy.demo.text}
               </p>
-              <PillLink href={demoHref} className="mt-7">
-                {copy.demo.cta}
-              </PillLink>
             </div>
 
             <div>

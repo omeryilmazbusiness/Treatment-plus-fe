@@ -134,8 +134,8 @@ export function PatientPresentationClient({ data, token }: Props) {
   const beforeAfterCases = Array.isArray(data?.before_after) && data.before_after.length > 0
     ? data.before_after
     : Array.isArray(clinic?.before_after)
-    ? clinic.before_after
-    : [];
+      ? clinic.before_after
+      : [];
 
   const cta = clinic?.cta || {
     whatsapp_number: "",
@@ -283,15 +283,19 @@ export function PatientPresentationClient({ data, token }: Props) {
   }, [token]);
 
   const handleTrackCTA = (ctaType: string) => {
+    if (!token) return;
     recordPublicEventAction(token, "cta", { cta: ctaType });
   };
 
   const handleTrackPdfDownload = () => {
+    if (!token) return;
     recordPublicEventAction(token, "pdf_downloaded", {});
   };
 
   const handleOpen3D = () => {
-    recordPublicEventAction(token, "viz_played", {});
+    if (token) {
+      recordPublicEventAction(token, "viz_played", {});
+    }
     setShow3DModal(true);
   };
 
@@ -316,8 +320,8 @@ export function PatientPresentationClient({ data, token }: Props) {
       chartTeeth: Array.isArray(v.chart_teeth)
         ? v.chart_teeth
         : Array.isArray(v.chartTeeth)
-        ? v.chartTeeth
-        : [],
+          ? v.chartTeeth
+          : [],
     }));
   }, [visits]);
 
@@ -328,8 +332,8 @@ export function PatientPresentationClient({ data, token }: Props) {
         Array.isArray(it.teeth) && it.teeth.length > 0
           ? it.teeth
           : it.tooth_number
-          ? [it.tooth_number]
-          : [];
+            ? [it.tooth_number]
+            : [];
       return {
         id: it.id || `item-${idx + 1}`,
         visitId: it.visit_id || it.visitId || firstVisitId,
@@ -527,11 +531,10 @@ export function PatientPresentationClient({ data, token }: Props) {
                 <button
                   type="button"
                   onClick={() => setSelectedVisitFilter("all")}
-                  className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
-                    selectedVisitFilter === "all"
+                  className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${selectedVisitFilter === "all"
                       ? "bg-slate-900 text-white shadow-xs"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
+                    }`}
                 >
                   Tüm Dişler ({allTreatedTeeth.length})
                 </button>
@@ -542,11 +545,10 @@ export function PatientPresentationClient({ data, token }: Props) {
                       key={v.id || idx}
                       type="button"
                       onClick={() => setSelectedVisitFilter(v.id)}
-                      className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
-                        isCurrent
+                      className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${isCurrent
                           ? "bg-slate-900 text-white shadow-xs"
                           : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
+                        }`}
                     >
                       {idx + 1}. Seans
                     </button>
@@ -578,21 +580,19 @@ export function PatientPresentationClient({ data, token }: Props) {
                         type="button"
                         onClick={() => setSelectedTooth(tooth)}
                         title={`${tooth} - ${TOOTH_NAMES[tooth] || ""}`}
-                        className={`group relative flex flex-col items-center justify-center rounded-xl p-1 sm:p-1.5 transition-all duration-150 cursor-pointer ${
-                          isSelected
+                        className={`group relative flex flex-col items-center justify-center rounded-xl p-1 sm:p-1.5 transition-all duration-150 cursor-pointer ${isSelected
                             ? "bg-slate-900 text-white ring-2 ring-slate-900/30 scale-105 z-10 shadow-sm"
                             : isFiltered
-                            ? "bg-white text-slate-900 border-2 border-slate-900 font-bold shadow-2xs hover:scale-105"
-                            : isTreated
-                            ? "bg-white/80 text-slate-700 border border-slate-300 opacity-60"
-                            : "bg-white/40 text-slate-400 border border-slate-200/60 hover:bg-white/70"
-                        }`}
+                              ? "bg-white text-slate-900 border-2 border-slate-900 font-bold shadow-2xs hover:scale-105"
+                              : isTreated
+                                ? "bg-white/80 text-slate-700 border border-slate-300 opacity-60"
+                                : "bg-white/40 text-slate-400 border border-slate-200/60 hover:bg-white/70"
+                          }`}
                       >
                         {/* Tooth Crown Representation */}
                         <svg
-                          className={`size-3.5 sm:size-4 mb-0.5 transition ${
-                            isSelected ? "text-white" : isFiltered ? "text-slate-900" : "text-slate-400"
-                          }`}
+                          className={`size-3.5 sm:size-4 mb-0.5 transition ${isSelected ? "text-white" : isFiltered ? "text-slate-900" : "text-slate-400"
+                            }`}
                           viewBox="0 0 24 24"
                           fill="currentColor"
                         >
@@ -632,24 +632,22 @@ export function PatientPresentationClient({ data, token }: Props) {
                         type="button"
                         onClick={() => setSelectedTooth(tooth)}
                         title={`${tooth} - ${TOOTH_NAMES[tooth] || ""}`}
-                        className={`group relative flex flex-col items-center justify-center rounded-xl p-1 sm:p-1.5 transition-all duration-150 cursor-pointer ${
-                          isSelected
+                        className={`group relative flex flex-col items-center justify-center rounded-xl p-1 sm:p-1.5 transition-all duration-150 cursor-pointer ${isSelected
                             ? "bg-slate-900 text-white ring-2 ring-slate-900/30 scale-105 z-10 shadow-sm"
                             : isFiltered
-                            ? "bg-white text-slate-900 border-2 border-slate-900 font-bold shadow-2xs hover:scale-105"
-                            : isTreated
-                            ? "bg-white/80 text-slate-700 border border-slate-300 opacity-60"
-                            : "bg-white/40 text-slate-400 border border-slate-200/60 hover:bg-white/70"
-                        }`}
+                              ? "bg-white text-slate-900 border-2 border-slate-900 font-bold shadow-2xs hover:scale-105"
+                              : isTreated
+                                ? "bg-white/80 text-slate-700 border border-slate-300 opacity-60"
+                                : "bg-white/40 text-slate-400 border border-slate-200/60 hover:bg-white/70"
+                          }`}
                       >
                         <span className="text-[10px] sm:text-xs font-mono font-bold leading-none mb-0.5">
                           {tooth}
                         </span>
                         {/* Tooth Crown inverted for lower arch */}
                         <svg
-                          className={`size-3.5 sm:size-4 mt-0.5 transition rotate-180 ${
-                            isSelected ? "text-white" : isFiltered ? "text-slate-900" : "text-slate-400"
-                          }`}
+                          className={`size-3.5 sm:size-4 mt-0.5 transition rotate-180 ${isSelected ? "text-white" : isFiltered ? "text-slate-900" : "text-slate-400"
+                            }`}
                           viewBox="0 0 24 24"
                           fill="currentColor"
                         >
@@ -915,9 +913,9 @@ export function PatientPresentationClient({ data, token }: Props) {
                                 {item.is_package
                                   ? "Paket İçi (0 ₺)"
                                   : formatCurrency(
-                                      (item.unit_price || 0) * (item.quantity || 1),
-                                      plan?.currency
-                                    )}
+                                    (item.unit_price || 0) * (item.quantity || 1),
+                                    plan?.currency
+                                  )}
                               </div>
                             </div>
                           );
@@ -1098,14 +1096,14 @@ export function PatientPresentationClient({ data, token }: Props) {
 
               {/* PDF Download Button */}
               <a
-                href={`/api/public/plans/${token}/pdf`}
-                target="_blank"
-                rel="noreferrer"
+                href={token ? `/api/public/plans/${token}/pdf` : "/ornekler/classic"}
+                target={token ? "_blank" : undefined}
+                rel={token ? "noreferrer" : undefined}
                 onClick={handleTrackPdfDownload}
                 className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-xs font-bold text-white transition active:scale-95 border border-white/10"
               >
                 <Download className="size-4" />
-                <span>Resmi PDF Teklifini İndir</span>
+                <span>{token ? "Resmi PDF Teklifini İndir" : "PDF Şablonunu İncele"}</span>
               </a>
             </div>
           </div>

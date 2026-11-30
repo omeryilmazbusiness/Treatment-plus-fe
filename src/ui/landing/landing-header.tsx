@@ -7,13 +7,10 @@ import { Mark } from "@/ui/mark";
 
 import type { LandingDictionary } from "./i18n";
 import { LanguageSwitcher } from "./language-switcher";
-import { PillLink } from "./landing-ui";
 
 export interface LandingHeaderProps {
   readonly locale: Locale;
   readonly copy: LandingDictionary["header"];
-  readonly demoLabel: string;
-  readonly demoHref: string;
   readonly brandName?: string;
   readonly loginHref?: string;
 }
@@ -22,8 +19,6 @@ export interface LandingHeaderProps {
 export function LandingHeader({
   locale,
   copy,
-  demoLabel,
-  demoHref,
   brandName = "Treatment+",
   loginHref = "/login",
 }: LandingHeaderProps) {
@@ -78,13 +73,6 @@ export function LandingHeader({
             />
             <span className="sr-only sm:not-sr-only">{copy.login}</span>
           </Link>
-          <PillLink
-            href={demoHref}
-            variant="outline-dark"
-            className="ms-1 hidden sm:inline-flex"
-          >
-            {demoLabel}
-          </PillLink>
         </div>
       </div>
     </header>

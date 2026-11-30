@@ -26,7 +26,6 @@ export function LandingPage({ locale }: { readonly locale: Locale }) {
   const dict = getLandingDictionary(locale);
   const { dir } = LOCALE_META[locale];
   const { scene } = dict.hero;
-  const demoHref = mailtoHref(dict.hero.demoMailSubject);
   const askHref = mailtoHref(dict.faq.askMailSubject);
 
   return (
@@ -40,14 +39,9 @@ export function LandingPage({ locale }: { readonly locale: Locale }) {
       <DocumentLocale locale={locale} />
       <SoftIconDefs />
       <div className="relative">
-        <LandingHeader
-          locale={locale}
-          copy={dict.header}
-          demoLabel={dict.hero.demoCta}
-          demoHref={demoHref}
-        />
+        <LandingHeader locale={locale} copy={dict.header} />
         <main>
-          <LandingHero copy={dict.hero} demoHref={demoHref} />
+          <LandingHero copy={dict.hero} />
           <LandingTrust copy={dict.trust} />
           <LandingMadeFor
             copy={dict.madeFor}
@@ -58,9 +52,6 @@ export function LandingPage({ locale }: { readonly locale: Locale }) {
             copy={dict.showcase}
             scene={scene}
             approveLabel={dict.features.mobile.approve}
-            demoHref={demoHref}
-            demoLabel={dict.hero.demoCta}
-            demoNote={dict.hero.demoNote}
           />
           <LandingFlow
             copy={dict.flow}
@@ -78,7 +69,7 @@ export function LandingPage({ locale }: { readonly locale: Locale }) {
             coverTitle={scene.coverTitle}
             patientName={scene.patientName}
           />
-          <LandingPricing copy={dict.pricing} demoHref={demoHref} />
+          <LandingPricing copy={dict.pricing} />
           <LandingProcess copy={dict.workflow} toothAlt={dict.features.toothFallbackAlt} />
           <LandingSecurity copy={dict.security} />
           <LandingFaq copy={dict.faq} askHref={askHref} />
