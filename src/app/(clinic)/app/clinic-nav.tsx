@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   Building2,
+  ChevronDown,
   Coins,
   FileCheck2,
   FileText,
@@ -36,34 +37,25 @@ const TOP_ITEMS: NavLeaf[] = [
   },
 ];
 
-const CLINIC_ITEM: NavLeaf = {
-  href: "/app/clinic",
-  label: "Klinik",
-  short: "Klinik",
-  icon: Building2,
-  exact: true,
-};
-
-const TEMPLATE_ITEM: NavLeaf = {
-  href: "/app/template",
-  label: "Şablon",
-  short: "Şablon",
-  icon: FileCheck2,
-};
-
-const PRICING_ITEM: NavLeaf = {
-  href: "/app/pricing",
-  label: "Fiyatlar",
-  short: "Fiyatlar",
-  icon: Coins,
-};
-
-const BOTTOM_ITEMS: NavLeaf[] = [
+const SETTINGS_CHILDREN: NavLeaf[] = [
   {
-    href: "/app/settings",
-    label: "Ayarlar",
-    short: "Ayarlar",
-    icon: Settings,
+    href: "/app/clinic",
+    label: "Klinik",
+    short: "Klinik",
+    icon: Building2,
+    exact: true,
+  },
+  {
+    href: "/app/template",
+    label: "Şablon",
+    short: "Şablon",
+    icon: FileCheck2,
+  },
+  {
+    href: "/app/pricing",
+    label: "Fiyatlar",
+    short: "Fiyatlar",
+    icon: Coins,
   },
 ];
 
@@ -121,10 +113,39 @@ function NavLink({
 
 function ClinicNavContent() {
   const pathname = usePathname();
+  const isChildActive = SETTINGS_CHILDREN.some((item) =>
+    isActive(pathname, item.href, item.exact),
+  );
+  const isSettingsRoute = isActive(pathname, "/app/settings");
+
+  const [desktopOpen, setDesktopOpen] = useState(isChildActive);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const settingsGroupRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isChildActive) {
+      setDesktopOpen(true);
+    }
+  }, [isChildActive]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    function handlePointerDown(event: PointerEvent) {
+      if (
+        settingsGroupRef.current &&
+        !settingsGroupRef.current.contains(event.target as Node)
+      ) {
+        setMobileOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [mobileOpen]);
+
+  const settingsHighlighted = isSettingsRoute || (isChildActive && !desktopOpen);
 
   return (
     <nav aria-label="Ana menü" className="flex gap-0.5 lg:flex-1 lg:flex-col lg:gap-1.5">
-      {/* Mobil: 5 eşit item; Desktop: Klinik grubu + nested Şablon */}
       {TOP_ITEMS.map((item) => (
         <NavLink
           key={item.href}
@@ -134,37 +155,87 @@ function ClinicNavContent() {
         />
       ))}
 
-      {/* Desktop: Klinik grubu + altında Şablon ve Fiyatlar; mobil: peer itemlar */}
-      <div className="contents lg:flex lg:flex-col lg:gap-1">
-        <NavLink
-          item={CLINIC_ITEM}
-          pathname={pathname}
-          className="flex-1 lg:flex-none"
-        />
-        <div className="contents lg:relative lg:flex lg:flex-col lg:gap-1 lg:border-l lg:border-white/10 lg:ml-5 lg:pl-1">
-          <NavLink
-            item={TEMPLATE_ITEM}
-            pathname={pathname}
-            nested
-            className="flex-1 lg:flex-none"
+      {/* Ayarlar açılır/kapanır grubu: Klinik, Şablon, Fiyatlar */}
+      <div ref={settingsGroupRef} className="relative flex-1 lg:flex lg:flex-none lg:flex-col">
+        <button
+          type="button"
+          onClick={() => {
+            setDesktopOpen((prev) => !prev);
+            setMobileOpen((prev) => !prev);
+          }}
+          aria-expanded={desktopOpen}
+          aria-controls="settings-submenu"
+          className={`tp-nav-item group relative flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl px-1.5 py-2 sm:px-2 lg:flex-row lg:gap-3.5 lg:px-4 lg:py-3 ${
+            settingsHighlighted
+              ? "bg-white/[0.08] text-white"
+              : desktopOpen || isChildActive
+                ? "text-white/90 hover:bg-white/[0.05] hover:text-white"
+                : "text-white/45 hover:bg-white/[0.05] hover:text-white/90"
+          }`}
+        >
+          {settingsHighlighted && (
+            <span className="tp-nav-indicator absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-[#8eb4ff] sm:inset-x-6 lg:inset-x-auto lg:bottom-2 lg:left-0 lg:top-2 lg:h-auto lg:w-1" />
+          )}
+          <Settings
+            className="size-5 shrink-0"
+            strokeWidth={settingsHighlighted || isChildActive ? 2 : 1.7}
           />
-          <NavLink
-            item={PRICING_ITEM}
-            pathname={pathname}
-            nested
-            className="flex-1 lg:flex-none"
+          <span className="text-[10px] font-semibold leading-none sm:text-[11px] lg:hidden">
+            Ayarlar
+          </span>
+          <span className="hidden font-semibold text-[15px] lg:inline">Ayarlar</span>
+          <ChevronDown
+            aria-hidden
+            className={`ml-auto hidden size-4 shrink-0 text-white/50 transition-transform duration-200 lg:block ${
+              desktopOpen ? "rotate-180 text-white/80" : ""
+            }`}
           />
-        </div>
-      </div>
+        </button>
 
-      {BOTTOM_ITEMS.map((item) => (
-        <NavLink
-          key={item.href}
-          item={item}
-          pathname={pathname}
-          className="flex-1 lg:flex-none"
-        />
-      ))}
+        {/* Desktop: Ayarlar altında açılır/kapanır liste */}
+        <div
+          id="settings-submenu"
+          className={`hidden transition-[grid-template-rows,opacity] duration-200 ease-out lg:grid ${
+            desktopOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="relative ml-5 mt-1 flex flex-col gap-1 border-l border-white/10 pl-1">
+              {SETTINGS_CHILDREN.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} nested />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Mobil: Alt barın üzerinde açılır/kapanır pencere */}
+        {mobileOpen && (
+          <div className="absolute bottom-full right-0 mb-3 w-48 rounded-2xl border border-white/10 bg-[#0a0a0a]/95 p-1.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.75)] backdrop-blur-xl lg:hidden">
+            <div className="flex flex-col gap-0.5">
+              {SETTINGS_CHILDREN.map((item) => {
+                const active = isActive(pathname, item.href, item.exact);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                      active
+                        ? "bg-white/[0.1] text-white"
+                        : "text-white/70 hover:bg-white/[0.06] hover:text-white"
+                    }`}
+                  >
+                    <Icon className="size-4 shrink-0" strokeWidth={active ? 2 : 1.7} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </nav>
   );
 }
