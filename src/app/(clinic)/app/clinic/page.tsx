@@ -13,7 +13,13 @@ async function ClinicSettingsContent({ searchParams }: PageProps) {
   await connection();
   const sp = searchParams ? await searchParams : {};
   const rawTab = sp.tab;
-  const allowed = ["general", "media", "doctor", "pdf", "pricing"] as const;
+  if (rawTab === "pdf") {
+    redirect("/app/template");
+  }
+  if (rawTab === "pricing") {
+    redirect("/app/pricing");
+  }
+  const allowed = ["general", "media", "doctor"] as const;
   const initialTab =
     rawTab && (allowed as readonly string[]).includes(rawTab)
       ? (rawTab as (typeof allowed)[number])
@@ -42,10 +48,6 @@ async function ClinicSettingsContent({ searchParams }: PageProps) {
     <ClinicSettingsView
       key={result.data.workspaceId}
       initialSettings={result.data.settings}
-      userEmail={result.data.userEmail}
-      workspaceId={result.data.workspaceId}
-      initialTreatments={result.data.treatments}
-      initialPriceList={result.data.priceList}
       initialTab={initialTab}
     />
   );

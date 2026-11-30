@@ -1,0 +1,643 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
+
+import { PageHeaderPortal } from "../header-context-slot";
+
+import {
+  batchSaveTreatmentPricesAction,
+  createTreatmentWithPriceAction,
+  deleteTreatmentAction,
+  updateTreatmentItemAction,
+} from "@/app/(clinic)/app/actions";
+import type { PriceList, Treatment } from "@/modules/catalog/domain/catalog";
+import type { ClinicSettings } from "@/modules/clinic/domain/clinic";
+import type { Currency } from "@/shared/money";
+import { PriceInput } from "@/ui/price-input";
+
+interface PricingViewProps {
+  initialSettings: ClinicSettings;
+  initialTreatments?: Treatment[];
+  initialPriceList?: PriceList | null;
+}
+
+const CURRENCY_SYMBOLS: Record<Currency, string> = {
+  TRY: "₺",
+  EUR: "€",
+  USD: "$",
+};
+
+const QUICK_TREATMENT_TEMPLATES = [
+  { code: "TR01", name: "Kompozit Dolgu (Estetik)", priceMinor: 150000 },
+  { code: "TR02", name: "Kanal Tedavisi (Endodonti)", priceMinor: 350000 },
+  { code: "TR03", name: "Zirkonyum Porselen Kron", priceMinor: 480000 },
+  { code: "TR04", name: "Dental İmplant Tedavisi", priceMinor: 1400000 },
+  { code: "TR06", name: "Diş Çekimi (Cerrahi Ekstraksiyon)", priceMinor: 180000 },
+  { code: "TR07", name: "Multi-Unit Abutment & İyileşme Başlığı", priceMinor: 320000 },
+  { code: "TR08", name: "Fissür Örtücü (Koruyucu Sealant)", priceMinor: 90000 },
+  { code: "TR09", name: "Lamina Veneer (Yaprak Porselen)", priceMinor: 650000 },
+  { code: "TR10", name: "Kalıcı Zirkonyum Köprü Protezi", priceMinor: 1440000 },
+  { code: "TR11", name: "Diş Taşı Temizliği (Detertraj & Polisaj)", priceMinor: 160000 },
+  { code: "TR12", name: "Ofis Tipi Diş Beyazlatma (Bleaching)", priceMinor: 420000 },
+  { code: "TR13", name: "Sinüs Lifting & Kemik Grefti", priceMinor: 850000 },
+];
+
+export function PricingView({
+  initialSettings,
+  initialTreatments = [],
+  initialPriceList = null,
+}: PricingViewProps) {
+  const [treatmentsList, setTreatmentsList] = useState<Treatment[]>(initialTreatments || []);
+  const [priceMap, setPriceMap] = useState<Map<string, number>>(() => {
+    const m = new Map<string, number>();
+    if (initialPriceList?.items) {
+      for (const it of initialPriceList.items) {
+        m.set(String(it.treatmentId), it.amount);
+      }
+    }
+    return m;
+  });
+
+  const [dirtyPrices, setDirtyPrices] = useState<Map<string, number>>(new Map());
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set());
+  const [isSavingPrices, setIsSavingPrices] = useState(false);
+
+  const totalChanges = dirtyPrices.size + pendingDeleteIds.size;
+
+  const [newTreatName, setNewTreatName] = useState("");
+  const [newTreatCode, setNewTreatCode] = useState("");
+  const [newTreatPrice, setNewTreatPrice] = useState(0);
+  const [isAddingTreatment, setIsAddingTreatment] = useState(false);
+  const treatNameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [editingTreatmentId, setEditingTreatmentId] = useState<string | null>(null);
+  const [editingTreatmentName, setEditingTreatmentName] = useState("");
+  const [isUpdatingTreatment, setIsUpdatingTreatment] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [pricingStatus, setPricingStatus] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const currencySymbol = CURRENCY_SYMBOLS[initialSettings.currency] || "₺";
+
+  const filteredTreatments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return treatmentsList;
+    return treatmentsList.filter(
+      (t) => t.name.toLowerCase().includes(q) || t.code.toLowerCase().includes(q)
+    );
+  }, [treatmentsList, searchQuery]);
+
+  const submitNewTreatment = async (params: {
+    name: string;
+    code?: string;
+    priceMinor: number;
+  }) => {
+    const name = params.name.trim();
+    if (!name) {
+      setPricingStatus({
+        type: "error",
+        message: "Lütfen eklenecek tedavi işleminin adını yazın veya aşağıdaki hazır şablonlardan birine tıklayın.",
+      });
+      treatNameInputRef.current?.focus();
+      return;
+    }
+    setIsAddingTreatment(true);
+    setPricingStatus(null);
+    try {
+      const res = await createTreatmentWithPriceAction({
+        name,
+        code: params.code?.trim() || undefined,
+        priceMinor: params.priceMinor,
+      });
+      if (!res.success || !res.data) {
+        setPricingStatus({ type: "error", message: res.error || "İşlem eklenemedi." });
+        return;
+      }
+      const { treatment: newTr, amount } = res.data;
+      setTreatmentsList((prev) => [...prev, newTr]);
+      setPriceMap((prev) => new Map(prev).set(String(newTr.id), amount));
+      setNewTreatName("");
+      setNewTreatCode("");
+      setNewTreatPrice(0);
+      setPricingStatus({
+        type: "success",
+        message: `"${newTr.name}" (${newTr.code}) başarıyla kaydedildi ve tedavi planlarında kullanıma açıldı.`,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Bir hata oluştu.";
+      setPricingStatus({ type: "error", message: msg });
+    } finally {
+      setIsAddingTreatment(false);
+    }
+  };
+
+  const handleAddTreatment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitNewTreatment({
+      name: newTreatName,
+      code: newTreatCode,
+      priceMinor: newTreatPrice,
+    });
+  };
+
+  const handlePriceChange = (treatId: string, newMinorAmount: number) => {
+    const originalAmount = priceMap.get(treatId) ?? 0;
+    setDirtyPrices((prev) => {
+      const next = new Map(prev);
+      if (newMinorAmount === originalAmount) {
+        next.delete(treatId);
+      } else {
+        next.set(treatId, newMinorAmount);
+      }
+      return next;
+    });
+  };
+
+  const handleMarkDelete = (treatId: string) => {
+    setPendingDeleteIds((prev) => new Set(prev).add(treatId));
+  };
+
+  const handleUndoDelete = (treatId: string) => {
+    setPendingDeleteIds((prev) => {
+      const next = new Set(prev);
+      next.delete(treatId);
+      return next;
+    });
+  };
+
+  const handleSaveAllChanges = async () => {
+    if (dirtyPrices.size === 0 && pendingDeleteIds.size === 0) return;
+    setIsSavingPrices(true);
+    setPricingStatus(null);
+    try {
+      // 1. Process deletions
+      if (pendingDeleteIds.size > 0) {
+        for (const id of pendingDeleteIds) {
+          const res = await deleteTreatmentAction(id);
+          if (!res.success) {
+            setPricingStatus({ type: "error", message: res.error || "İşlem silinemedi." });
+            return;
+          }
+        }
+        setTreatmentsList((prev) =>
+          prev.filter((t) => !pendingDeleteIds.has(String(t.id)))
+        );
+        setPriceMap((prev) => {
+          const next = new Map(prev);
+          for (const id of pendingDeleteIds) {
+            next.delete(id);
+          }
+          return next;
+        });
+      }
+
+      // 2. Process price updates (skipping deleted ones)
+      const validUpdates = Array.from(dirtyPrices.entries())
+        .filter(([id]) => !pendingDeleteIds.has(id))
+        .map(([treatmentId, amount]) => ({
+          treatmentId,
+          amount,
+        }));
+
+      if (validUpdates.length > 0) {
+        const res = await batchSaveTreatmentPricesAction(validUpdates);
+        if (!res.success) {
+          setPricingStatus({ type: "error", message: res.error || "Fiyatlar kaydedilemedi." });
+          return;
+        }
+        setPriceMap((prev) => {
+          const next = new Map(prev);
+          for (const u of validUpdates) {
+            next.set(u.treatmentId, u.amount);
+          }
+          return next;
+        });
+      }
+
+      const delCount = pendingDeleteIds.size;
+      const priceCount = validUpdates.length;
+
+      setDirtyPrices(new Map());
+      setPendingDeleteIds(new Set());
+
+      let msg = "Tüm değişiklikler başarıyla kaydedildi.";
+      if (delCount > 0 && priceCount > 0) {
+        msg = `${delCount} işlem silindi, ${priceCount} işlemin fiyatı güncellendi.`;
+      } else if (delCount > 0) {
+        msg = `${delCount} tedavi işlemi başarıyla silindi.`;
+      } else if (priceCount > 0) {
+        msg = `${priceCount} işlemin fiyatı güncellendi.`;
+      }
+
+      setPricingStatus({
+        type: "success",
+        message: msg,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Değişiklikler kaydedilemedi.";
+      setPricingStatus({ type: "error", message: msg });
+    } finally {
+      setIsSavingPrices(false);
+    }
+  };
+
+  const handleSaveTreatmentName = async (treatId: string) => {
+    if (!editingTreatmentName.trim()) return;
+    setIsUpdatingTreatment(true);
+    try {
+      const res = await updateTreatmentItemAction({
+        id: treatId,
+        name: editingTreatmentName.trim(),
+      });
+      if (!res.success || !res.data) {
+        setPricingStatus({ type: "error", message: res.error || "İsim güncellenemedi." });
+        return;
+      }
+      setTreatmentsList((prev) =>
+        prev.map((t) => (t.id === treatId ? { ...t, name: res.data!.name } : t))
+      );
+      setEditingTreatmentId(null);
+      setPricingStatus({
+        type: "success",
+        message: "İşlem adı güncellendi.",
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Hata oluştu.";
+      setPricingStatus({ type: "error", message: msg });
+    } finally {
+      setIsUpdatingTreatment(false);
+    }
+  };
+
+  const handleToggleActive = async (treatId: string, currentActive: boolean) => {
+    try {
+      const res = await updateTreatmentItemAction({
+        id: treatId,
+        isActive: !currentActive,
+      });
+      if (!res.success || !res.data) {
+        setPricingStatus({ type: "error", message: res.error || "Durum değiştirilemedi." });
+        return;
+      }
+      setTreatmentsList((prev) =>
+        prev.map((t) => (t.id === treatId ? { ...t, isActive: res.data!.isActive } : t))
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Hata oluştu.";
+      setPricingStatus({ type: "error", message: msg });
+    }
+  };
+
+  // Debounced auto-save for pricing edits / pending deletes
+  useEffect(() => {
+    if (totalChanges === 0 || isSavingPrices) return;
+    const timer = window.setTimeout(() => {
+      void handleSaveAllChanges();
+    }, 900);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirtyPrices, pendingDeleteIds, totalChanges, isSavingPrices]);
+
+  const fieldCls =
+    "mt-1.5 w-full rounded-2xl bg-slate-50 px-3.5 py-2.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20";
+  const labelCls = "block text-xs font-semibold text-slate-500";
+  const softCard =
+    "rounded-[1.75rem] bg-slate-50/70 p-5 ring-1 ring-slate-900/[0.04] sm:p-6";
+
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
+      <PageHeaderPortal>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-400">
+            {initialSettings.name?.trim() || "Klinik"}
+          </p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
+            Fiyatlar
+          </h1>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {isSavingPrices ? (
+            <div className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-100/80 px-3 text-xs font-semibold text-slate-500">
+              <Loader2 className="size-3.5 animate-spin" />
+              <span>Kaydediliyor…</span>
+            </div>
+          ) : null}
+        </div>
+      </PageHeaderPortal>
+
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
+        <div className="tp-panel-enter flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-6 py-6 sm:px-8 lg:py-6">
+          <div className="tp-stagger mx-auto flex w-full max-w-5xl flex-col gap-5">
+            {pricingStatus ? (
+              <div
+                className={`inline-flex items-center gap-2 self-start rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${pricingStatus.type === "success"
+                  ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80"
+                  : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
+                  }`}
+              >
+                {pricingStatus.type === "success" ? (
+                  <CheckCircle2 className="size-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="size-4 shrink-0" />
+                )}
+                <span>{pricingStatus.message}</span>
+                <button
+                  type="button"
+                  onClick={() => setPricingStatus(null)}
+                  className="ml-1 rounded-lg p-0.5 opacity-60 hover:opacity-100"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            ) : null}
+
+            <div className={softCard}>
+              <form
+                onSubmit={handleAddTreatment}
+                noValidate
+                className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end"
+              >
+                <div className="sm:col-span-5">
+                  <label className={labelCls}>Yeni işlem</label>
+                  <input
+                    ref={treatNameInputRef}
+                    type="text"
+                    value={newTreatName}
+                    onChange={(e) => setNewTreatName(e.target.value)}
+                    placeholder="Tedavi adı"
+                    className={fieldCls}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={labelCls}>Kod</label>
+                  <input
+                    type="text"
+                    value={newTreatCode}
+                    onChange={(e) => setNewTreatCode(e.target.value)}
+                    placeholder="TR…"
+                    className={fieldCls}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className={labelCls}>
+                    Fiyat ({currencySymbol})
+                  </label>
+                  <div className="mt-1.5">
+                    <PriceInput
+                      value={newTreatPrice}
+                      onChange={setNewTreatPrice}
+                      className="w-full rounded-2xl bg-slate-50 px-3.5 py-2.5 text-sm text-[#0b1f4d] outline-hidden ring-1 ring-slate-900/[0.05] focus:bg-white focus:ring-[#0b1f4d]/20"
+                    />
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={isAddingTreatment}
+                    className="tp-btn tp-btn-primary inline-flex h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#0b1f4d] text-sm font-semibold text-white shadow-md shadow-[#0b1f4d]/20 disabled:opacity-60"
+                  >
+                    {isAddingTreatment ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Plus className="size-4" />
+                    )}
+                    Ekle
+                  </button>
+                </div>
+              </form>
+
+              <div className="mt-4">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Hızlı ekle
+                </p>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {QUICK_TREATMENT_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.code}
+                      type="button"
+                      disabled={isAddingTreatment}
+                      onClick={() => {
+                        void submitNewTreatment({
+                          name: tpl.name,
+                          code: tpl.code,
+                          priceMinor: tpl.priceMinor,
+                        });
+                      }}
+                      className="tp-tab shrink-0 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-900/[0.05] hover:text-[#0b1f4d] disabled:opacity-50"
+                    >
+                      {tpl.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className={softCard}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="İşlem veya kod ara"
+                    className="h-11 w-full rounded-2xl bg-white pl-10 pr-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:ring-[#0b1f4d]/20"
+                  />
+                  {searchQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+                {totalChanges > 0 ? (
+                  <p className="text-xs font-semibold text-amber-700">
+                    {totalChanges} bekleyen değişiklik
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="mt-4 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/[0.05]">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3 w-24">Kod</th>
+                      <th className="px-4 py-3">İşlem</th>
+                      <th className="px-4 py-3 w-44 text-right">
+                        Fiyat ({currencySymbol})
+                      </th>
+                      <th className="px-4 py-3 w-28 text-center">Durum</th>
+                      <th className="px-4 py-3 w-24 text-right" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {filteredTreatments.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="px-4 py-12 text-center text-sm text-slate-400"
+                        >
+                          {searchQuery
+                            ? "Sonuç yok"
+                            : "Henüz işlem eklenmedi"}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredTreatments.map((t) => {
+                        const treatId = String(t.id);
+                        const isPendingDelete = pendingDeleteIds.has(treatId);
+                        const dirty = dirtyPrices.has(treatId);
+                        const displayPrice =
+                          dirtyPrices.get(treatId) ?? priceMap.get(treatId) ?? 0;
+                        const isEditing = editingTreatmentId === treatId;
+
+                        return (
+                          <tr
+                            key={treatId}
+                            className={`transition ${isPendingDelete
+                              ? "bg-rose-50/50 opacity-60"
+                              : dirty
+                                ? "bg-amber-50/40"
+                                : "hover:bg-slate-50/80"
+                              }`}
+                          >
+                            <td className="px-4 py-3 font-mono text-xs text-slate-400">
+                              {t.code}
+                            </td>
+                            <td className="px-4 py-3">
+                              {isEditing ? (
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={editingTreatmentName}
+                                    onChange={(e) =>
+                                      setEditingTreatmentName(e.target.value)
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter")
+                                        void handleSaveTreatmentName(treatId);
+                                      if (e.key === "Escape")
+                                        setEditingTreatmentId(null);
+                                    }}
+                                    className="w-full rounded-xl bg-slate-50 px-2.5 py-1.5 text-sm text-[#0b1f4d] outline-hidden ring-1 ring-[#0b1f4d]/20"
+                                    autoFocus
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={isUpdatingTreatment}
+                                    onClick={() =>
+                                      void handleSaveTreatmentName(treatId)
+                                    }
+                                    className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50"
+                                  >
+                                    {isUpdatingTreatment ? (
+                                      <Loader2 className="size-3.5 animate-spin" />
+                                    ) : (
+                                      <Check className="size-3.5" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingTreatmentId(null)}
+                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                                  >
+                                    <X className="size-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isPendingDelete}
+                                  onClick={() => {
+                                    setEditingTreatmentId(treatId);
+                                    setEditingTreatmentName(t.name);
+                                  }}
+                                  className="group inline-flex max-w-full items-center gap-1.5 text-left font-semibold text-[#0b1f4d] disabled:cursor-default"
+                                >
+                                  <span className="truncate">{t.name}</span>
+                                  <Pencil className="size-3 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100" />
+                                </button>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <PriceInput
+                                value={displayPrice}
+                                onChange={(val) =>
+                                  handlePriceChange(treatId, val)
+                                }
+                                disabled={isPendingDelete}
+                                className="ml-auto w-36 rounded-xl bg-slate-50 px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums text-[#0b1f4d] outline-hidden ring-1 ring-slate-900/[0.05] focus:bg-white focus:ring-[#0b1f4d]/20 disabled:opacity-50"
+                              />
+                            </td>
+                            <td className="px-4 py-3 text-center">
+                              <button
+                                type="button"
+                                disabled={isPendingDelete}
+                                onClick={() =>
+                                  void handleToggleActive(
+                                    treatId,
+                                    t.isActive ?? true
+                                  )
+                                }
+                                className={`tp-tab inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${t.isActive ?? true
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-slate-100 text-slate-400"
+                                  }`}
+                              >
+                                {t.isActive ?? true ? "Aktif" : "Pasif"}
+                              </button>
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              {isPendingDelete ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUndoDelete(treatId)}
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-white"
+                                >
+                                  <Undo2 className="size-3.5" />
+                                  Geri
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkDelete(treatId)}
+                                  className="rounded-lg p-1.5 text-slate-300 hover:bg-rose-50 hover:text-rose-600"
+                                  title="Sil"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

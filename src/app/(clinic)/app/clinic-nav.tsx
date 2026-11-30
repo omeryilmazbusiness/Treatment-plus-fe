@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import {
   Building2,
+  Coins,
   FileCheck2,
   FileText,
   LayoutDashboard,
@@ -48,6 +49,13 @@ const TEMPLATE_ITEM: NavLeaf = {
   label: "Şablon",
   short: "Şablon",
   icon: FileCheck2,
+};
+
+const PRICING_ITEM: NavLeaf = {
+  href: "/app/pricing",
+  label: "Fiyatlar",
+  short: "Fiyatlar",
+  icon: Coins,
 };
 
 const BOTTOM_ITEMS: NavLeaf[] = [
@@ -126,16 +134,22 @@ function ClinicNavContent() {
         />
       ))}
 
-      {/* Desktop: Klinik grubu + altında Şablon; mobil: iki peer item */}
+      {/* Desktop: Klinik grubu + altında Şablon ve Fiyatlar; mobil: peer itemlar */}
       <div className="contents lg:flex lg:flex-col lg:gap-1">
         <NavLink
           item={CLINIC_ITEM}
           pathname={pathname}
           className="flex-1 lg:flex-none"
         />
-        <div className="contents lg:relative lg:block lg:border-l lg:border-white/10 lg:ml-5 lg:pl-1">
+        <div className="contents lg:relative lg:flex lg:flex-col lg:gap-1 lg:border-l lg:border-white/10 lg:ml-5 lg:pl-1">
           <NavLink
             item={TEMPLATE_ITEM}
+            pathname={pathname}
+            nested
+            className="flex-1 lg:flex-none"
+          />
+          <NavLink
+            item={PRICING_ITEM}
             pathname={pathname}
             nested
             className="flex-1 lg:flex-none"

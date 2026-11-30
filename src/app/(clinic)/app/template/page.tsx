@@ -14,9 +14,11 @@ async function TemplateContent({ searchParams }: PageProps) {
   const sp = searchParams ? await searchParams : {};
   const rawTab = sp.tab;
   const initialTab =
-    rawTab && ["prefs", "copy", "preview"].includes(rawTab)
-      ? (rawTab as "prefs" | "copy" | "preview")
-      : "prefs";
+    rawTab === "preview"
+      ? "design"
+      : rawTab && ["prefs", "copy", "design"].includes(rawTab)
+        ? (rawTab as "prefs" | "copy" | "design")
+        : "prefs";
 
   const result = await fetchClinicSettingsDataAction();
 
@@ -39,6 +41,7 @@ async function TemplateContent({ searchParams }: PageProps) {
     <TemplateView
       key={result.data.workspaceId}
       initialSettings={result.data.settings}
+      userEmail={result.data.userEmail}
       initialTab={initialTab}
     />
   );

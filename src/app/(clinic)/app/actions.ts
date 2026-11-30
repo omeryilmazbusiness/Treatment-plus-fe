@@ -255,6 +255,7 @@ export async function updateClinicSettingsAction(
     revalidatePath("/app");
     revalidatePath("/app/clinic");
     revalidatePath("/app/template");
+    revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
     revalidatePath("/app/plans/[id]", "page");
     return { success: true, data: updated };
@@ -427,6 +428,7 @@ export async function createTreatmentWithPriceAction(data: {
 
     revalidatePath("/app/clinic");
     revalidatePath("/app/template");
+    revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
 
     return {
@@ -499,6 +501,7 @@ export async function updateTreatmentItemAction(data: {
 
     revalidatePath("/app/clinic");
     revalidatePath("/app/template");
+    revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
 
     if (!tr) {
@@ -568,6 +571,7 @@ export async function batchSaveTreatmentPricesAction(
     await runtime.catalog.setPriceItems(defaultPl.id, merged, session.accessToken);
     revalidatePath("/app/clinic");
     revalidatePath("/app/template");
+    revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
 
     return { success: true, data: { updatedCount: updates.length } };
@@ -594,6 +598,7 @@ export async function deleteTreatmentAction(
     await runtime.catalog.deleteTreatment(treatmentId as ID, session.accessToken);
     revalidatePath("/app/clinic");
     revalidatePath("/app/template");
+    revalidatePath("/app/pricing");
     revalidatePath("/app/plans");
 
     return { success: true, data: { deleted: true } };

@@ -15,11 +15,12 @@ export function Booklet24Page15SimulationPlayer({
   const themeColor = getThemeColor(palette, "#0b2938");
 
   // Hastanın sistemdeki mevcut 3D tedavi simülasyonuna doğrudan giden bağlantı
-  const simulationUrl =
+  const liveSimulationUrl =
     data.simulationUrl ||
     (data.shareUrl
       ? `${data.shareUrl}${data.shareUrl.includes("?") ? "&" : "?"}viz=1`
-      : "/p/demo-preview?viz=1");
+      : null);
+  const simulationUrl = liveSimulationUrl || "/p/demo-preview?viz=1";
 
   const qrColorHex = (themeColor || "#0b2938").replace("#", "");
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&color=${qrColorHex}&bgcolor=ffffff&ecc=M&data=${encodeURIComponent(
@@ -98,9 +99,7 @@ export function Booklet24Page15SimulationPlayer({
 
         {/* Merkez: Büyük, Yüksek Kontrastlı Karekod (QR Code) Kartı */}
         <a
-          href={simulationUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={liveSimulationUrl || undefined}
           className="group relative flex flex-col items-center rounded-[32px] border-2 border-[#0b2938]/12 bg-white px-12 py-10 shadow-[0_24px_60px_rgba(11,41,56,0.12)] transition hover:border-[#0b2938]/30"
         >
           {/* QR Çerçevesi */}
