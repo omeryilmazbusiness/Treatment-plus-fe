@@ -4,6 +4,7 @@ import { AlertCircle } from "lucide-react";
 
 import { getRuntime } from "@/bootstrap";
 import type { UltimatePlanDTO } from "@/modules/share/domain/share";
+import { SAMPLE_ULTIMATE_PLAN } from "@/app/ornekler/ultimate/sample-ultimate-data";
 import { PatientPresentationClient } from "./patient-presentation-client";
 
 export default function PatientPage({
@@ -34,19 +35,28 @@ async function PatientBody({ params }: { params: Promise<{ token: string }> }) {
   let planData: UltimatePlanDTO | null = null;
   let errorMsg = "";
 
-  try {
-    const res = await fetch(`${backendUrl}/v1/public/plans/${token}`, {
-      method: "GET",
-      cache: "no-store",
-    });
+  const isDemoToken =
+    token === "demo-preview" ||
+    token.startsWith("demo-") ||
+    token === "TP-2026-0842";
 
-    if (res.ok) {
-      planData = await res.json();
-    } else {
-      errorMsg = "Tedavi planı bulunamadı veya bağlantı süresi dolmuş olabilir.";
+  if (isDemoToken) {
+    planData = SAMPLE_ULTIMATE_PLAN;
+  } else {
+    try {
+      const res = await fetch(`${backendUrl}/v1/public/plans/${token}`, {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      if (res.ok) {
+        planData = await res.json();
+      } else {
+        errorMsg = "Tedavi planı bulunamadı veya bağlantı süresi dolmuş olabilir.";
+      }
+    } catch {
+      errorMsg = "Bağlantı sağlanamadı. Lütfen daha sonra tekrar deneyiniz.";
     }
-  } catch {
-    errorMsg = "Bağlantı sağlanamadı. Lütfen daha sonra tekrar deneyiniz.";
   }
 
   if (!planData) {

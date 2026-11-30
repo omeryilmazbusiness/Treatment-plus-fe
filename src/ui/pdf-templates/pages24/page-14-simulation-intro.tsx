@@ -88,38 +88,34 @@ export function Booklet24Page14SimulationIntro({
           </p>
         </div>
 
-        {/* wise_2.pdf Orijinal Turuncu WATCH NOW Butonu */}
+        {/* wise_2.pdf Orijinal Turuncu WATCH NOW Butonu (Tıklanabilir 3D Simülasyon Bağlantısı) */}
         {(() => {
           const simulationHref =
             data.simulationUrl ||
             (data.shareUrl
               ? `${data.shareUrl}${data.shareUrl.includes("?") ? "&" : "?"}viz=1`
-              : null);
-          const content = (
-            <>
+              : null) ||
+            "/p/demo-preview?viz=1";
+          const label = isAr
+            ? "شاهد الآن"
+            : isRu
+            ? "СМОТРЕТЬ СЕЙЧАС"
+            : isEn
+            ? "WATCH NOW"
+            : "ŞİMDİ İZLE";
+
+          return (
+            <a
+              href={simulationHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pointer-events-auto cursor-pointer inline-flex items-center gap-5 px-8 py-4 rounded-[18px] bg-gradient-to-b from-[#FFA33B] to-[#F47B00] text-white font-bold text-[21px] shadow-md hover:opacity-95 active:scale-[0.99] transition no-underline"
+            >
               <svg className="size-8 fill-white shrink-0" viewBox="0 0 24 24">
                 <polygon points="5 3 20 12 5 21 5 3" />
               </svg>
-              <span className="tracking-wide uppercase">
-                {isAr
-                  ? "شاهد الآن"
-                  : isRu
-                  ? "СМОТРЕТЬ СЕЙЧАС"
-                  : isEn
-                  ? "WATCH NOW"
-                  : "ŞİMDİ İZLE"}
-              </span>
-            </>
-          );
-          const cls =
-            "inline-flex items-center gap-5 px-8 py-4 rounded-[18px] bg-gradient-to-b from-[#FFA33B] to-[#F47B00] text-white font-bold text-[21px] shadow-md hover:opacity-95 transition";
-
-          return simulationHref ? (
-            <a href={simulationHref} className={cls}>
-              {content}
+              <span className="tracking-wide uppercase">{label}</span>
             </a>
-          ) : (
-            <div className={cls}>{content}</div>
           );
         })()}
       </div>

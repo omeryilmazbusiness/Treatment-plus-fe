@@ -113,7 +113,7 @@ export function ClassicPdfShowcase() {
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                <span>24 Sayfalık Kitapçık</span>
+                <span>23 Sayfalık Kitapçık</span>
               </button>
               <button
                 type="button"
@@ -190,12 +190,12 @@ export function ClassicPdfShowcase() {
                 <span>Önceki</span>
               </button>
               <span className="rounded-xl bg-slate-900 px-3 py-1.5 font-mono text-xs font-bold text-white">
-                Sayfa {activePage} / 24
+                Sayfa {activePage} / 23
               </span>
               <button
                 type="button"
-                disabled={activePage >= 24}
-                onClick={() => setActivePage((p) => Math.min(24, p + 1))}
+                disabled={activePage >= 23}
+                onClick={() => setActivePage((p) => Math.min(23, p + 1))}
                 className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <span>Sonraki</span>

@@ -119,10 +119,10 @@ export async function GET(
     }
     const shareUrl = shareToken
       ? `${origin}/p/${shareToken}`
-      : `${origin}/app/plans/${id}`;
+      : `${origin}/p/demo-preview`;
     const simulationUrl = shareToken
       ? `${origin}/p/${shareToken}?viz=1`
-      : `${origin}/app/plans/${id}`;
+      : `${origin}/p/demo-preview?viz=1`;
 
     const queryLocale = searchParams.get("locale")?.trim().toLowerCase();
     const rawLoc = String(
@@ -510,7 +510,7 @@ export async function GET(
         ${
           wantsSummary
             ? isAr ? "ملخص صفحة واحدة" : isRu ? "1-страничный обзор" : isEn ? "1-Page Summary" : "1 Sayfa Özet"
-            : isAr ? "كتيب من 24 صفحة" : isRu ? "24-страничный буклет" : isEn ? "24-Page Booklet" : "24 Sayfa Kitapçık"
+            : isAr ? "كتيب من 23 صفحة" : isRu ? "23-страничный буклет" : isEn ? "23-Page Booklet" : "23 Sayfa Kitapçık"
         }
       </span>
     </div>

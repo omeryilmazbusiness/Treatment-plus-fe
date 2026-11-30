@@ -36,7 +36,16 @@ export async function exportPlanElementToPdf(
       .map((tag) => tag.outerHTML)
       .join("\n");
 
-    const elementHtml = element.outerHTML;
+    const origin =
+      typeof window !== "undefined" && window.location?.origin
+        ? window.location.origin
+        : "";
+    const elementHtml = origin
+      ? element.outerHTML.replace(
+          /href="\/([^"]*)"/g,
+          `href="${origin}/$1"`
+        )
+      : element.outerHTML;
 
     // 3. İframe içerisine kusursuz A4 şablonunu ve fontları enjekte et
     doc.open();
@@ -45,6 +54,7 @@ export async function exportPlanElementToPdf(
       <html lang="${locale}" ${isAr ? 'dir="rtl"' : ""}>
         <head>
           <meta charset="utf-8" />
+          ${origin ? `<base href="${origin}/" />` : ""}
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>${documentTitle}</title>
           <link rel="preconnect" href="https://fonts.googleapis.com">

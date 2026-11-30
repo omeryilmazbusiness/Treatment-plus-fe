@@ -61,7 +61,6 @@ const PAGE_TITLES = [
   "2. Seans: Kalıcı Zirkonyum Köprü",
   "Kalıcı Köprü Uygulaması & Takip",
   "Tedavi Planınızı 3D İzleyin",
-  "3D Cerrahi Simülasyon Oynatıcı",
   "Neden Zirkonyum Köprü?",
   "Sonuç: Kusursuz Gülüş Dönüşümü",
   "Kendi Bünyemizdeki Laboratuvar",
@@ -244,6 +243,8 @@ export function TemplateView({
       activePage: pdfFormat === "booklet" ? pdfPreviewPage : undefined,
       items,
       grandTotal,
+      shareUrl: "/p/demo-preview",
+      simulationUrl: "/p/demo-preview?viz=1",
     };
   }, [settings, pdfFormat, pdfPreviewPage, userEmail]);
 
@@ -436,7 +437,7 @@ export function TemplateView({
                         : "hover:text-[#0b1f4d]"
                     }`}
                   >
-                    24 Sayfa
+                    23 Sayfa
                   </button>
                   <button
                     type="button"

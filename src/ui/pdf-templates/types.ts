@@ -154,7 +154,7 @@ export interface PdfPlanData {
 
   // Kapsamlı Sunum Kitapçığı (Booklet) Alanları
   format?: "booklet" | "summary";
-  activePage?: number; // 1-24 arası tek bir sayfayı önizlemek için (tanımsızsa tüm sayfalar)
+  activePage?: number; // 1-23 arası tek bir sayfayı önizlemek için (tanımsızsa tüm sayfalar)
   aboutText?: string;
   highlights?: StatItem[];
   labStats?: StatItem[];

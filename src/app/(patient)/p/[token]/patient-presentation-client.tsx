@@ -255,14 +255,8 @@ export function PatientPresentationClient({ data, token }: Props) {
     }
   }, [allTreatedTeeth, selectedTooth]);
 
-  // Send telemetry: opened & check if direct 3D simulation launch was requested via QR code (?viz=1 / ?sim=1 / #3d)
+  // Send telemetry: opened & check if direct 3D simulation launch was requested via QR code or Watch Now button (?viz=1 / ?sim=1 / #3d)
   useEffect(() => {
-    if (!token) return;
-    recordPublicEventAction(token, "opened", {
-      screen_width: typeof window !== "undefined" ? window.innerWidth : 0,
-      user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "",
-    });
-
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const hash = window.location.hash.toLowerCase();
@@ -277,9 +271,17 @@ export function PatientPresentationClient({ data, token }: Props) {
 
       if (shouldAutoOpen3D) {
         setShow3DModal(true);
-        recordPublicEventAction(token, "viz_played", { source: "qr_direct" });
+        if (token) {
+          recordPublicEventAction(token, "viz_played", { source: "qr_direct" });
+        }
       }
     }
+
+    if (!token) return;
+    recordPublicEventAction(token, "opened", {
+      screen_width: typeof window !== "undefined" ? window.innerWidth : 0,
+      user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+    });
   }, [token]);
 
   const handleTrackCTA = (ctaType: string) => {

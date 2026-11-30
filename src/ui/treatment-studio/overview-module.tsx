@@ -187,7 +187,12 @@ export function OverviewModule({
     }
   }, [clinicSettings]);
 
-  const appBase = typeof window !== "undefined" ? window.location.origin : "";
+  const [appBase, setAppBase] = useState<string>("");
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location?.origin) {
+      setAppBase(window.location.origin);
+    }
+  }, []);
 
   // Effective plan id (fallback to patient.id if it's a valid ULID)
   const effectivePlanId =
@@ -195,9 +200,11 @@ export function OverviewModule({
 
   // Current Share & 3D Simulation URL
   const currentToken =
-    activeToken ||
-    activeLink?.token_prefix ||
-    (patient?.id ? `demo-${patient.id}` : "demo-preview");
+    activeToken && activeToken.length >= 16
+      ? activeToken
+      : patient?.id
+      ? `demo-${patient.id}`
+      : "demo-preview";
   const shareUrl = `${appBase}/p/${currentToken}`;
   const simulationUrl = `${shareUrl}?viz=1`;
 
@@ -1027,7 +1034,7 @@ export function OverviewModule({
               </div>
             ) : (
               /* ============================================================== */
-              /* 2. SEÇENEK: DETAYLI 24 SAYFALIK KURUMSAL SUNUM KİTAPÇIĞI       */
+              /* 2. SEÇENEK: DETAYLI 23 SAYFALIK KURUMSAL SUNUM KİTAPÇIĞI       */
               /* ============================================================== */
               <div className="flex-1 flex flex-col bg-slate-950 overflow-hidden relative no-scrollbar">
                 {/* Floating Top Mini Toolbar */}
@@ -1047,7 +1054,7 @@ export function OverviewModule({
                       ))}
                     </select>
                     <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold shrink-0">
-                      24S
+                      23S
                     </span>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -1109,21 +1116,20 @@ export function OverviewModule({
                     <option value={12} className="bg-slate-900 text-white">12. 2. Seans: Kalıcı Zirkonyum Köprü</option>
                     <option value={13} className="bg-slate-900 text-white">13. Kalıcı Köprü Uygulaması &amp; Takip</option>
                     <option value={14} className="bg-slate-900 text-white">14. Tedavi Planınızı 3D İzleyin</option>
-                    <option value={15} className="bg-slate-900 text-white">15. 3D Cerrahi Simülasyon Oynatıcı</option>
-                    <option value={16} className="bg-slate-900 text-white">16. Neden Zirkonyum Köprü?</option>
-                    <option value={17} className="bg-slate-900 text-white">17. Sonuç: Kusursuz Gülüş Dönüşümü</option>
-                    <option value={18} className="bg-slate-900 text-white">18. Kendi Bünyemizdeki Laboratuvar</option>
-                    <option value={19} className="bg-slate-900 text-white">19. Laboratuvar Standartlarımız</option>
-                    <option value={20} className="bg-slate-900 text-white">20. Uluslararası Akreditasyon &amp; Ödüller</option>
-                    <option value={21} className="bg-slate-900 text-white">21. Avrupa Sağlık Ödülleri</option>
-                    <option value={22} className="bg-slate-900 text-white">22. Konaklamanız: 5 Yıldızlı Otel</option>
-                    <option value={23} className="bg-slate-900 text-white">23. 5 Yıldızlı Rezidans &amp; VIP Transfer</option>
-                    <option value={24} className="bg-slate-900 text-white">24. İletişim, Kroki &amp; Randevu</option>
+                    <option value={15} className="bg-slate-900 text-white">15. Neden Zirkonyum Köprü?</option>
+                    <option value={16} className="bg-slate-900 text-white">16. Sonuç: Kusursuz Gülüş Dönüşümü</option>
+                    <option value={17} className="bg-slate-900 text-white">17. Kendi Bünyemizdeki Laboratuvar</option>
+                    <option value={18} className="bg-slate-900 text-white">18. Laboratuvar Standartlarımız</option>
+                    <option value={19} className="bg-slate-900 text-white">19. Uluslararası Akreditasyon &amp; Ödüller</option>
+                    <option value={20} className="bg-slate-900 text-white">20. Avrupa Sağlık Ödülleri</option>
+                    <option value={21} className="bg-slate-900 text-white">21. Konaklamanız: 5 Yıldızlı Otel</option>
+                    <option value={22} className="bg-slate-900 text-white">22. 5 Yıldızlı Rezidans &amp; VIP Transfer</option>
+                    <option value={23} className="bg-slate-900 text-white">23. İletişim, Kroki &amp; Randevu</option>
                   </select>
                   <button
                     type="button"
-                    disabled={phonePdfPage >= 24}
-                    onClick={() => setPhonePdfPage((p) => Math.min(24, p + 1))}
+                    disabled={phonePdfPage >= 23}
+                    onClick={() => setPhonePdfPage((p) => Math.min(23, p + 1))}
                     className="cursor-pointer rounded-md bg-white/10 hover:bg-white/20 px-2 py-0.5 disabled:opacity-30 disabled:cursor-not-allowed font-semibold text-[10px] text-slate-200 transition"
                   >
                     Sonraki &rarr;
@@ -1153,10 +1159,9 @@ export function OverviewModule({
                         height: "297mm",
                         transform: "scale(0.3855)",
                         transformOrigin: "top left",
-                        pointerEvents: "none",
                       }}
                     >
-                      <A4Document data={{ ...pdfPlanData, templateId: activeTemplateId, activePage: phonePdfPage, format: "booklet" }} />
+                      <A4Document data={{ ...pdfPlanData, templateId: activeTemplateId, activePage: Math.min(phonePdfPage, 23), format: "booklet" }} />
                     </div>
                   </div>
                 </div>
@@ -1187,7 +1192,7 @@ export function OverviewModule({
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition"
           >
             <Eye className="size-3.5 text-blue-600" />
-            <span>24 Sayfayı İncele</span>
+            <span>23 Sayfayı İncele</span>
           </button>
           <button
             type="button"
@@ -1200,7 +1205,7 @@ export function OverviewModule({
             ) : (
               <Download className="size-3.5 text-cyan-400" />
             )}
-            <span>PDF İndir (24 Sayfa)</span>
+            <span>PDF İndir (23 Sayfa)</span>
           </button>
         </div>
       </div>
@@ -1304,7 +1309,7 @@ export function OverviewModule({
           /* ONAYLAYINCA GELEN KISIM: SUNUMLAR & DOKÜMANLAR                 */
           /* ============================================================== */
           <>
-            {/* 1. Kapsamlı Hasta Sunum Kitapçığı (24 Sayfa) & Teklif Kartı */}
+            {/* 1. Kapsamlı Hasta Sunum Kitapçığı (23 Sayfa) & Teklif Kartı */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3.5 transition hover:border-slate-300">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3.5">
@@ -1313,7 +1318,7 @@ export function OverviewModule({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-slate-900">Kapsamlı Hasta Sunumu (24 Sayfa)</h4>
+                      <h4 className="text-sm font-bold text-slate-900">Kapsamlı Hasta Sunumu (23 Sayfa)</h4>
                       <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-[10px] font-bold text-cyan-700 border border-cyan-200">
                         Detaylı Kitapçık
                       </span>
@@ -1332,10 +1337,10 @@ export function OverviewModule({
                       setShowFullScreenPdf(true);
                     }}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition active:scale-95"
-                    title="24 Sayfalık Kitapçığı Tam Ekran İncele"
+                    title="23 Sayfalık Kitapçığı Tam Ekran İncele"
                   >
                     <Eye className="size-3.5 text-blue-600" />
-                    <span>24 Sayfayı İncele</span>
+                    <span>23 Sayfayı İncele</span>
                   </button>
 
                   <button
@@ -1362,7 +1367,7 @@ export function OverviewModule({
                     ) : (
                       <Download className="size-3.5 text-cyan-400" />
                     )}
-                    <span>{isGeneratingPdf ? "Hazırlanıyor..." : "PDF İndir (24 Sayfa)"}</span>
+                    <span>{isGeneratingPdf ? "Hazırlanıyor..." : "PDF İndir (23 Sayfa)"}</span>
                   </button>
                 </div>
               </div>
@@ -1816,7 +1821,7 @@ export function OverviewModule({
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <span>Hasta Sunum Dokümanı Önizlemesi</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">
-                    {modalPdfFormat === "booklet" ? "24 Sayfa" : "A4 Özet"}
+                    {modalPdfFormat === "booklet" ? "23 Sayfa" : "A4 Özet"}
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-400">
@@ -1852,7 +1857,7 @@ export function OverviewModule({
                       : "text-slate-300 hover:text-white"
                     }`}
                 >
-                  24 Sayfalık Kitapçık
+                  23 Sayfalık Kitapçık
                 </button>
                 <button
                   type="button"
@@ -1888,7 +1893,11 @@ export function OverviewModule({
                     window.open(
                       `/api/plans/${effectivePlanId}/pdf?template=${encodeURIComponent(
                         activeTemplateId
-                      )}${pdfPlanData.locale ? `&locale=${encodeURIComponent(pdfPlanData.locale)}` : ""}`,
+                      )}${
+                        activeToken && activeToken.length >= 16
+                          ? `&token=${encodeURIComponent(activeToken)}`
+                          : ""
+                      }${pdfPlanData.locale ? `&locale=${encodeURIComponent(pdfPlanData.locale)}` : ""}`,
                       "_blank"
                     )
                   }

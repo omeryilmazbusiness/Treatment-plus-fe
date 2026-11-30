@@ -12,7 +12,6 @@ export { Booklet24Page11AllOn4 } from "./page-11-allon4";
 export { Booklet24Page12Visit2 } from "./page-12-visit2";
 export { Booklet24Page13PermanentBridge } from "./page-13-permanent-bridge";
 export { Booklet24Page14SimulationIntro } from "./page-14-simulation-intro";
-export { Booklet24Page15SimulationPlayer } from "./page-15-simulation-player";
 export { Booklet24Page16Zirconia } from "./page-16-zirconia";
 export { Booklet24Page17SmileResult } from "./page-17-smile-result";
 export { Booklet24Page18DentalLab } from "./page-18-dental-lab";

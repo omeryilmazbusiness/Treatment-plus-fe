@@ -26,7 +26,6 @@ import {
   Booklet24Page12Visit2,
   Booklet24Page13PermanentBridge,
   Booklet24Page14SimulationIntro,
-  Booklet24Page15SimulationPlayer,
   Booklet24Page16Zirconia,
   Booklet24Page17SmileResult,
   Booklet24Page18DentalLab,
@@ -104,7 +103,7 @@ export function A4Document({
     }
   };
 
-  // Kapsamlı 24 Sayfalık Sunum Kitapçığı (wise_2.pdf yapısı & seçilen şablonun görsel kimliği)
+  // Kapsamlı 23 Sayfalık Sunum Kitapçığı (wise_2.pdf yapısı & seçilen şablonun görsel kimliği)
   const renderBookletPages = () => {
     const allPages = [
       <Booklet24Page1Cover key="p24-1" data={normalizedData} palette={palette} />,
@@ -121,7 +120,6 @@ export function A4Document({
       <Booklet24Page12Visit2 key="p24-12" data={normalizedData} palette={palette} />,
       <Booklet24Page13PermanentBridge key="p24-13" data={normalizedData} palette={palette} />,
       <Booklet24Page14SimulationIntro key="p24-14" data={normalizedData} palette={palette} />,
-      <Booklet24Page15SimulationPlayer key="p24-15" data={normalizedData} palette={palette} />,
       <Booklet24Page16Zirconia key="p24-16" data={normalizedData} palette={palette} />,
       <Booklet24Page17SmileResult key="p24-17" data={normalizedData} palette={palette} />,
       <Booklet24Page18DentalLab key="p24-18" data={normalizedData} palette={palette} />,
@@ -133,7 +131,7 @@ export function A4Document({
       <Booklet24Page24BackCover key="p24-24" data={normalizedData} palette={palette} />,
     ];
 
-    if (activePage && activePage >= 1 && activePage <= 24) {
+    if (activePage && activePage >= 1 && activePage <= allPages.length) {
       return allPages[activePage - 1];
     }
 
