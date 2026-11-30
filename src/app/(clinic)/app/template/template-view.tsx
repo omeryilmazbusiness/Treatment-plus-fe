@@ -244,7 +244,7 @@ export function TemplateView({
       items,
       grandTotal,
       shareUrl: "/p/demo-preview",
-      simulationUrl: "/p/demo-preview?viz=1",
+      simulationUrl: "/viz/demo-preview",
     };
   }, [settings, pdfFormat, pdfPreviewPage, userEmail]);
 

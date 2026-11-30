@@ -90,12 +90,7 @@ export function Booklet24Page14SimulationIntro({
 
         {/* wise_2.pdf Orijinal Turuncu WATCH NOW Butonu (Tıklanabilir 3D Simülasyon Bağlantısı) */}
         {(() => {
-          const simulationHref =
-            data.simulationUrl ||
-            (data.shareUrl
-              ? `${data.shareUrl}${data.shareUrl.includes("?") ? "&" : "?"}viz=1`
-              : null) ||
-            "/p/demo-preview?viz=1";
+          const simulationHref = data.simulationUrl || "/viz/demo-preview";
           const label = isAr
             ? "شاهد الآن"
             : isRu

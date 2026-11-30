@@ -203,7 +203,7 @@ export function OverviewModule({
       ? `demo-${patient.id}`
       : "demo-preview";
   const shareUrl = `${appBase}/p/${currentToken}`;
-  const simulationUrl = `${shareUrl}?viz=1`;
+  const simulationUrl = `${appBase}/viz/${currentToken}`;
 
   const pdfPlanData: PdfPlanData = useMemo(() => {
     const resolvedLocale = (clinicSettings?.locale || "tr") as "tr" | "en" | "ar" | "ru";
@@ -422,7 +422,10 @@ export function OverviewModule({
             ? linksRes.data
             : (linksRes.data as any)?.links || [];
           const valid = linksList.find(
-            (l: any) => !l.revoked_at && new Date(l.expires_at) > new Date()
+            (l: any) =>
+              l?.scope !== "viz_only" &&
+              !l.revoked_at &&
+              new Date(l.expires_at) > new Date()
           );
           if (valid) {
             setActiveLink(valid);

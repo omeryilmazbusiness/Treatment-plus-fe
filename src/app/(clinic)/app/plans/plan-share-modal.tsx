@@ -105,13 +105,17 @@ export function PlanShareModal({
       .then(([linksRes, analyticsRes]) => {
         if (!mounted) return;
         if (linksRes.success && linksRes.data) {
-          const linksList = Array.isArray(linksRes.data)
+          const linksList = (Array.isArray(linksRes.data)
             ? linksRes.data
-            : (linksRes.data as any)?.links || [];
+            : (linksRes.data as any)?.links || []
+          ).filter((l: any) => l?.scope !== "viz_only");
           setLinks(linksList);
 
           const valid = linksList.find(
-            (l: any) => !l.revoked_at && new Date(l.expires_at) > new Date()
+            (l: any) =>
+              l?.scope !== "viz_only" &&
+              !l.revoked_at &&
+              new Date(l.expires_at) > new Date()
           );
           if (valid) {
             if (!savedToken && valid.token_prefix) {
@@ -148,7 +152,9 @@ export function PlanShareModal({
 
   if (!isOpen) return null;
 
-  const safeLinks = Array.isArray(links) ? links : [];
+  const safeLinks = Array.isArray(links)
+    ? links.filter((l) => l.scope !== "viz_only")
+    : [];
   const activeLink = safeLinks.find(
     (l) => !l.revoked_at && new Date(l.expires_at) > new Date()
   );

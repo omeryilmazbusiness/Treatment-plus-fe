@@ -11,11 +11,14 @@ export const EventKind = {
 
 export type EventKind = (typeof EventKind)[keyof typeof EventKind];
 
+export type ShareLinkScope = "full" | "viz_only";
+
 export type ShareLink = {
   id: ID;
   clinic_id: ID;
   plan_id: ID;
   token_prefix?: string;
+  scope?: ShareLinkScope;
   expires_at: string;
   revoked_at?: string | null;
   views_count: number;

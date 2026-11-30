@@ -445,7 +445,7 @@ export function getSamplePdfData(overrides?: Partial<PdfPlanData>): PdfPlanData 
     items,
     grandTotal,
     shareUrl: "/p/demo-preview",
-    simulationUrl: "/p/demo-preview?viz=1",
+    simulationUrl: "/viz/demo-preview",
     ...overrides,
   };
 }

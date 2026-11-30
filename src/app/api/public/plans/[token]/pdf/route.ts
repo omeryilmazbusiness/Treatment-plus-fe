@@ -346,8 +346,8 @@ export async function GET(
       toothConditions,
       generalDiagnoses,
       diagnoses,
-      shareUrl: `${resolvePublicOrigin(request.headers, request.nextUrl.origin, runtime.config.app.url)}/p/${token}`,
-      simulationUrl: `${resolvePublicOrigin(request.headers, request.nextUrl.origin, runtime.config.app.url)}/p/${token}?viz=1`,
+      shareUrl: "",
+      simulationUrl: `${resolvePublicOrigin(request.headers, request.nextUrl.origin, runtime.config.app.url)}/viz/${token}`,
     };
 
     const templateMeta =

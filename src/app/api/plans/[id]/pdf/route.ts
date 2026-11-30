@@ -96,33 +96,31 @@ export async function GET(
       request.nextUrl.origin,
       runtime.config.app.url
     );
-    let shareToken = (searchParams.get("token") || "").trim();
-    if (shareToken.length < 16) {
-      try {
-        const shareCreateRes = await fetch(`${backendUrl}/v1/plans/${id}/share`, {
-          method: "POST",
-          headers: {
-            ...authHeaders,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ ttl_hours: 720 }),
-        });
-        if (shareCreateRes.ok) {
-          const shareData = await shareCreateRes.json();
-          if (shareData?.token) {
-            shareToken = String(shareData.token);
-          }
+    // PDF sahibi kullanıcının web sunumuna (/p/{token}) erişememesi için
+    // her zaman yalnızca 3D simülasyona yetkili ("viz_only") bir token üret.
+    let vizToken = "";
+    try {
+      const shareCreateRes = await fetch(`${backendUrl}/v1/plans/${id}/share`, {
+        method: "POST",
+        headers: {
+          ...authHeaders,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ttl_hours: 720, scope: "viz_only" }),
+      });
+      if (shareCreateRes.ok) {
+        const shareData = await shareCreateRes.json();
+        if (shareData?.token) {
+          vizToken = String(shareData.token);
         }
-      } catch {
-        // ignore fallback
       }
+    } catch {
+      // ignore fallback
     }
-    const shareUrl = shareToken
-      ? `${origin}/p/${shareToken}`
-      : `${origin}/p/demo-preview`;
-    const simulationUrl = shareToken
-      ? `${origin}/p/${shareToken}?viz=1`
-      : `${origin}/p/demo-preview?viz=1`;
+    const shareUrl = "";
+    const simulationUrl = vizToken
+      ? `${origin}/viz/${vizToken}`
+      : `${origin}/viz/demo-preview`;
 
     const queryLocale = searchParams.get("locale")?.trim().toLowerCase();
     const rawLoc = String(
