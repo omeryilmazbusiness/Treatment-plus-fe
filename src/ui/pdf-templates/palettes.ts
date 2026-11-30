@@ -120,7 +120,7 @@ export const TEMPLATE_META = [
   {
     id: "klinik-minimal",
     name: "KLASİK (Orijinal)",
-    subtitle: "23 Sayfalık Orijinal Diyagonal Klinik Şablonu",
+    subtitle: "22 Sayfalık Orijinal Diyagonal Klinik Şablonu",
     tag: "Klasik",
     badge: "Varsayılan",
   },

@@ -14,6 +14,7 @@ export function Booklet24Page6Doctor({
   const isRu = data.locale === "ru";
   const themeColor = getThemeColor(palette, "#0b2938");
   const doctorName = data.doctorName || "Dr. Peter";
+  const doctorPhotoUrl = data.doctorPhotoUrl || "/pdf-assets/wise/page_7.jpg";
   const doctorTitle =
     data.doctorTitle ||
     (isAr
@@ -76,16 +77,31 @@ export function Booklet24Page6Doctor({
       />
 
       {/* 2. İçerik ve Biyografi (wise_2.pdf orijinal koordinatlarında) */}
-      <div className="flex-1 flex flex-col justify-between px-[62px] pt-[10px] pb-[68px] z-10">
+      <div className="flex-1 flex flex-col justify-between px-[62px] pt-[12px] pb-[68px] z-10">
         <div>
+          {/* Hekim Profil Fotoğrafı (Üst Bölümde Ortalanmış, Küçük) */}
+          <div className="flex justify-center mb-5">
+            <div
+              className="w-[164px] h-[164px] rounded-full overflow-hidden border-[4px] shadow-md bg-[#f1f5f9] shrink-0"
+              style={{ borderColor: themeColor }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={doctorPhotoUrl}
+                alt={doctorName}
+                className="w-full h-full object-cover object-top"
+              />
+            </div>
+          </div>
+
           <h2
-            className="text-[22px] font-extrabold italic text-right leading-[1.3] mb-7 max-w-[420px] ml-auto"
+            className="text-[22px] font-extrabold italic text-center leading-[1.3] mb-5 max-w-[520px] mx-auto"
             style={{ color: themeColor }}
           >
             {doctorTitle}
           </h2>
 
-          <div className="space-y-5 text-[15px] leading-[1.58] text-[#222222] text-justify">
+          <div className="space-y-4 text-[15px] leading-[1.58] text-[#222222] text-justify">
             {data.doctorBio ? (
               <p className="whitespace-pre-line">{data.doctorBio}</p>
             ) : (

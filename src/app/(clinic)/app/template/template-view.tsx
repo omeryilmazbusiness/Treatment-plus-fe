@@ -53,7 +53,6 @@ const PAGE_TITLES = [
   "Kliniğimiz Hakkında",
   "Klinik Rakamları & Kapasite",
   "Baş Cerrah & Hekim Profili",
-  "Hekim Fotoğrafı & Uzmanlık",
   "Mevcut Durum & Diş Haritası",
   "Teşhis & Detaylı İnceleme",
   "1. Seans: Cerrahi & İmplant",
@@ -437,7 +436,7 @@ export function TemplateView({
                         : "hover:text-[#0b1f4d]"
                     }`}
                   >
-                    23 Sayfa
+                    22 Sayfa
                   </button>
                   <button
                     type="button"

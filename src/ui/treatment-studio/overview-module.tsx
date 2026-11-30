@@ -1183,7 +1183,7 @@ export function OverviewModule({
           /* ONAYLAYINCA GELEN KISIM: SUNUMLAR & DOKÜMANLAR                 */
           /* ============================================================== */
           <>
-            {/* 1. Kapsamlı Hasta Sunum Kitapçığı (23 Sayfa) & Teklif Kartı */}
+            {/* 1. Kapsamlı Hasta Sunum Kitapçığı (22 Sayfa) & Teklif Kartı */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3.5 transition hover:border-slate-300">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3.5">

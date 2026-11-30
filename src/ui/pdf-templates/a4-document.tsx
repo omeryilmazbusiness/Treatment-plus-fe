@@ -18,7 +18,6 @@ import {
   Booklet24Page4AboutClinic,
   Booklet24Page5ClinicStats,
   Booklet24Page6Doctor,
-  Booklet24Page7DoctorPhoto,
   Booklet24Page8Situation,
   Booklet24Page9Diagnosis,
   Booklet24Page10Visit1,
@@ -103,7 +102,7 @@ export function A4Document({
     }
   };
 
-  // Kapsamlı 23 Sayfalık Sunum Kitapçığı (wise_2.pdf yapısı & seçilen şablonun görsel kimliği)
+  // Kapsamlı 22 Sayfalık Sunum Kitapçığı (wise_2.pdf yapısı & seçilen şablonun görsel kimliği)
   const renderBookletPages = () => {
     const allPages = [
       <Booklet24Page1Cover key="p24-1" data={normalizedData} palette={palette} />,
@@ -112,7 +111,6 @@ export function A4Document({
       <Booklet24Page4AboutClinic key="p24-4" data={normalizedData} palette={palette} />,
       <Booklet24Page5ClinicStats key="p24-5" data={normalizedData} palette={palette} />,
       <Booklet24Page6Doctor key="p24-6" data={normalizedData} palette={palette} />,
-      <Booklet24Page7DoctorPhoto key="p24-7" data={normalizedData} palette={palette} />,
       <Booklet24Page8Situation key="p24-8" data={normalizedData} palette={palette} />,
       <Booklet24Page9Diagnosis key="p24-9" data={normalizedData} palette={palette} />,
       <Booklet24Page10Visit1 key="p24-10" data={normalizedData} palette={palette} />,

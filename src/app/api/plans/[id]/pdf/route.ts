@@ -515,7 +515,7 @@ export async function GET(
         ${
           wantsSummary
             ? isAr ? "ملخص صفحة واحدة" : isRu ? "1-страничный обзор" : isEn ? "1-Page Summary" : "1 Sayfa Özet"
-            : isAr ? "كتيب من 23 صفحة" : isRu ? "23-страничный буклет" : isEn ? "23-Page Booklet" : "23 Sayfa Kitapçık"
+            : isAr ? "كتيب من 22 صفحة" : isRu ? "22-страничный буклет" : isEn ? "22-Page Booklet" : "22 Sayfa Kitapçık"
         }
       </span>
     </div>
