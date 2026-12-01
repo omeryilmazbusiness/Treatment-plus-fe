@@ -154,6 +154,7 @@ export function OverviewModule({
   // Phone preview mode: "pdf" (PDF Sunumu) or "web" (İnteraktif Web Sunumu)
   const [previewMode, setPreviewMode] = useState<"pdf" | "web">("pdf");
   const [pdfKey, setPdfKey] = useState(0);
+  const [webFrameLoaded, setWebFrameLoaded] = useState(false);
 
   // Web Presentation Link & Analytics State
   const [isPending, startTransition] = useTransition();
@@ -724,7 +725,12 @@ export function OverviewModule({
           <button
             type="button"
             disabled={!isLocked}
-            onClick={() => setPreviewMode("web")}
+            onClick={() => {
+              if (previewMode !== "web") {
+                setWebFrameLoaded(false);
+                setPreviewMode("web");
+              }
+            }}
             className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
               !isLocked
                 ? "text-slate-400 cursor-not-allowed opacity-60"
@@ -748,7 +754,7 @@ export function OverviewModule({
 
           {/* Screen Display Container (Scrollable with NO scrollbar visible) */}
           <div
-            className={`relative w-full h-full rounded-[40px] select-none font-sans flex flex-col justify-between no-scrollbar transition-colors ${isDarkPhoneScreen ? "bg-slate-950 overflow-hidden" : "bg-white overflow-y-auto scroll-smooth"
+            className={`relative w-full h-full rounded-[40px] select-none font-sans flex flex-col justify-between no-scrollbar overflow-hidden transition-colors ${isDarkPhoneScreen ? "bg-slate-950" : "bg-white"
               }`}
             style={{
               scrollbarWidth: "none",
@@ -801,272 +807,38 @@ export function OverviewModule({
                   Web sunumu oluşturulduğunda burada görüntülenecektir.
                 </p>
               </div>
+            ) : previewMode === "web" && (!activeToken || activeToken.length < 16) ? (
+              <div className="flex-1 flex flex-col items-center justify-center px-8 text-center bg-slate-50/70">
+                <div className="size-12 rounded-2xl bg-slate-200/80 text-slate-500 flex items-center justify-center mb-4">
+                  <Globe className="size-5" />
+                </div>
+                <h4 className="text-sm font-bold text-slate-800 mb-1.5">
+                  Canlı Önizleme Hazır Değil
+                </h4>
+                <p className="text-xs text-slate-500 leading-relaxed max-w-[220px]">
+                  Bu tarayıcıda paylaşım linki bulunamadı. Yeni paylaşım linki oluşturarak canlı web sunumunu önizleyebilirsiniz.
+                </p>
+              </div>
             ) : previewMode === "web" ? (
-              <div className="flex-1 flex flex-col space-y-4 pb-6 no-scrollbar">
-                {/* 1. Header Şeridi (Birebir patient-presentation Header'ı) */}
-                <div className="px-5 pt-3 flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="size-9 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center shadow-xs tracking-wider">
-                      {(clinic.name || "TP").slice(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <h4 className="text-xs font-bold text-slate-900 leading-tight">
-                          {clinic.name || "Avcı Klinik"}
-                        </h4>
-                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-1.5 py-0.2 text-[9px] font-semibold text-emerald-700 border border-emerald-200/60">
-                          Doğrulandı
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-slate-400">
-                        Ağız ve Diş Sağlığı Merkezi
-                      </p>
-                    </div>
-                  </div>
-
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow-xs hover:bg-emerald-700 transition"
-                  >
-                    <MessageCircle className="size-3" />
-                    <span>WhatsApp</span>
-                  </a>
-                </div>
-
-                {/* 2. Hero Patient Card (Birebir patient-presentation Hero'su) */}
-                <div className="px-5">
-                  <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-3">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                        <Sparkles className="size-3 text-slate-800" />
-                        Kişiye Özel Tedavi Planı
-                      </span>
-                    </div>
-
-                    <div>
-                      <h2 className="text-xl text-slate-900 font-extrabold tracking-tight">
-                        Sayın {patientDisplayName}
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-600 leading-relaxed font-normal">
-                        Kliniğimiz tarafından sizin için hazırlanan interaktif tedavi planı, diş haritası ve seans detayları.
-                      </p>
-                    </div>
-
-                    {/* 4 Ana Metrik Grid (Birebir Hasta Sunumu) */}
-                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-                      <div className="rounded-xl bg-slate-50/80 p-2.5 border border-slate-100">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Tedavi Süreci
-                        </span>
-                        <p className="mt-0.5 text-xs font-bold text-slate-900">
-                          {safeVisits.length} Seans
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl bg-slate-50/80 p-2.5 border border-slate-100">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">
-                          İşlem Adedi
-                        </span>
-                        <p className="mt-0.5 text-xs font-bold text-slate-900">
-                          {items.length} Kalem Prosedür
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl bg-slate-50/80 p-2.5 border border-slate-100">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Sorumlu Hekim
-                        </span>
-                        <p className="mt-0.5 text-xs font-bold text-slate-900 truncate">
-                          {clinic.doctorName || "Hekim"}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl bg-slate-900 text-white p-2.5 shadow-xs">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Toplam Tutar
-                        </span>
-                        <p className="mt-0.5 text-xs font-extrabold text-white">
-                          {currSymbol} {subtotal.toLocaleString("tr-TR")}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. 3D Simülasyon & Aşamalar Kartı */}
-                <div className="px-5">
-                  <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 text-white shadow-md space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-blue-400 text-xs font-bold">
-                        <Sparkles className="size-3.5" />
-                        <span>3D Simülasyon Aşamaları</span>
-                      </div>
-                      <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-[9px] font-bold text-blue-300 border border-blue-400/30">
-                        Aktif
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5 pt-1 text-[11px]">
-                      {safeVisits.map((v, idx) => (
-                        <div
-                          key={v.id || idx}
-                          className="flex items-center justify-between rounded-lg bg-white/10 px-2.5 py-1.5 border border-white/10"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`size-1.5 rounded-full ${idx === 0 ? "bg-blue-400" : "bg-emerald-400"
-                                }`}
-                            />
-                            <span className="font-medium text-slate-200">
-                              {v.title}
-                            </span>
-                          </div>
-                          <span className="text-[9px] text-slate-400 font-mono">
-                            {idx + 1}. Aşama
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4. Diş Haritası (Odontogram) Tedavi Edilen Dişler */}
-                {allTreatedTeeth.length > 0 && (
-                  <div className="px-5">
-                    <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                        <span>Tedavi Planlanan Dişler</span>
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          {allTreatedTeeth.length} Diş
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {allTreatedTeeth.map((t) => (
-                          <span
-                            key={t}
-                            className="rounded-lg bg-blue-50 px-2 py-0.5 text-[10px] font-mono font-bold text-blue-800 border border-blue-200/70"
-                          >
-                            #{t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+              /* ============================================================== */
+              /* 1. SEÇENEK: GERÇEK İNTERAKTİF WEB SUNUMU (CANLI IFRAME)       */
+              /* ============================================================== */
+              <div className="relative flex-1 w-full bg-white overflow-hidden">
+                {!webFrameLoaded && (
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50/90">
+                    <Loader2 className="size-5 animate-spin text-slate-500" />
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Web sunumu yükleniyor...
+                    </span>
                   </div>
                 )}
-
-                {/* 5. Seans Seans Tedavi ve Fiyat Listesi */}
-                <div className="px-5 space-y-3">
-                  <div className="text-xs font-bold text-slate-900">
-                    Seans Takvimi ve Uygulanacak İşlemler
-                  </div>
-
-                  {safeVisits.map((v, vIdx) => {
-                    // Filter items for this visit or show items in first visit
-                    const visitItems =
-                      items.filter((it) => it.visitId === v.id).length > 0
-                        ? items.filter((it) => it.visitId === v.id)
-                        : vIdx === 0
-                          ? items
-                          : [];
-
-                    return (
-                      <div
-                        key={v.id || vIdx}
-                        className="rounded-2xl border border-slate-200/90 bg-white p-3.5 space-y-2"
-                      >
-                        <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-                          <Calendar className="size-3.5 text-slate-500" />
-                          <span className="text-xs font-bold text-slate-800">
-                            {v.title}
-                          </span>
-                        </div>
-
-                        {v.healingNote && (
-                          <div className="rounded-lg bg-amber-50 px-2.5 py-1 text-[10px] font-medium text-amber-800 border border-amber-200/60">
-                            ⏱ {v.healingNote}
-                          </div>
-                        )}
-
-                        <div className="space-y-1.5">
-                          {visitItems.map((it, itIdx) => (
-                            <div
-                              key={it.id || itIdx}
-                              className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 text-xs flex items-center justify-between"
-                            >
-                              <div className="min-w-0 pr-2">
-                                <div className="font-semibold text-slate-800 truncate">
-                                  {it.treatmentName}
-                                </div>
-                                {it.teeth && it.teeth.length > 0 && (
-                                  <div className="text-[10px] text-slate-500 font-mono">
-                                    Diş: {it.teeth.join(", ")}
-                                  </div>
-                                )}
-                              </div>
-                              <span className="font-bold text-slate-900 shrink-0">
-                                {it.unitPrice
-                                  ? `${currSymbol} ${((it.unitPrice || 0) * (it.quantity || 1)).toLocaleString("tr-TR")}`
-                                  : "Dahil"}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* 6. Finansal Bütçe Özeti */}
-                <div className="px-5">
-                  <div className="rounded-2xl bg-slate-900 text-white p-4 space-y-2 shadow-xs">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-blue-400">
-                      Bütçe &amp; Fiyat Özeti
-                    </span>
-                    <div className="flex items-baseline justify-between pt-1 border-t border-slate-800">
-                      <span className="text-xs text-slate-300">Toplam Tedavi Tutarı:</span>
-                      <span className="text-base font-black text-white">
-                        {currSymbol} {subtotal.toLocaleString("tr-TR")}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-400">
-                      Cerrahi, anestezi, malzeme ve garantili implant protezleri fiyata dahildir.
-                    </p>
-                  </div>
-                </div>
-
-                {/* 7. Hekim Bilgileri & WhatsApp İletişim */}
-                <div className="px-5 space-y-2.5">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs flex items-center justify-between">
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-semibold">Sorumlu Hekim</div>
-                      <div className="font-bold text-slate-900">
-                        {clinic.doctorName || "Hekim"}
-                      </div>
-                      <div className="text-[10px] text-slate-500">{clinic.name}</div>
-                    </div>
-                    <Stethoscope className="size-6 text-slate-400" />
-                  </div>
-
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-3 text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition"
-                  >
-                    <MessageCircle className="size-4" />
-                    <span>WhatsApp ile Kliniğe Danış</span>
-                  </a>
-
-                  <a
-                    href={`tel:${clinic.phone || ""}`}
-                    className="w-full rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
-                  >
-                    <Phone className="size-3.5 text-slate-500" />
-                    <span>Kliniği Ara ({clinic.phone || "+90 212 555 0100"})</span>
-                  </a>
-                </div>
+                <iframe
+                  key={`web-preview-${activeToken}-${pdfKey}`}
+                  src={`/p/${activeToken}?preview=1`}
+                  title="İnteraktif Web Sunumu Önizleme"
+                  onLoad={() => setWebFrameLoaded(true)}
+                  className="w-full h-full border-0 bg-white"
+                />
               </div>
             ) : (
               /* ============================================================== */

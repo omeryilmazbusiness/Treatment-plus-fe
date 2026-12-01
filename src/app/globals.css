@@ -690,3 +690,37 @@ input:autofill {
   animation-name: tp-autofill-start;
   animation-duration: 0.01s;
 }
+
+/* Hasta sunumu: yan alan scroll animasyonları ve nazik vurgu hareketleri */
+@keyframes presentation-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes presentation-bounce-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .presentation-pulse-soft {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: presentation-pulse-soft 3.2s ease-in-out infinite;
+  }
+  .presentation-bounce-soft {
+    animation: presentation-bounce-soft 2.2s ease-in-out infinite;
+  }
+}

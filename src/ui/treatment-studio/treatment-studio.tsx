@@ -219,6 +219,10 @@ export function TreatmentStudio({
   // Navigation & Tabs with URL and Storage Persistence
   const [activeTab, setActiveTabState] = useState<StudioTab>(initialTab || "diagnosis");
   const [unlockedIndex, setUnlockedIndex] = useState(() => {
+    const initiallyLocked = Boolean(
+      isLockedProp ?? (planStatus && planStatus.toLowerCase() !== "draft")
+    );
+    if (initiallyLocked) return VALID_TABS.length - 1;
     const start = initialTab && VALID_TABS.includes(initialTab) ? VALID_TABS.indexOf(initialTab) : 0;
     return Math.max(0, start);
   });
@@ -258,12 +262,12 @@ export function TreatmentStudio({
       const idx = VALID_TABS.indexOf(from);
       const next = VALID_TABS[idx + 1];
       if (!next) return;
-      const nextIdx = idx + 1;
-      setUnlockedIndex((prev) => Math.max(prev, nextIdx));
+      const nextUnlocked = Math.max(unlockedIndex, idx + 1);
+      setUnlockedIndex(nextUnlocked);
       setActiveTabState(next);
-      persistTab(next, nextIdx);
+      persistTab(next, nextUnlocked);
     },
-    [persistTab]
+    [persistTab, unlockedIndex]
   );
 
   // Restore activeTab on mount / page refresh
@@ -278,7 +282,7 @@ export function TreatmentStudio({
 
       if (urlTab && VALID_TABS.includes(urlTab)) {
         const idx = VALID_TABS.indexOf(urlTab);
-        setUnlockedIndex(Math.max(idx, Number.isFinite(unlockIdx) ? unlockIdx : 0));
+        setUnlockedIndex((prev) => Math.max(prev, idx, Number.isFinite(unlockIdx) ? unlockIdx : 0));
         setActiveTabState(urlTab);
         return;
       }
@@ -288,7 +292,7 @@ export function TreatmentStudio({
       ) as StudioTab;
       if (storedTab && VALID_TABS.includes(storedTab)) {
         const idx = VALID_TABS.indexOf(storedTab);
-        setUnlockedIndex(Math.max(idx, Number.isFinite(unlockIdx) ? unlockIdx : 0));
+        setUnlockedIndex((prev) => Math.max(prev, idx, Number.isFinite(unlockIdx) ? unlockIdx : 0));
         setActiveTabState(storedTab);
         const url = new URL(window.location.href);
         url.searchParams.set("tab", storedTab);
@@ -870,16 +874,18 @@ export function TreatmentStudio({
     <div className="w-full font-sans text-slate-900 flex flex-col space-y-4">
       {headerMeta}
 
-      {/* Soft step rail — gated, icon-led */}
+      {/* Soft step rail — gated in draft mode, free tab bar when locked */}
       <div className="rounded-[1.5rem] bg-white p-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04]">
-        <div className="mb-2.5 h-1 overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full rounded-full bg-[#0b1f4d] transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-            style={{
-              width: `${((activeStepIndex + 1) / STUDIO_STEPS.length) * 100}%`,
-            }}
-          />
-        </div>
+        {!isPlanLocked ? (
+          <div className="mb-2.5 h-1 overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-[#0b1f4d] transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              style={{
+                width: `${((Math.max(activeStepIndex, unlockedIndex) + 1) / STUDIO_STEPS.length) * 100}%`,
+              }}
+            />
+          </div>
+        ) : null}
         <div
           role="tablist"
           aria-label="Tedavi planı adımları"
@@ -887,8 +893,8 @@ export function TreatmentStudio({
         >
           {STUDIO_STEPS.map((tab, i) => {
             const isActive = activeTab === tab.id;
-            const done = i < activeStepIndex;
-            const locked = i > unlockedIndex;
+            const locked = !isPlanLocked && i > unlockedIndex;
+            const done = !isPlanLocked && i < unlockedIndex;
             const Icon = tab.icon;
             return (
               <button
@@ -904,8 +910,8 @@ export function TreatmentStudio({
                   : locked
                     ? "cursor-not-allowed text-slate-300"
                     : done
-                      ? "bg-slate-50 text-[#0b1f4d]"
-                      : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+                      ? "bg-slate-50 text-[#0b1f4d] hover:bg-slate-100"
+                      : "bg-slate-50/80 text-slate-700 hover:bg-slate-100 hover:text-[#0b1f4d]"
                   }`}
               >
                 {done && !isActive ? (

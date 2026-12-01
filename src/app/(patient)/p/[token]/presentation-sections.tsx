@@ -190,26 +190,39 @@ export function AboutClinicAndStatsSection({
 
   const hasAboutImage = Boolean(cleanText(clinic?.about_key));
 
+  const gridColsClass =
+    stats.length === 4
+      ? "grid-cols-2 sm:grid-cols-4"
+      : stats.length === 2
+        ? "grid-cols-2"
+        : "grid-cols-2 sm:grid-cols-3";
+
   return (
     <section
       id="clinic-about"
-      className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-6"
+      className="overflow-hidden rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-6"
       style={{ borderColor: theme.cardBorder }}
     >
-      <div className="flex flex-col lg:flex-row gap-6 lg:items-center">
-        <div className="flex-1 space-y-3">
-          <div className="flex items-center gap-2">
+      <div
+        className={
+          hasAboutImage
+            ? "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center"
+            : "space-y-3"
+        }
+      >
+        <div className={hasAboutImage ? "lg:col-span-7 space-y-3.5" : "space-y-3.5"}>
+          <div className="flex items-center gap-3">
             <span
-              className="flex size-7 items-center justify-center rounded-lg text-white"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
               style={{ backgroundColor: accentColor }}
             >
-              <Building2 className="size-3.5" />
+              <Building2 className="size-4" />
             </span>
             <div>
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400">
                 {copy.aboutEyebrow}
               </span>
-              <h3 className="text-base font-bold text-slate-900 leading-tight">
+              <h3 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-snug">
                 {copy.aboutTitle}
               </h3>
             </div>
@@ -221,38 +234,45 @@ export function AboutClinicAndStatsSection({
         </div>
 
         {hasAboutImage && (
-          <div className="lg:w-64 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 aspect-4/3">
-            <img
-              src={`/api/media/${clinic.about_key}`}
-              alt={clinic?.name || copy.aboutTitle}
-              className="size-full object-cover"
-            />
+          <div className="lg:col-span-5">
+            <div className="overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-900/10 shadow-sm aspect-16/10">
+              <img
+                src={`/api/media/${clinic.about_key}`}
+                alt={clinic?.name || copy.aboutTitle}
+                className="size-full object-cover"
+              />
+            </div>
           </div>
         )}
       </div>
 
-      {/* Hairline Minimalist Metrics Grid (Adapted from PDF Page 5 Crosshair Grid) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-100">
-        {stats.map((st, idx) => (
-          <div
-            key={`${st.label}-${idx}`}
-            className="rounded-2xl border px-3.5 py-3 text-center transition"
-            style={{
-              backgroundColor: theme.surfaceBg,
-              borderColor: theme.cardBorder,
-            }}
-          >
+      {/* Architectural Hairline Metrics Grid */}
+      <div
+        className="overflow-hidden rounded-2xl border"
+        style={{
+          borderColor: theme.cardBorder,
+          backgroundColor: theme.cardBorder,
+        }}
+      >
+        <div className={`grid ${gridColsClass} gap-px`}>
+          {stats.map((st, idx) => (
             <div
-              className="text-base sm:text-lg font-extrabold tracking-tight"
-              style={{ color: accentColor }}
+              key={`${st.label}-${idx}`}
+              className="flex flex-col justify-center px-4 py-4 sm:px-5 sm:py-5 bg-white/95"
+              style={{ backgroundColor: theme.surfaceBg }}
             >
-              {st.value}
+              <div
+                className="text-lg sm:text-xl font-extrabold tracking-tight leading-none"
+                style={{ color: accentColor }}
+              >
+                {st.value}
+              </div>
+              <div className="mt-1.5 text-[11px] font-medium text-slate-500 leading-snug">
+                {st.label}
+              </div>
             </div>
-            <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 leading-snug">
-              {st.label}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -596,46 +616,57 @@ export function TreatmentGuidesAndCareSection({
 }) {
   const accentColor = theme.primary;
   return (
-    <section id="treatment-guide" className="space-y-4">
-      <div>
+    <section
+      id="treatment-guide"
+      className="rounded-3xl border bg-white p-5 sm:p-7 shadow-xs space-y-5"
+      style={{ borderColor: theme.cardBorder }}
+    >
+      {/* Header */}
+      <div className="pb-4 border-b border-slate-100">
         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
           {copy.guideEyebrow}
         </span>
-        <h3 className="text-base sm:text-lg font-bold text-slate-900">
+        <h3 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
           {copy.guideTitle}
         </h3>
-        <p className="text-xs text-slate-500">{copy.guideSubtitle}</p>
+        <p className="text-xs text-slate-500 mt-0.5">{copy.guideSubtitle}</p>
       </div>
 
-      {/* Dynamic Procedure Guides from resolveBookletConfig */}
+      {/* Dynamic Procedure Guides — clean, balanced vertical list */}
       {guides.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="divide-y divide-slate-100">
           {guides.map((guide, idx) => (
             <div
               key={guide.id}
-              className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between space-y-3"
+              className="flex items-start gap-3.5 py-4 first:pt-0 last:pb-0"
             >
-              <div className="space-y-2">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-                    style={{ backgroundColor: accentColor }}
-                  >
-                    {idx + 1}
-                  </span>
-                  <h4 className="text-sm font-bold text-slate-900 leading-snug">
-                    {guide.title}
-                  </h4>
-                </div>
+              <span
+                className="flex size-7 shrink-0 items-center justify-center rounded-xl text-xs font-mono font-bold text-white mt-0.5"
+                style={{ backgroundColor: accentColor }}
+              >
+                {String(idx + 1).padStart(2, "0")}
+              </span>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <h4 className="text-sm font-bold text-slate-900 leading-snug">
+                  {guide.title}
+                </h4>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   {guide.summary}
                 </p>
-              </div>
-              <div className="rounded-2xl bg-slate-50 border border-slate-100 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed">
-                <span className="font-bold text-slate-800 mr-1">
-                  {copy.careNoteLabel}
-                </span>
-                {guide.careNote}
+                {guide.careNote && (
+                  <p className="pt-1 text-[11px] text-slate-500 leading-relaxed flex items-start gap-1.5">
+                    <CheckCircle2
+                      className="size-3.5 shrink-0 mt-0.5 opacity-75"
+                      style={{ color: accentColor }}
+                    />
+                    <span>
+                      <span className="font-semibold text-slate-700 mr-1">
+                        {copy.careNoteLabel}
+                      </span>
+                      {guide.careNote}
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
           ))}
@@ -644,7 +675,7 @@ export function TreatmentGuidesAndCareSection({
 
       {/* All-on-4 Biomechanical Summary + Minimal SVG Architecture Diagram */}
       {showAllOn4 && (
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs">
+        <div className="pt-5 border-t border-slate-100">
           <div className="flex flex-col md:flex-row gap-5 md:items-center">
             {/* Minimal Vector Diagram: 4 Angled Implants + Arch Load Distribution */}
             <div className="md:w-52 shrink-0 rounded-2xl bg-slate-50 border border-slate-100 p-4 flex flex-col items-center justify-center">
@@ -714,7 +745,7 @@ export function TreatmentGuidesAndCareSection({
 
       {/* Permanent Bridge & 4-Step Check-up Protocol */}
       {showPermanentBridge && (
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="pt-5 border-t border-slate-100 space-y-3.5">
           <div>
             <h4 className="text-sm sm:text-base font-bold text-slate-900">
               {copy.bridgeTitle}
@@ -747,11 +778,11 @@ export function TreatmentGuidesAndCareSection({
         </div>
       )}
 
-      {/* Compact Materials & Aftercare Summary Pair (PDF Pages: Material & Aftercare) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-1.5">
+      {/* Unified Materials & Aftercare Footer Strip */}
+      <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 md:divide-x md:divide-slate-200/70">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <ShieldCheck className="size-4" style={{ color: accentColor }} />
+            <ShieldCheck className="size-4 shrink-0" style={{ color: accentColor }} />
             <span>{copy.materialsTitle}</span>
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
@@ -759,9 +790,9 @@ export function TreatmentGuidesAndCareSection({
           </p>
         </div>
 
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-1.5">
+        <div className="space-y-1.5 md:pl-6">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Stethoscope className="size-4" style={{ color: accentColor }} />
+            <Stethoscope className="size-4 shrink-0" style={{ color: accentColor }} />
             <span>{copy.aftercareTitle}</span>
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
