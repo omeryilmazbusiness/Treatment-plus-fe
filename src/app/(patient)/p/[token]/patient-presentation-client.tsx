@@ -56,8 +56,10 @@ import type {
 
 import {
   getPresentationCopy,
+  getToothName,
   getToothStatusMap,
   localizeClinicSlogan,
+  localizeVisitLabel,
   resolvePresentationLocale,
   resolveWebTheme,
   type ToothConditionKey,
@@ -134,41 +136,6 @@ function formatVisitDate(raw?: string, locale: string = "tr"): string {
   return trimmed;
 }
 
-const TOOTH_NAMES: Record<string, string> = {
-  "18": "Sağ Üst 3. Azı (Akıl)",
-  "17": "Sağ Üst 2. Azı",
-  "16": "Sağ Üst 1. Azı",
-  "15": "Sağ Üst 2. Küçük Azı",
-  "14": "Sağ Üst 1. Küçük Azı",
-  "13": "Sağ Üst Köpek (Kanin)",
-  "12": "Sağ Üst Yan Kesici",
-  "11": "Sağ Üst Orta Kesici",
-  "21": "Sol Üst Orta Kesici",
-  "22": "Sol Üst Yan Kesici",
-  "23": "Sol Üst Köpek (Kanin)",
-  "24": "Sol Üst 1. Küçük Azı",
-  "25": "Sol Üst 2. Küçük Azı",
-  "26": "Sol Üst 1. Azı",
-  "27": "Sol Üst 2. Azı",
-  "28": "Sol Üst 3. Azı (Akıl)",
-  "48": "Sağ Alt 3. Azı (Akıl)",
-  "47": "Sağ Alt 2. Azı",
-  "46": "Sağ Alt 1. Azı",
-  "45": "Sağ Alt 2. Küçük Azı",
-  "44": "Sağ Alt 1. Küçük Azı",
-  "43": "Sağ Alt Köpek (Kanin)",
-  "42": "Sağ Alt Yan Kesici",
-  "41": "Sağ Alt Orta Kesici",
-  "31": "Sol Alt Orta Kesici",
-  "32": "Sol Alt Yan Kesici",
-  "33": "Sol Alt Köpek (Kanin)",
-  "34": "Sol Alt 1. Küçük Azı",
-  "35": "Sol Alt 2. Küçük Azı",
-  "36": "Sol Alt 1. Azı",
-  "37": "Sol Alt 2. Azı",
-  "38": "Sol Alt 3. Azı (Akıl)",
-};
-
 const LEGEND_KEYS: ToothConditionKey[] = [
   "intact",
   "missing",
@@ -226,6 +193,18 @@ export function PatientPresentationClient({ data, token }: Props) {
   const copy = useMemo(() => getPresentationCopy(locale), [locale]);
   const statusMap = useMemo(() => getToothStatusMap(locale), [locale]);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const prevLang = document.documentElement.lang;
+    const prevDir = document.documentElement.dir;
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+    return () => {
+      document.documentElement.lang = prevLang;
+      document.documentElement.dir = prevDir;
+    };
+  }, [locale]);
+
   const paletteKeyRaw = (plan?.palette || clinic?.palette || "navy")
     .trim()
     .toLowerCase();
@@ -260,8 +239,7 @@ export function PatientPresentationClient({ data, token }: Props) {
           list.push({
             ...it,
             visit_id: it.visit_id || parentVisitId,
-            visitTitle:
-              v.title || `${v.order_num || vIdx + 1}. ${copy.sessionsUnit}`,
+            visitTitle: localizeVisitLabel(v.title, vIdx, "visit", locale),
           });
         });
       }
@@ -270,7 +248,7 @@ export function PatientPresentationClient({ data, token }: Props) {
       return plan.items;
     }
     return list;
-  }, [visits, plan, copy.sessionsUnit]);
+  }, [visits, plan, locale]);
 
   // Build PdfPlanData bridge so we reuse the EXACT PDF algorithms (resolveBookletConfig & resolvePatientDiagnosisMap)
   const pdfEquivalentData = useMemo<PdfPlanData>(() => {
@@ -437,7 +415,7 @@ export function PatientPresentationClient({ data, token }: Props) {
 
     if (visits.length > 0) {
       visits.forEach((v, vIdx) => {
-        const vTitle = v.title || `${v.order_num || vIdx + 1}. Seans`;
+        const vTitle = localizeVisitLabel(v.title, vIdx, "visit", locale);
         (v.chart_teeth || []).forEach((t) => {
           const clean = t.trim();
           if (clean) treatedSet.add(clean);
@@ -445,7 +423,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         registerItems(v.items || [], vTitle);
       });
     } else if (Array.isArray(plan?.items)) {
-      registerItems(plan.items, "Planlanan İşlem");
+      registerItems(plan.items, copy.planning);
     }
 
     return {
@@ -455,7 +433,7 @@ export function PatientPresentationClient({ data, token }: Props) {
       toothConditions: condMap,
       allTreatedTeeth: Array.from(treatedSet),
     };
-  }, [pdfEquivalentData, visits, plan]);
+  }, [pdfEquivalentData, visits, plan, locale, copy.planning]);
 
   // Exact PDF Visit Progression Algorithm (mirrors PdfVisitOdontogram for diagnosis / visit N / final state)
   const odontogramVisualMap = useMemo(() => {
@@ -687,7 +665,7 @@ export function PatientPresentationClient({ data, token }: Props) {
       setAccepted(true);
       setShowAcceptModal(false);
     } else {
-      setAcceptError(res.error || "Onay kaydedilemedi.");
+      setAcceptError(res.error || copy.acceptErrorDefault);
     }
   };
 
@@ -704,13 +682,13 @@ export function PatientPresentationClient({ data, token }: Props) {
     return visits.map((v, idx) => ({
       id: v.id || `visit-${idx + 1}`,
       orderNum: v.order_num ?? idx + 1,
-      title: v.title || `${v.order_num || idx + 1}. Seans`,
-      phaseLabel: v.phase_label || `${idx + 1}. Aşama`,
+      title: localizeVisitLabel(v.title, idx, "visit", locale),
+      phaseLabel: localizeVisitLabel(v.phase_label, idx, "phase", locale),
       visitDate: v.visit_date || "",
       healingNote: v.healing_note || "",
       chartTeeth: Array.isArray(v.chart_teeth) ? v.chart_teeth : [],
     }));
-  }, [visits]);
+  }, [visits, locale]);
 
   const mappedPlanItems = useMemo<StudioPlanItem[]>(() => {
     const firstVisitId = mappedVisits[0]?.id || "v-default";
@@ -725,7 +703,7 @@ export function PatientPresentationClient({ data, token }: Props) {
       return {
         id: it.id || `item-${idx + 1}`,
         visitId: it.visit_id || firstVisitId,
-        treatmentName: it.treatment_name || "Tedavi",
+        treatmentName: it.treatment_name || copy.treatmentFallback,
         treatmentType: "other",
         teeth,
         quantity: it.quantity || 1,
@@ -734,7 +712,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         description: it.description || "",
       };
     });
-  }, [allItems, mappedVisits]);
+  }, [allItems, mappedVisits, copy.treatmentFallback]);
 
   const cleanPhone = (cta.phone_number || clinic?.phone || "").replace(
     /[^\d]/g,
@@ -745,19 +723,25 @@ export function PatientPresentationClient({ data, token }: Props) {
     ""
   );
 
-  const patientDisplayName = plan?.patient_name || "Değerli Hastamız";
+  const patientDisplayName = plan?.patient_name || copy.defaultPatientName;
   const clinicDisplayName = clinic?.name || "Treatment Plus";
   const localizedSlogan = localizeClinicSlogan(clinic?.slogan, locale);
   const planDateStr = plan?.created_at
     ? new Date(plan.created_at).toLocaleDateString(
-        locale === "en" ? "en-GB" : "tr-TR",
+        locale === "en"
+          ? "en-GB"
+          : locale === "ar"
+            ? "ar-SA"
+            : locale === "ru"
+              ? "ru-RU"
+              : "tr-TR",
         { day: "2-digit", month: "short", year: "numeric" }
       )
     : "";
 
   const waMessage = encodeURIComponent(
     cta.whatsapp_message ||
-      `Merhaba ${clinicDisplayName}, ben ${patientDisplayName}. Bana iletilen tedavi planımı inceledim, görüşmek istiyorum.`
+      copy.whatsappGreetingTemplate(clinicDisplayName, patientDisplayName)
   );
   const waUrl = cleanWhatsApp
     ? `https://wa.me/${cleanWhatsApp}?text=${waMessage}`
@@ -891,7 +875,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               key={tooth}
               type="button"
               onClick={() => setSelectedTooth(tooth)}
-              title={`${tooth} - ${TOOTH_NAMES[tooth] || ""} (${statusMeta.label})`}
+              title={`${tooth} - ${getToothName(tooth, locale)} (${statusMeta.label})`}
               className={`flex flex-col items-center justify-center w-full rounded-xl py-1.5 px-0.5 transition cursor-pointer ${
                 isSelected
                   ? "bg-white border-[1.5px] shadow-sm z-10"
@@ -921,8 +905,13 @@ export function PatientPresentationClient({ data, token }: Props) {
     );
   };
 
+  const publicPdfHref = token
+    ? `/api/public/plans/${token}/pdf?locale=${encodeURIComponent(locale)}`
+    : "/ornekler/classic";
+
   return (
     <div
+      lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
       className="relative min-h-screen overflow-x-clip text-slate-900 selection:bg-slate-900 selection:text-white pb-20 font-sans scroll-smooth"
       style={{ backgroundColor: webTheme.pageBg }}
@@ -938,9 +927,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         totalLabel={formattedGrandTotal}
         accepted={accepted}
         canAccept={Boolean(token && cta.enable_acceptance !== false)}
-        pdfHref={
-          token ? `/api/public/plans/${token}/pdf` : "/ornekler/classic"
-        }
+        pdfHref={publicPdfHref}
         isPublicToken={Boolean(token)}
         onOpen3D={handleOpen3D}
         onOpenAccept={() => setShowAcceptModal(true)}
@@ -1116,11 +1103,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {resolvedDoctors.length > 1
-                    ? locale === "en"
-                      ? "Lead Clinicians"
-                      : locale === "tr"
-                        ? "Sorumlu Hekimler"
-                        : copy.kpiDoctor
+                    ? copy.leadCliniciansLabel
                     : copy.kpiDoctor}
                 </span>
                 <p className="mt-1 text-sm font-bold text-slate-900 leading-snug">
@@ -1242,7 +1225,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               <div className="space-y-4">
                 <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
                   <ShieldCheck className="size-3 text-slate-900" />
-                  Sorumlu Hekimler ({resolvedDoctors.length})
+                  {copy.leadCliniciansLabel} ({resolvedDoctors.length})
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {resolvedDoctors.map((doc, dIdx) => (
@@ -1254,7 +1237,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                         {doc.photoUrl ? (
                           <img
                             src={doc.photoUrl}
-                            alt={doc.name || "Hekim"}
+                            alt={doc.name || copy.doctorAltFallback}
                             className="size-14 shrink-0 rounded-xl object-cover border border-slate-200"
                           />
                         ) : (
@@ -1270,7 +1253,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                             {doc.name}
                           </h4>
                           <p className="text-xs text-slate-500 font-medium">
-                            {doc.title || "Diş Hekimi"}{" "}
+                            {doc.title || copy.dentistFallback}{" "}
                             {doc.subtitle ? `• ${doc.subtitle}` : ""}
                           </p>
                         </div>
@@ -1290,7 +1273,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                   {primaryDoctor?.photoUrl ? (
                     <img
                       src={primaryDoctor.photoUrl}
-                      alt={primaryDoctor.name || "Hekim"}
+                      alt={primaryDoctor.name || copy.doctorAltFallback}
                       className="size-16 rounded-2xl object-cover border border-slate-200"
                     />
                   ) : (
@@ -1304,7 +1287,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                   <div className="space-y-1">
                     <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
                       <ShieldCheck className="size-3 text-slate-900" />
-                      Tedavi Sorumlusu & Başhekim
+                      {copy.leadDoctorBadge}
                     </span>
                     <h4 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                       {primaryDoctor?.name ||
@@ -1314,7 +1297,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     <p className="text-xs text-slate-500 font-medium">
                       {primaryDoctor?.title ||
                         clinic?.signer_title ||
-                        "Diş Hekimi"}{" "}
+                        copy.dentistFallback}{" "}
                       {primaryDoctor?.subtitle
                         ? `• ${primaryDoctor.subtitle}`
                         : ""}
@@ -1415,7 +1398,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                         : undefined
                     }
                   >
-                    {idx + 1}. {copy.sessionsUnit}
+                    {localizeVisitLabel(undefined, idx, "visit", locale)}
                   </button>
                 );
               })}
@@ -1519,8 +1502,8 @@ export function PatientPresentationClient({ data, token }: Props) {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="text-sm font-bold text-slate-900">
-                          Diş {selectedTooth} ·{" "}
-                          {TOOTH_NAMES[selectedTooth] || "Belirtilen Diş"}
+                          {copy.toothPrefix} {selectedTooth} ·{" "}
+                          {getToothName(selectedTooth, locale)}
                         </h4>
                         {(() => {
                           const cond = (odontogramVisualMap[selectedTooth]
@@ -1566,14 +1549,14 @@ export function PatientPresentationClient({ data, token }: Props) {
                       ))
                     ) : (
                       <span className="text-xs text-slate-400">
-                        Bu diş için aktif bir işlem planlanmamıştır.
+                        {copy.noActiveTreatmentForTooth}
                       </span>
                     )}
                   </div>
                 </div>
               ) : (
                 <div className="text-center py-0.5 text-xs text-slate-400">
-                  Detayları görmek için diş haritasından herhangi bir dişe tıklayabilirsiniz.
+                  {copy.selectToothHint}
                 </div>
               )}
             </div>
@@ -1597,16 +1580,16 @@ export function PatientPresentationClient({ data, token }: Props) {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                Planlanan Tedavi Aşamaları & Seanslar
+                {copy.visitsSectionTitle}
               </h3>
               <p className="text-xs text-slate-500">
-                Uygulanacak prosedürlerin seans bazlı takvimi, birim fiyatları ve ara toplamları
+                {copy.visitsSectionSubtitle}
               </p>
             </div>
             <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs">
               {visits.length > 0
-                ? `${visits.length} Aşamalı Seans`
-                : `${allItems.length} Prosedür`}
+                ? `${visits.length} ${copy.stagedSessionsUnit}`
+                : `${allItems.length} ${copy.proceduresUnit}`}
             </span>
           </div>
 
@@ -1616,10 +1599,12 @@ export function PatientPresentationClient({ data, token }: Props) {
                 className="rounded-3xl border bg-white p-6 shadow-xs space-y-3"
                 style={{ borderColor: webTheme.cardBorder }}
               >
-                <h4 className="text-sm font-bold text-slate-900">İşlem Listesi</h4>
+                <h4 className="text-sm font-bold text-slate-900">
+                  {copy.procedureListTitle}
+                </h4>
                 {allItems.length === 0 ? (
                   <p className="text-xs text-slate-400">
-                    Bu tedavi planına henüz işlem detayı eklenmemiş.
+                    {copy.noItemsInPlan}
                   </p>
                 ) : (
                   <div className="space-y-2.5">
@@ -1639,19 +1624,19 @@ export function PatientPresentationClient({ data, token }: Props) {
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-bold text-slate-900 text-xs sm:text-sm">
-                                {item.treatment_name || "Tedavi"}
+                                {item.treatment_name || copy.treatmentFallback}
                               </span>
                               {teeth.length > 0 && (
                                 <span
                                   className="rounded-md text-white px-2 py-0.5 font-mono text-[11px] font-bold"
                                   style={{ backgroundColor: brandPrimary }}
                                 >
-                                  Diş {teeth.join(", ")}
+                                  {copy.toothPrefix} {teeth.join(", ")}
                                 </span>
                               )}
                             </div>
                             <p className="text-[11px] text-slate-400">
-                              {item.quantity || 1} Adet ×{" "}
+                              {item.quantity || 1} {copy.qtyUnit} ×{" "}
                               {formatCurrency(item.unit_price, plan?.currency, locale)}
                             </p>
                           </div>
@@ -1679,6 +1664,18 @@ export function PatientPresentationClient({ data, token }: Props) {
                 );
 
                 const visitDateLabel = formatVisitDate(visit.visit_date, locale);
+                const localizedPhase = localizeVisitLabel(
+                  visit.phase_label,
+                  vIdx,
+                  "phase",
+                  locale
+                );
+                const localizedVisitTitle = localizeVisitLabel(
+                  visit.title,
+                  vIdx,
+                  "visit",
+                  locale
+                );
 
                 return (
                   <div
@@ -1696,10 +1693,10 @@ export function PatientPresentationClient({ data, token }: Props) {
                         </div>
                         <div>
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            {visit.phase_label || `${vIdx + 1}. Aşama`}
+                            {localizedPhase}
                           </span>
                           <h4 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
-                            {visit.title || `${vIdx + 1}. Seans`}
+                            {localizedVisitTitle}
                           </h4>
                         </div>
                       </div>
@@ -1728,7 +1725,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     <div className="space-y-2.5">
                       {visitItems.length === 0 ? (
                         <p className="text-xs text-slate-400 py-1">
-                          Bu seans için işlem detayı bulunmuyor.
+                          {copy.noItemsInVisit}
                         </p>
                       ) : (
                         visitItems.map((item, iIdx) => {
@@ -1747,19 +1744,19 @@ export function PatientPresentationClient({ data, token }: Props) {
                               <div className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-bold text-slate-900 text-xs sm:text-sm">
-                                    {item.treatment_name || "Tedavi"}
+                                    {item.treatment_name || copy.treatmentFallback}
                                   </span>
                                   {teeth.length > 0 && (
                                     <span
                                       className="rounded-md text-white px-2 py-0.5 font-mono text-[11px] font-bold"
                                       style={{ backgroundColor: brandPrimary }}
                                     >
-                                      Diş {teeth.join(", ")}
+                                      {copy.toothPrefix} {teeth.join(", ")}
                                     </span>
                                   )}
                                   {item.is_package && (
                                     <span className="rounded-md bg-purple-100 text-purple-800 px-2 py-0.5 text-[10px] font-bold">
-                                      Paket Dahili
+                                      {copy.packageIncludedBadge}
                                     </span>
                                   )}
                                 </div>
@@ -1769,7 +1766,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                                   </p>
                                 )}
                                 <p className="text-[11px] text-slate-400">
-                                  {item.quantity || 1} Adet
+                                  {item.quantity || 1} {copy.qtyUnit}
                                   {!item.is_package && item.unit_price
                                     ? ` · ${copy.unitPriceLabel}: ${formatCurrency(item.unit_price, plan?.currency, locale)}`
                                     : ""}
@@ -1778,7 +1775,7 @@ export function PatientPresentationClient({ data, token }: Props) {
 
                               <div className="text-right sm:shrink-0 font-extrabold text-slate-900 text-xs sm:text-sm">
                                 {item.is_package
-                                  ? "Paket İçi (0 ₺)"
+                                  ? copy.packageIncludedPrice
                                   : formatCurrency(
                                       (item.unit_price || 0) * (item.quantity || 1),
                                       plan?.currency,
@@ -1794,7 +1791,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     {visitItems.length > 0 && visitSubtotal > 0 && (
                       <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
                         <span className="font-semibold text-slate-500">
-                          {vIdx + 1}. {copy.sessionsUnit} · {copy.visitSubtotalLabel}
+                          {localizedVisitTitle} · {copy.visitSubtotalLabel}
                         </span>
                         <span className="font-extrabold text-slate-900">
                           {formatCurrency(visitSubtotal, plan?.currency, locale)}
@@ -1840,7 +1837,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               >
                 <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
                   <h4 className="text-sm sm:text-base font-bold text-slate-900">
-                    Genel Toplam Özeti
+                    {copy.grandSummaryTitle}
                   </h4>
                   <span className="text-[11px] font-semibold text-slate-400">
                     {visits.length > 0
@@ -1867,7 +1864,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                           className="flex items-center justify-between text-xs text-slate-500"
                         >
                           <span>
-                            {v.title || `${vIdx + 1}. ${copy.sessionsUnit}`}
+                            {localizeVisitLabel(v.title, vIdx, "visit", locale)}
                           </span>
                           <span className="font-semibold text-slate-700">
                             {formatCurrency(sub, plan?.currency, locale)}
@@ -1877,7 +1874,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     })}
 
                   <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs sm:text-sm text-slate-600">
-                    <span className="font-semibold">Ara Toplam</span>
+                    <span className="font-semibold">{copy.subtotalLabel}</span>
                     <span className="font-bold text-slate-900">
                       {formatCurrency(subtotalAmount, plan?.currency, locale)}
                     </span>
@@ -1890,7 +1887,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                         className="flex items-center justify-between text-xs sm:text-sm text-emerald-700"
                       >
                         <span className="font-medium">
-                          {d.label || "Özel Klinik İndirimi"}
+                          {d.label || copy.specialDiscountLabel}
                         </span>
                         <span className="font-bold">
                           -{formatCurrency(d.amount, plan?.currency, locale)}
@@ -1899,7 +1896,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     ))
                   ) : totalDiscountAmount > 0 ? (
                     <div className="flex items-center justify-between text-xs sm:text-sm text-emerald-700">
-                      <span className="font-medium">Özel Klinik İndirimi</span>
+                      <span className="font-medium">{copy.specialDiscountLabel}</span>
                       <span className="font-bold">
                         -{formatCurrency(totalDiscountAmount, plan?.currency, locale)}
                       </span>
@@ -1908,7 +1905,7 @@ export function PatientPresentationClient({ data, token }: Props) {
 
                   <div className="flex items-center justify-between pt-3 border-t border-slate-200/80">
                     <span className="text-sm sm:text-base font-bold text-slate-900">
-                      Genel Toplam
+                      {copy.grandTotalLabel}
                     </span>
                     <span
                       className="text-base sm:text-xl font-extrabold tracking-tight"
@@ -1932,28 +1929,28 @@ export function PatientPresentationClient({ data, token }: Props) {
             <div className="space-y-2 max-w-xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-300 border border-cyan-500/25">
                 <Sparkles className="size-3.5" />
-                3D İnteraktif Çene & Diş Simülasyonu
+                {copy.simBadge}
               </span>
               <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                Tedavinizi 3 Boyutlu Olarak Deneyimleyin
+                {copy.simTitle}
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-light">
-                Planlanan tedavi aşamalarınızı 32 dişli çene anatomisi üzerinde 360 derece serbest açıyla döndürün, yakınlaştırın ve adım adım görselleştirin.
+                {copy.simSubtitle}
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-2">
                 <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                  32 Dişli Çene Anatomisi
+                  {copy.simTagAnatomy}
                 </span>
                 <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                  Adım Adım Hamleler
+                  {copy.simTagMoves}
                 </span>
                 <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                  360° Serbest Kontrol
+                  {copy.simTagControl}
                 </span>
                 {allItems.length > 0 && (
                   <span className="rounded-lg bg-cyan-500/20 px-2.5 py-1 text-[11px] font-semibold text-cyan-300">
-                    {allItems.length} Planlanmış Hamle
+                    {allItems.length} {copy.simPlannedMovesUnit}
                   </span>
                 )}
               </div>
@@ -1966,7 +1963,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-cyan-400 px-6 py-3.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/25 hover:bg-cyan-300 transition active:scale-95"
               >
                 <Play className="size-4 fill-slate-950" />
-                <span>3D Simülasyonu Başlat</span>
+                <span>{copy.simLaunchBtn}</span>
               </button>
             </div>
           </div>
@@ -1994,10 +1991,10 @@ export function PatientPresentationClient({ data, token }: Props) {
           <section className="space-y-4">
             <div>
               <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                Klinik Vaka Dönüşümleri (Öncesi & Sonrası)
+                {copy.beforeAfterTitle}
               </h3>
               <p className="text-xs text-slate-500">
-                Benzer endikasyonlardaki başarılı tedavi ve estetik gülüş sonuçlarımız
+                {copy.beforeAfterSubtitle}
               </p>
             </div>
 
@@ -2010,7 +2007,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 >
                   <div className="flex items-center justify-between">
                     <h4 className="text-sm font-bold text-slate-900">
-                      {c.title || "Vaka Sonucu"}
+                      {c.title || copy.caseResultFallback}
                     </h4>
                     {c.tag && (
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
@@ -2027,18 +2024,18 @@ export function PatientPresentationClient({ data, token }: Props) {
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <div className="space-y-1">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Öncesi
+                        {copy.beforeLabel}
                       </span>
                       <div className="aspect-4/3 overflow-hidden rounded-xl bg-slate-100 border border-slate-200">
                         {c.before_image_key ? (
                           <img
                             src={`/api/media/${c.before_image_key}`}
-                            alt="Öncesi"
+                            alt={copy.beforeLabel}
                             className="size-full object-cover"
                           />
                         ) : (
                           <div className="size-full flex items-center justify-center text-[10px] text-slate-400">
-                            Öncesi Fotoğraf
+                            {copy.beforePhotoPlaceholder}
                           </div>
                         )}
                       </div>
@@ -2046,18 +2043,18 @@ export function PatientPresentationClient({ data, token }: Props) {
 
                     <div className="space-y-1">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">
-                        Sonrası
+                        {copy.afterLabel}
                       </span>
                       <div className="aspect-4/3 overflow-hidden rounded-xl bg-slate-100 border border-emerald-200">
                         {c.after_image_key ? (
                           <img
                             src={`/api/media/${c.after_image_key}`}
-                            alt="Sonrası"
+                            alt={copy.afterLabel}
                             className="size-full object-cover"
                           />
                         ) : (
                           <div className="size-full flex items-center justify-center text-[10px] text-emerald-600">
-                            Sonrası Fotoğraf
+                            {copy.afterPhotoPlaceholder}
                           </div>
                         )}
                       </div>
@@ -2092,11 +2089,11 @@ export function PatientPresentationClient({ data, token }: Props) {
                 <FileText className="size-3.5" />
               </span>
               <h3 className="text-base font-bold text-slate-900">
-                Tedavi Yatırım Özeti
+                {copy.investmentTitle}
               </h3>
             </div>
             <span className="text-xs font-semibold text-slate-400">
-              KDV Dahil Resmi Tutar
+              {copy.vatIncludedBadge}
             </span>
           </div>
 
@@ -2116,7 +2113,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     className="flex justify-between py-0.5 text-slate-500 text-xs"
                   >
                     <span>
-                      {vIdx + 1}. {copy.sessionsUnit} ({v.title})
+                      {localizeVisitLabel(v.title, vIdx, "visit", locale)}
                     </span>
                     <span className="font-medium text-slate-700">
                       {formatCurrency(sub, plan?.currency, locale)}
@@ -2126,7 +2123,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               })}
 
             <div className="flex justify-between py-1 text-slate-600 pt-2 border-t border-slate-100">
-              <span>Ara Toplam</span>
+              <span>{copy.subtotalLabel}</span>
               <span className="font-semibold text-slate-900">
                 {formatCurrency(plan?.totals_subtotal, plan?.currency, locale)}
               </span>
@@ -2138,7 +2135,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                   key={d.id || dIdx}
                   className="flex justify-between py-1 text-emerald-700"
                 >
-                  <span>{d.label || "Özel Klinik İndirimi"}</span>
+                  <span>{d.label || copy.specialDiscountLabel}</span>
                   <span className="font-bold">
                     -{formatCurrency(d.amount, plan?.currency, locale)}
                   </span>
@@ -2146,7 +2143,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               ))
             ) : Boolean(plan?.totals_discount && plan.totals_discount > 0) ? (
               <div className="flex justify-between py-1 text-emerald-700">
-                <span>Özel Klinik İndirimi</span>
+                <span>{copy.specialDiscountLabel}</span>
                 <span className="font-bold">
                   -{formatCurrency(plan?.totals_discount, plan?.currency, locale)}
                 </span>
@@ -2165,7 +2162,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                   className="text-[10px] font-bold tracking-wider uppercase"
                   style={{ color: webTheme.bannerMuted }}
                 >
-                  Genel Toplam (KDV Dahil)
+                  {copy.grandTotalVatLabel}
                 </span>
                 <div className="text-2xl sm:text-3xl font-black tracking-tight">
                   {formatCurrency(plan?.totals_grand, plan?.currency, locale)}
@@ -2192,7 +2189,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 )}
 
                 <a
-                  href={token ? `/api/public/plans/${token}/pdf` : "/ornekler/classic"}
+                  href={publicPdfHref}
                   target={token ? "_blank" : undefined}
                   rel={token ? "noreferrer" : undefined}
                   onClick={handleTrackPdfDownload}
@@ -2204,7 +2201,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 >
                   <Download className="size-4" />
                   <span>
-                    {token ? "Resmi PDF Teklifini İndir" : "PDF Şablonunu İncele"}
+                    {token ? copy.downloadOfficialPdf : copy.previewPdfTemplate}
                   </span>
                 </a>
               </div>
@@ -2219,7 +2216,7 @@ export function PatientPresentationClient({ data, token }: Props) {
             style={{ borderColor: webTheme.cardBorder }}
           >
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Doğrulanmış Hasta Değerlendirmeleri
+              {copy.reviewsTitle}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {reviews.slice(0, 2).map((rev, rIdx) => (
@@ -2332,13 +2329,13 @@ export function PatientPresentationClient({ data, token }: Props) {
             <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-800 bg-slate-950/90 shrink-0">
               <div className="flex items-center gap-2.5 text-cyan-400 font-bold text-xs sm:text-sm uppercase tracking-wider">
                 <Sparkles className="size-4 text-cyan-400 shrink-0" />
-                <span>3D Parametrik Çene & Diş Simülasyonu</span>
+                <span>{copy.simModalTitle}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShow3DModal(false)}
                 className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition"
-                title="Kapat"
+                title={copy.closeLabel}
               >
                 <X className="size-4" />
               </button>

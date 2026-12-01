@@ -4,6 +4,10 @@ import { AlertCircle } from "lucide-react";
 
 import { getRuntime } from "@/bootstrap";
 import type { UltimatePlanDTO } from "@/modules/share/domain/share";
+import {
+  normalizeLocale,
+  translateUltimatePlanDTO,
+} from "@/platform/translate/dynamic-translate";
 import { SAMPLE_ULTIMATE_PLAN } from "@/app/ornekler/ultimate/sample-ultimate-data";
 import { PatientPresentationClient } from "./patient-presentation-client";
 
@@ -50,7 +54,12 @@ async function PatientBody({ params }: { params: Promise<{ token: string }> }) {
       });
 
       if (res.ok) {
-        planData = await res.json();
+        const fetched = (await res.json()) as UltimatePlanDTO;
+        const targetLocale =
+          normalizeLocale(fetched?.plan?.locale) ??
+          normalizeLocale(fetched?.clinic?.locale) ??
+          "tr";
+        planData = await translateUltimatePlanDTO(fetched, targetLocale);
       } else {
         errorMsg = "Tedavi planı bulunamadı veya bağlantı süresi dolmuş olabilir.";
       }

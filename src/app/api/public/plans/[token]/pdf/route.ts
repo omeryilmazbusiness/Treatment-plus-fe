@@ -4,6 +4,10 @@ import React from "react";
 import { getRuntime } from "@/bootstrap";
 import { resolvePublicOrigin } from "@/platform/config/env";
 import {
+  normalizeLocale,
+  translateUltimatePlanDTO,
+} from "@/platform/translate/dynamic-translate";
+import {
   A4Document,
   TEMPLATE_META,
   resolveBookletConfig,
@@ -69,39 +73,51 @@ export async function GET(
       return new NextResponse("Plan not available", { status: res.status });
     }
 
-    const data = await res.json();
-    const plan = data.plan || {};
-    const clinic = data.clinic || {};
+    const rawData = await res.json();
+    const rawPlan = rawData.plan || {};
+    const rawClinic = rawData.clinic || {};
 
-    const queryLocale = searchParams.get("locale")?.trim().toLowerCase();
-    const rawLoc = String(
-      (queryLocale && ["tr", "en", "ar", "ru"].includes(queryLocale) ? queryLocale : "") ||
-      (clinic.locale && clinic.locale !== "tr" ? clinic.locale : "") ||
-      (plan.locale && plan.locale !== "tr" ? plan.locale : "") ||
-      clinic.locale ||
-      plan.locale ||
-      "tr"
-    )
-      .trim()
-      .toLowerCase();
     const resolvedLocale: "tr" | "en" | "ar" | "ru" =
-      rawLoc === "en" || rawLoc === "ar" || rawLoc === "ru" ? rawLoc : "tr";
+      normalizeLocale(searchParams.get("locale")) ??
+      normalizeLocale(rawPlan.locale) ??
+      normalizeLocale(rawClinic.locale) ??
+      "tr";
     const isEn = resolvedLocale === "en";
     const isAr = resolvedLocale === "ar";
     const isRu = resolvedLocale === "ru";
+
+    const data = await translateUltimatePlanDTO(rawData, resolvedLocale);
+    const plan = (data.plan || {}) as Record<string, any>;
+    const clinic = (data.clinic || {}) as Record<string, any>;
+
+    const formatVisitLabel = (raw: string | undefined, idx: number, kind: "visit" | "phase") => {
+      const n = idx + 1;
+      const trimmed = (raw || "").trim();
+      const fmt = (num: number) =>
+        kind === "phase"
+          ? isAr ? `المرحلة ${num}` : isRu ? `Этап ${num}` : isEn ? `Phase ${num}` : `${num}. Aşama`
+          : isAr ? `الزيارة ${num}` : isRu ? `Визит ${num}` : isEn ? `Visit ${num}` : `${num}. Seans`;
+      if (!trimmed) return fmt(n);
+      if (kind === "visit") {
+        const m = /^(\d+)\.\s*(seans|ziyaret)$/i.exec(trimmed);
+        if (m) return fmt(Number(m[1]));
+      } else {
+        const m = /^(\d+)\.\s*(aşama|asama|faz)$/i.exec(trimmed);
+        if (m) return fmt(Number(m[1]));
+      }
+      return trimmed;
+    };
 
     // Plan seanslarını (visits) hazırla
     const rawVisits: any[] = Array.isArray(plan.visits) ? plan.visits : [];
     const visitTitleById = new Map<string, string>();
     rawVisits.forEach((v: any, idx: number) => {
       if (v.id) {
-        visitTitleById.set(String(v.id), v.title || `${idx + 1}. Seans`);
+        visitTitleById.set(String(v.id), formatVisitLabel(v.title, idx, "visit"));
       }
     });
     const defaultVisitId = rawVisits[0]?.id ? String(rawVisits[0].id) : undefined;
-    const defaultVisitTitle =
-      rawVisits[0]?.title ||
-      (isAr ? "الزيارة الأولى" : isRu ? "1-й Визит" : isEn ? "1st Visit" : "1. Seans");
+    const defaultVisitTitle = formatVisitLabel(rawVisits[0]?.title, 0, "visit");
 
     const rawItems = plan.items || [];
     const items: TreatmentItem[] = rawItems.map((it: any) => {
@@ -172,7 +188,7 @@ export async function GET(
       rawVisits.length > 0
         ? rawVisits.map((v: any, vIdx: number) => {
             const vIdStr = v.id ? String(v.id) : `v-${vIdx + 1}`;
-            const vTitleStr = v.title || `${vIdx + 1}. Seans`;
+            const vTitleStr = formatVisitLabel(v.title, vIdx, "visit");
             const vItems = items.filter((it) => {
               if (it.visitId && v.id) {
                 return it.visitId === vIdStr;
@@ -194,7 +210,7 @@ export async function GET(
             return {
               id: vIdStr,
               title: vTitleStr,
-              phaseLabel: v.phase_label || v.phaseLabel || `${vIdx + 1}. Aşama`,
+              phaseLabel: formatVisitLabel(v.phase_label || v.phaseLabel, vIdx, "phase"),
               visitDate: v.visit_date || v.visitDate || undefined,
               healingPeriod: v.healing_note || v.healingNote || undefined,
               chartTeeth,
@@ -206,8 +222,14 @@ export async function GET(
         : [
             {
               id: "v1",
-              title: isEn ? "1st Visit: Planned Treatments" : "1. Seans: Planlanan Tedaviler",
-              phaseLabel: isEn ? "Phase 1" : "1. Aşama",
+              title: isAr
+                ? "الزيارة 1: العلاجات المخططة"
+                : isRu
+                ? "Визит 1: Запланированные процедуры"
+                : isEn
+                ? "Visit 1: Planned Treatments"
+                : "1. Seans: Planlanan Tedaviler",
+              phaseLabel: formatVisitLabel(undefined, 0, "phase"),
               items,
               subtotal,
             },

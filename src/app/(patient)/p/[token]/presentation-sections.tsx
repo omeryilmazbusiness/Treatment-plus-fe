@@ -579,7 +579,7 @@ export function ClinicalDiagnosisSummary({
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 transition"
                 >
                   <X className="size-4" />
-                  <span>{copy.acceptCancelBtn === "Cancel" ? "Close" : "Kapat"}</span>
+                  <span>{copy.closeLabel}</span>
                 </button>
               </div>
               <div className="flex flex-1 items-center justify-center overflow-auto bg-black p-3 sm:p-5">
@@ -1100,7 +1100,7 @@ export function ContactAndLegalFooter({
       cleanText(clinic?.name) ||
       cleanText(clinic?.signer_name) ||
       cleanText(clinic?.doctor?.name) ||
-      "Kliniğimiz";
+      copy.clinicFallbackName;
     legal = legal
       .replaceAll("[Klinik/Hekim Adı]", replacement)
       .replaceAll("[Klinik/Hekim Adı", replacement)
