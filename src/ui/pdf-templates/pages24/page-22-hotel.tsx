@@ -16,7 +16,7 @@ export function Booklet24Page22Hotel({
 
   return (
     <WisePageWrapper
-      bgImage="/pdf-assets/wise/page_22.jpg"
+      bgImage={data.hotelImageUrl || "/pdf-assets/wise/page_22.jpg"}
       className="flex flex-col justify-between"
     >
       {/* 1. Eğimli Başlık Bandı (80.1mm) */}

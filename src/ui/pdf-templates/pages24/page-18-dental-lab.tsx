@@ -16,7 +16,7 @@ export function Booklet24Page18DentalLab({
 
   return (
     <WisePageWrapper
-      bgImage="/pdf-assets/wise/page_18.jpg"
+      bgImage={data.labImageUrl || "/pdf-assets/wise/page_18.jpg"}
       className="flex flex-col justify-between"
     >
       {/* 1. Eğimli Başlık Bandı (80.1mm) */}

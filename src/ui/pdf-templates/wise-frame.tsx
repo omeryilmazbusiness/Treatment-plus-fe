@@ -757,7 +757,7 @@ export function WisePageWrapper({
         breakAfter: "page",
         boxSizing: "border-box",
         backgroundImage: bgImage ? `url(${bgImage})` : undefined,
-        backgroundSize: "100% 100%",
+        backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
         position: "relative",

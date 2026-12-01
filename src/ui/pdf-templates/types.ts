@@ -123,6 +123,11 @@ export interface PdfPlanData {
   address?: string;
   hours?: string;
   logoUrl?: string;
+  coverUrl?: string | null;
+  aboutImageUrl?: string | null;
+  labImageUrl?: string | null;
+  hotelImageUrl?: string | null;
+  awardImageUrl?: string | null;
   doctorName?: string;
   doctorTitle?: string;
   doctorSubtitle?: string;

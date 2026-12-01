@@ -55,6 +55,8 @@ type RawClinicSettings = {
   legal?: string;
   about_text?: string;
   about_key?: string;
+  coordinator_key?: string;
+  smile_result_key?: string;
   welcome_body?: string;
   signer_name?: string;
   signer_title?: string;
@@ -120,6 +122,8 @@ function toDomain(raw: RawClinicSettings): ClinicSettings {
     legal: raw.legal ?? "",
     aboutText: raw.about_text ?? "",
     aboutKey: raw.about_key ?? "",
+    coordinatorKey: raw.coordinator_key ?? "",
+    smileResultKey: raw.smile_result_key ?? "",
     welcomeBody: raw.welcome_body ?? "",
     signerName: raw.signer_name ?? "",
     signerTitle: raw.signer_title ?? "",
@@ -192,6 +196,8 @@ function toBackendBody(patch: Partial<ClinicSettings>): Record<string, unknown> 
   if (patch.legal !== undefined) body.legal = patch.legal;
   if (patch.aboutText !== undefined) body.about_text = patch.aboutText;
   if (patch.aboutKey !== undefined) body.about_key = patch.aboutKey;
+  if (patch.coordinatorKey !== undefined) body.coordinator_key = patch.coordinatorKey;
+  if (patch.smileResultKey !== undefined) body.smile_result_key = patch.smileResultKey;
   if (patch.welcomeBody !== undefined) body.welcome_body = patch.welcomeBody;
   if (patch.signerName !== undefined) body.signer_name = patch.signerName;
   if (patch.signerTitle !== undefined) body.signer_title = patch.signerTitle;

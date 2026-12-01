@@ -127,7 +127,12 @@ export function ClinicSettingsView({
 
   const logoInputId = useId();
   const coverInputId = useId();
+  const coordinatorInputId = useId();
   const aboutInputId = useId();
+  const smileResultInputId = useId();
+  const labInputId = useId();
+  const awardInputId = useId();
+  const hotelInputId = useId();
 
   const handleFieldChange = <K extends keyof ClinicSettings>(
     field: K,
@@ -171,7 +176,15 @@ export function ClinicSettingsView({
   // Image File Upload Helper
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    kind: "logo" | "cover" | "about"
+    kind:
+      | "logo"
+      | "cover"
+      | "coordinator"
+      | "about"
+      | "smileResult"
+      | "lab"
+      | "award"
+      | "hotel"
   ) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -188,9 +201,17 @@ export function ClinicSettingsView({
     setUploadingKind(kind);
     setStatusMessage("");
 
+    const uploadKind =
+      kind === "award"
+        ? "other"
+        : kind === "coordinator"
+          ? "team"
+          : kind === "smileResult"
+            ? "after"
+            : kind;
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("kind", kind);
+    formData.append("kind", uploadKind);
 
     try {
       const res = await uploadMediaAction(formData);
@@ -202,7 +223,33 @@ export function ClinicSettingsView({
           ...settings,
           ...(kind === "logo" && { logoKey: newKey }),
           ...(kind === "cover" && { coverKey: newKey }),
+          ...(kind === "coordinator" && { coordinatorKey: newKey }),
           ...(kind === "about" && { aboutKey: newKey }),
+          ...(kind === "smileResult" && { smileResultKey: newKey }),
+          ...(kind === "lab" && {
+            lab: {
+              title: settings.lab?.title ?? "",
+              text: settings.lab?.text ?? "",
+              stats: settings.lab?.stats ?? [],
+              imageKey: newKey,
+            },
+          }),
+          ...(kind === "award" && {
+            awards: {
+              text: settings.awards?.text ?? "",
+              badgeKeys: [
+                newKey,
+                ...(settings.awards?.badgeKeys?.slice(1) ?? []),
+              ],
+            },
+          }),
+          ...(kind === "hotel" && {
+            hotel: {
+              name: settings.hotel?.name ?? "",
+              text: settings.hotel?.text ?? "",
+              imageKey: newKey,
+            },
+          }),
         };
         setSettings(updated);
 
@@ -212,7 +259,17 @@ export function ClinicSettingsView({
             ? "Logo"
             : kind === "cover"
               ? "Kapak fotoğrafı"
-              : "Klinik tanıtım görseli";
+              : kind === "coordinator"
+                ? "Hasta koordinatörü fotoğrafı"
+                : kind === "about"
+                  ? "Klinik tanıtım görseli"
+                  : kind === "smileResult"
+                    ? "Tedavi sonucu görseli"
+                    : kind === "lab"
+                      ? "Laboratuvar fotoğrafı"
+                      : kind === "award"
+                        ? "Ödül / sertifika görseli"
+                        : "Otel fotoğrafı";
 
         if (saveRes.success && saveRes.data) {
           setSettings(saveRes.data);
@@ -458,12 +515,13 @@ export function ClinicSettingsView({
 
           {/* 2. MEDYA */}
           {activeTab === "media" && (
-            <div className="tp-stagger mx-auto grid w-full max-w-5xl grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="tp-stagger mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {(
                 [
                   {
                     kind: "logo" as const,
                     title: "Logo",
+                    subtitle: "Kapak ve sayfa altlıkları",
                     key: settings.logoKey,
                     inputId: logoInputId,
                     clear: () => handleFieldChange("logoKey", ""),
@@ -472,26 +530,91 @@ export function ClinicSettingsView({
                   {
                     kind: "cover" as const,
                     title: "Kapak",
+                    subtitle: "1. Sayfa · PDF Kapak",
                     key: settings.coverKey,
                     inputId: coverInputId,
                     clear: () => handleFieldChange("coverKey", ""),
                     fit: "object-cover",
                   },
                   {
+                    kind: "coordinator" as const,
+                    title: "Hasta Koordinatörü",
+                    subtitle: "3. Sayfa · Karşılama & Koordinatör",
+                    key: settings.coordinatorKey || "",
+                    inputId: coordinatorInputId,
+                    clear: () => handleFieldChange("coordinatorKey", ""),
+                    fit: "object-cover object-top",
+                  },
+                  {
                     kind: "about" as const,
-                    title: "Tanıtım",
+                    title: "Klinik Tanıtım",
+                    subtitle: "4. Sayfa · Kliniğimiz",
                     key: settings.aboutKey,
                     inputId: aboutInputId,
                     clear: () => handleFieldChange("aboutKey", ""),
                     fit: "object-cover",
                   },
+                  {
+                    kind: "smileResult" as const,
+                    title: "Tedavi Sonucu",
+                    subtitle: "17. Sayfa · Gülüş Örneği",
+                    key: settings.smileResultKey || "",
+                    inputId: smileResultInputId,
+                    clear: () => handleFieldChange("smileResultKey", ""),
+                    fit: "object-cover object-top",
+                  },
+                  {
+                    kind: "lab" as const,
+                    title: "Laboratuvar",
+                    subtitle: "18. Sayfa · Laboratuvar",
+                    key: settings.lab?.imageKey || "",
+                    inputId: labInputId,
+                    clear: () =>
+                      handleFieldChange("lab", {
+                        title: settings.lab?.title ?? "",
+                        text: settings.lab?.text ?? "",
+                        stats: settings.lab?.stats ?? [],
+                        imageKey: "",
+                      }),
+                    fit: "object-cover",
+                  },
+                  {
+                    kind: "award" as const,
+                    title: "Ödül & Sertifika",
+                    subtitle: "21. Sayfa · Ödül Görseli",
+                    key: settings.awards?.badgeKeys?.[0] || "",
+                    inputId: awardInputId,
+                    clear: () =>
+                      handleFieldChange("awards", {
+                        text: settings.awards?.text ?? "",
+                        badgeKeys: settings.awards?.badgeKeys?.slice(1) ?? [],
+                      }),
+                    fit: "object-cover",
+                  },
+                  {
+                    kind: "hotel" as const,
+                    title: "Otel & Konaklama",
+                    subtitle: "22. Sayfa · Oteliniz",
+                    key: settings.hotel?.imageKey || "",
+                    inputId: hotelInputId,
+                    clear: () =>
+                      handleFieldChange("hotel", {
+                        name: settings.hotel?.name ?? "",
+                        text: settings.hotel?.text ?? "",
+                        imageKey: "",
+                      }),
+                    fit: "object-cover",
+                  },
                 ] as const
               ).map((item) => (
                 <div key={item.kind} className={`${softCard} flex flex-col`}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-[#0b1f4d]">{item.title}</h3>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#0b1f4d]">{item.title}</h3>
+                      <p className="text-[11px] text-slate-400">{item.subtitle}</p>
+                    </div>
                     {item.key ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                         <Check className="size-3" /> Hazır
                       </span>
                     ) : null}

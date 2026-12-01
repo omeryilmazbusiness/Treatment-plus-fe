@@ -193,6 +193,13 @@ export function TemplateView({
               ? "Nisantasi, Istanbul"
               : "Nişantaşı, İstanbul"),
       logoUrl: getMediaUrl(settings.logoKey) || undefined,
+      coverUrl: getMediaUrl(settings.coverKey),
+      aboutImageUrl: getMediaUrl(settings.aboutKey),
+      coordinatorPhotoUrl: getMediaUrl(settings.coordinatorKey),
+      patientPhotoUrl: getMediaUrl(settings.smileResultKey),
+      labImageUrl: getMediaUrl(settings.lab?.imageKey),
+      hotelImageUrl: getMediaUrl(settings.hotel?.imageKey),
+      awardImageUrl: getMediaUrl(settings.awards?.badgeKeys?.[0]),
       doctorName: settings.doctor?.name || "Dr. Dt. Selin Arslan",
       doctorTitle:
         settings.signerTitle ||

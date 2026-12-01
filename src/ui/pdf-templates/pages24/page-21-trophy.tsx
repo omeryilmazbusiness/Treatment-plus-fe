@@ -13,7 +13,7 @@ export function Booklet24Page21Trophy({
 
   return (
     <WisePageWrapper
-      bgImage="/pdf-assets/wise/page_21.jpg"
+      bgImage={data.awardImageUrl || "/pdf-assets/wise/page_21.jpg"}
       className="flex flex-col justify-between"
     >
       {/* Tek Sayfa Üst Diyagonal Takoz */}

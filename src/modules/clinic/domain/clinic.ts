@@ -95,6 +95,8 @@ export type ClinicSettings = {
   legal: string;
   aboutText: string;
   aboutKey: string;
+  coordinatorKey?: string;
+  smileResultKey?: string;
   welcomeBody: string;
   signerName: string;
   signerTitle: string;

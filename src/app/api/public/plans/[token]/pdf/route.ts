@@ -300,6 +300,19 @@ export async function GET(
       clinicName: clinic.name || "Wise Dental Clinic",
       slogan: clinic.slogan || (isEn ? "Where Precision Meets Aesthetic Perfection" : "Gülüşünüz Estetikle Buluşuyor"),
       logoUrl: getMediaUrl(clinic.logo_key || clinic.logoKey) || "",
+      coverUrl: getMediaUrl(clinic.cover_key || clinic.coverKey),
+      aboutImageUrl: getMediaUrl(clinic.about_key || clinic.aboutKey),
+      coordinatorPhotoUrl: getMediaUrl(
+        clinic.coordinator_key || clinic.coordinatorKey
+      ),
+      patientPhotoUrl: getMediaUrl(
+        clinic.smile_result_key || clinic.smileResultKey
+      ),
+      labImageUrl: getMediaUrl(clinic.lab?.image_key || clinic.lab?.imageKey),
+      hotelImageUrl: getMediaUrl(clinic.hotel?.image_key || clinic.hotel?.imageKey),
+      awardImageUrl: getMediaUrl(
+        (clinic.awards?.badge_keys || clinic.awards?.badgeKeys)?.[0]
+      ),
       phone: clinic.phone || "+90 (212) 555 0199",
       email: clinic.email || "info@klinik.com",
       website: clinic.website || "www.klinik.com",

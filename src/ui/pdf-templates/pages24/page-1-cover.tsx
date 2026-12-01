@@ -616,16 +616,34 @@ export function Booklet24Page1Cover({
     },
   };
 
-  const activeCoverStyle = isCustomTheme
-    ? coverStyleByTheme[visuals.templateId]
-    : undefined;
+  const hasCoverPhoto = Boolean(data.coverUrl);
+  const activeCoverStyle =
+    isCustomTheme && !hasCoverPhoto
+      ? coverStyleByTheme[visuals.templateId]
+      : undefined;
 
   return (
     <WisePageWrapper
-      bgImage={isCustomTheme ? undefined : "/pdf-assets/wise/page_1.jpg"}
+      bgImage={
+        hasCoverPhoto
+          ? data.coverUrl!
+          : isCustomTheme
+          ? undefined
+          : "/pdf-assets/wise/page_1.jpg"
+      }
       className="flex flex-col justify-between p-0"
     >
-      {isCustomTheme && (
+      {hasCoverPhoto && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-[1] pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(10, 20, 32, 0.62) 0%, rgba(10, 20, 32, 0.48) 45%, rgba(10, 20, 32, 0.78) 100%)",
+          }}
+        />
+      )}
+      {isCustomTheme && !hasCoverPhoto && (
         <WiseCoverArtwork templateId={visuals.templateId} variant="front" />
       )}
 

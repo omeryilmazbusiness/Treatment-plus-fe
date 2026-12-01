@@ -17,7 +17,7 @@ export function Booklet24Page4AboutClinic({
 
   return (
     <WisePageWrapper
-      bgImage="/pdf-assets/wise/page_4.jpg"
+      bgImage={data.aboutImageUrl || "/pdf-assets/wise/page_4.jpg"}
       className="flex flex-col justify-between"
     >
       {/* 1. Eğimli Başlık Bandı */}
