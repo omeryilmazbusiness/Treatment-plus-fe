@@ -268,6 +268,7 @@ export function ClinicalDiagnosisSummary({
   xrayKey,
   statusMap,
   copy,
+  selectedTooth,
   onSelectTooth,
 }: {
   toothConditions: Record<string, ToothConditionKey>;
@@ -276,6 +277,7 @@ export function ClinicalDiagnosisSummary({
   xrayKey?: string;
   statusMap: Record<ToothConditionKey, ToothStatusMeta>;
   copy: PresentationCopy;
+  selectedTooth?: string | null;
   onSelectTooth: (tooth: string) => void;
 }) {
   const [showAllTeeth, setShowAllTeeth] = useState(false);
@@ -321,33 +323,6 @@ export function ClinicalDiagnosisSummary({
     return { upper, lower, total: upper.length + lower.length };
   }, [toothConditions, toothFindingsMap]);
 
-  const fallbackSummary = useMemo(() => {
-    const groups: Partial<Record<ToothConditionKey, string[]>> = {};
-    Object.entries(toothConditions).forEach(([t, c]) => {
-      if (c === "intact") return;
-      if (!groups[c]) groups[c] = [];
-      groups[c]!.push(`#${t}`);
-    });
-    const order: ToothConditionKey[] = [
-      "missing",
-      "caries",
-      "filled",
-      "root_canal",
-      "crown",
-      "bridge",
-      "implant",
-      "planned",
-    ];
-    const parts: string[] = [];
-    for (const k of order) {
-      const list = groups[k];
-      if (list && list.length > 0) {
-        parts.push(`${statusMap[k].label} (${list.length}): ${list.join(", ")}`);
-      }
-    }
-    return parts.length > 0 ? parts.join(" • ") : copy.allIntactSummary;
-  }, [toothConditions, statusMap, copy.allIntactSummary]);
-
   const hasXray = Boolean(cleanText(xrayKey));
 
   return (
@@ -380,7 +355,7 @@ export function ClinicalDiagnosisSummary({
         </button>
       </div>
 
-      {/* General Diagnoses Pills OR Auto-Generated Clinical Summary */}
+      {/* General Diagnoses Pills (only if clinician added notes) OR All-Intact Notice */}
       {generalDiagnoses.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           {generalDiagnoses.map((diag, idx) => (
@@ -392,33 +367,40 @@ export function ClinicalDiagnosisSummary({
             </span>
           ))}
         </div>
-      ) : (
-        <div className="rounded-2xl bg-slate-50/80 border border-slate-100 px-4 py-3 text-xs text-slate-700 leading-relaxed">
-          <span className="font-bold text-slate-900 mr-1.5">
-            {copy.diagnosisSummaryLabel}:
-          </span>
-          {fallbackSummary}
+      ) : affectedEntries.total === 0 ? (
+        <div className="rounded-2xl bg-slate-50/80 border border-slate-100 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+          {copy.allIntactSummary}
         </div>
-      )}
+      ) : null}
 
       {/* Affected Teeth Compact Summary OR Full 32-Tooth Grid */}
       {!showAllTeeth ? (
         affectedEntries.total > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {affectedEntries.upper.length > 0 && (
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {copy.upperJaw} ({affectedEntries.upper.length})
-                </span>
+              <div className="rounded-2xl border border-slate-200/70 bg-slate-50/50 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    {copy.upperJaw}
+                  </span>
+                  <span className="rounded-full bg-white border border-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                    {affectedEntries.upper.length}
+                  </span>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {affectedEntries.upper.map(({ tooth, cond }) => {
                     const meta = statusMap[cond];
+                    const isSelected = selectedTooth === tooth;
                     return (
                       <button
                         key={tooth}
                         type="button"
                         onClick={() => onSelectTooth(tooth)}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition hover:opacity-85 ${meta.badgeClass}`}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          isSelected
+                            ? "ring-2 ring-slate-900/20 shadow-2xs scale-[1.02]"
+                            : "hover:opacity-85"
+                        } ${meta.badgeClass}`}
                       >
                         <span
                           className="size-1.5 rounded-full"
@@ -434,19 +416,29 @@ export function ClinicalDiagnosisSummary({
             )}
 
             {affectedEntries.lower.length > 0 && (
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {copy.lowerJaw} ({affectedEntries.lower.length})
-                </span>
+              <div className="rounded-2xl border border-slate-200/70 bg-slate-50/50 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    {copy.lowerJaw}
+                  </span>
+                  <span className="rounded-full bg-white border border-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                    {affectedEntries.lower.length}
+                  </span>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {affectedEntries.lower.map(({ tooth, cond }) => {
                     const meta = statusMap[cond];
+                    const isSelected = selectedTooth === tooth;
                     return (
                       <button
                         key={tooth}
                         type="button"
                         onClick={() => onSelectTooth(tooth)}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition hover:opacity-85 ${meta.badgeClass}`}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          isSelected
+                            ? "ring-2 ring-slate-900/20 shadow-2xs scale-[1.02]"
+                            : "hover:opacity-85"
+                        } ${meta.badgeClass}`}
                       >
                         <span
                           className="size-1.5 rounded-full"
