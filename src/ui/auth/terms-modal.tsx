@@ -1,0 +1,158 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { CheckCircle2, FileText, Loader2, ShieldAlert, X } from "lucide-react";
+
+import type { TermsDocument } from "@/app/terms/actions";
+
+export interface TermsModalProps {
+  readonly open: boolean;
+  readonly terms: TermsDocument | null;
+  readonly loading?: boolean;
+  readonly onClose?: () => void;
+  readonly onAccept?: () => void;
+  readonly acceptLabel?: string;
+}
+
+export function TermsModal({
+  open,
+  terms,
+  loading = false,
+  onClose,
+  onAccept,
+  acceptLabel = "Okudum, Kabul Ediyorum",
+}: TermsModalProps) {
+  useEffect(() => {
+    if (!open || !onClose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="terms-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && onClose) onClose();
+      }}
+    >
+      <div className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-slate-50/70 px-6 py-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#172647] text-white shadow-xs">
+              <FileText className="h-5 w-5" />
+            </div>
+            <div>
+              <h2
+                id="terms-modal-title"
+                className="text-base font-bold text-slate-900 sm:text-lg"
+              >
+                {terms?.title ?? "Üyelik ve Kullanım Sözleşmesi"}
+              </h2>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                {terms && (
+                  <>
+                    <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 font-semibold text-blue-700">
+                      Sürüm {terms.version}
+                    </span>
+                    <span>Yürürlük: {terms.effective_date}</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Sözleşmeyi kapat"
+              className="cursor-pointer rounded-xl p-1.5 text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-slate-700"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-slate-700">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-12 text-slate-400">
+              <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+              <span className="text-xs font-medium">Sözleşme metni yükleniyor...</span>
+            </div>
+          ) : !terms ? (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+              Sözleşme metni şu anda yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyin.
+            </div>
+          ) : (
+            <>
+              <p className="rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-xs font-medium text-slate-600">
+                {terms.summary}
+              </p>
+
+              <div className="space-y-3.5">
+                {terms.sections.map((section) => {
+                  const isHighlighted =
+                    section.id === "intellectual_property_anti_theft" ||
+                    section.id === "legal_remedies";
+                  return (
+                    <section
+                      key={section.id}
+                      className={
+                        isHighlighted
+                          ? "rounded-2xl border border-amber-200/90 bg-amber-50/50 p-4"
+                          : "rounded-2xl border border-slate-100 bg-white p-4"
+                      }
+                    >
+                      <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                        {isHighlighted && (
+                          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
+                        )}
+                        <span>{section.heading}</span>
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+                        {section.body}
+                      </p>
+                    </section>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+            >
+              Kapat
+            </button>
+          )}
+          {onAccept && terms && (
+            <button
+              type="button"
+              onClick={onAccept}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#172647] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{acceptLabel}</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

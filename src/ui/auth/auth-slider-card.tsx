@@ -32,6 +32,11 @@ import {
   registerClinicAction,
   type RegisterActionState,
 } from "@/app/register/actions";
+import {
+  fetchCurrentTermsAction,
+  type TermsDocument,
+} from "@/app/terms/actions";
+import { TermsModal } from "@/ui/auth/terms-modal";
 import { Mark } from "@/ui/mark";
 
 export interface AuthSliderCardProps {
@@ -43,7 +48,10 @@ const initialRegisterState: RegisterActionState = {};
 
 type LoginFieldErrors = Partial<Record<"email" | "password", string>>;
 type RegisterFieldErrors = Partial<
-  Record<"name" | "signerName" | "email" | "phone" | "address" | "password", string>
+  Record<
+    "name" | "signerName" | "email" | "phone" | "address" | "password" | "terms",
+    string
+  >
 >;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -291,6 +299,35 @@ export function AuthSliderCard({
   const [registerBannerError, setRegisterBannerError] = useState<
     string | undefined
   >(undefined);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsDoc, setTermsDoc] = useState<TermsDocument | null>(null);
+  const [termsLoading, setTermsLoading] = useState(true);
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
+
+  const loadTerms = () => {
+    setTermsLoading(true);
+    fetchCurrentTermsAction("tr")
+      .then((doc) => {
+        setTermsDoc(doc);
+      })
+      .finally(() => {
+        setTermsLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetchCurrentTermsAction("tr")
+      .then((doc) => {
+        if (active) setTermsDoc(doc);
+      })
+      .finally(() => {
+        if (active) setTermsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [loginState, loginFormAction, isLoginPending] = useActionState(
     async (prevState: LoginActionState, formData: FormData) => {
@@ -361,6 +398,10 @@ export function AuthSliderCard({
       errors.password = "Şifreniz en az 8 karakter olmalıdır.";
     }
 
+    if (!termsAccepted) {
+      errors.terms = "Üyelik ve Kullanım Sözleşmesi'ni onaylamanız zorunludur.";
+    }
+
     if (Object.keys(errors).length > 0) {
       setRegisterFieldErrors(errors);
       setRegisterBannerError(
@@ -372,6 +413,8 @@ export function AuthSliderCard({
     setRegisterFieldErrors({});
     setRegisterBannerError(undefined);
     const formData = new FormData(e.currentTarget);
+    formData.set("termsAccepted", termsAccepted ? "true" : "false");
+    formData.set("termsVersion", termsDoc?.version ?? "");
     startTransition(() => {
       registerFormAction(formData);
     });
@@ -421,7 +464,9 @@ export function AuthSliderCard({
       registerFields.email.trim() &&
       registerFields.phone.trim() &&
       registerFields.address.trim() &&
-      registerFields.password.length >= 8
+      registerFields.password.length >= 8 &&
+      termsAccepted &&
+      termsDoc?.version
   );
 
   const isLoginReady = Boolean(
@@ -694,7 +739,79 @@ export function AuthSliderCard({
               </div>
               <FieldErrorText error={registerFieldErrors.password} />
             </div>
+
+            <div className="pt-1">
+              <input
+                type="hidden"
+                name="termsAccepted"
+                value={termsAccepted ? "true" : "false"}
+              />
+              <input
+                type="hidden"
+                name="termsVersion"
+                value={termsDoc?.version ?? ""}
+              />
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs transition-colors ${
+                  registerFieldErrors.terms
+                    ? "border-rose-300 bg-rose-50/40 text-rose-900"
+                    : "border-slate-200/90 bg-slate-50/70 text-slate-600 hover:border-slate-300"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => {
+                    setTermsAccepted(e.target.checked);
+                    if (registerFieldErrors.terms) {
+                      setRegisterFieldErrors((prev) => ({
+                        ...prev,
+                        terms: undefined,
+                      }));
+                    }
+                  }}
+                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-[#172647] focus:ring-blue-600"
+                />
+                <span className="leading-relaxed">
+                  <button
+                    type="button"
+                    onClick={() => setTermsModalOpen(true)}
+                    className="cursor-pointer font-bold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900"
+                  >
+                    Üyelik ve Kullanım Sözleşmesi
+                  </button>
+                  &apos;ni (fikri mülkiyetin korunması ve yetkisiz/tekrarlı kullanımlarda hukuki yaptırım maddesi dahil) okudum, kabul ediyorum.
+                </span>
+              </label>
+              {!termsLoading && !termsDoc && (
+                <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-1.5 text-[11px] font-medium text-amber-800">
+                  <span>Sözleşme sürümü yüklenemedi.</span>
+                  <button
+                    type="button"
+                    onClick={loadTerms}
+                    className="cursor-pointer font-bold text-amber-900 underline hover:no-underline"
+                  >
+                    Tekrar Dene
+                  </button>
+                </div>
+              )}
+              <FieldErrorText error={registerFieldErrors.terms} />
+            </div>
           </div>
+
+          <TermsModal
+            open={termsModalOpen}
+            terms={termsDoc}
+            loading={termsLoading}
+            onClose={() => setTermsModalOpen(false)}
+            onAccept={() => {
+              setTermsAccepted(true);
+              setTermsModalOpen(false);
+              if (registerFieldErrors.terms) {
+                setRegisterFieldErrors((prev) => ({ ...prev, terms: undefined }));
+              }
+            }}
+          />
 
           <button
             type="submit"

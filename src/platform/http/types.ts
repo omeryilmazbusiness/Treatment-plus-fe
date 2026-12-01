@@ -5,6 +5,7 @@ export type BackendRequest = {
   method?: HttpMethod;
   body?: unknown;
   accessToken?: string;
+  headers?: Record<string, string>;
   requestId?: string;
   signal?: AbortSignal;
 };

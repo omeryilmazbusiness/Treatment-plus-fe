@@ -1,16 +1,24 @@
 "use client";
 
-import React, { startTransition, useActionState, useState } from "react";
+import React, { startTransition, useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 
+import {
+  fetchCurrentTermsAction,
+  type TermsDocument,
+} from "@/app/terms/actions";
+import { TermsModal } from "@/ui/auth/terms-modal";
 import { registerClinicAction, type RegisterActionState } from "./actions";
 
 const initialState: RegisterActionState = {};
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type RegisterFieldErrors = Partial<
-  Record<"name" | "signerName" | "email" | "phone" | "address" | "password", string>
+  Record<
+    "name" | "signerName" | "email" | "phone" | "address" | "password" | "terms",
+    string
+  >
 >;
 
 export function RegisterForm() {
@@ -24,6 +32,24 @@ export function RegisterForm() {
     password: "",
   });
   const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsDoc, setTermsDoc] = useState<TermsDocument | null>(null);
+  const [termsLoading, setTermsLoading] = useState(true);
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchCurrentTermsAction("tr")
+      .then((doc) => {
+        if (active) setTermsDoc(doc);
+      })
+      .finally(() => {
+        if (active) setTermsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [state, formAction, isPending] = useActionState(
     async (prevState: RegisterActionState, formData: FormData) => {
@@ -64,6 +90,9 @@ export function RegisterForm() {
     } else if (fields.password.length < 8) {
       errors.password = "Şifreniz en az 8 karakter olmalıdır.";
     }
+    if (!termsAccepted) {
+      errors.terms = "Üyelik ve Kullanım Sözleşmesi'ni onaylamanız zorunludur.";
+    }
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -72,6 +101,8 @@ export function RegisterForm() {
 
     setFieldErrors({});
     const formData = new FormData(e.currentTarget);
+    formData.set("termsAccepted", termsAccepted ? "true" : "false");
+    formData.set("termsVersion", termsDoc?.version ?? "");
     startTransition(() => {
       formAction(formData);
     });
@@ -83,7 +114,9 @@ export function RegisterForm() {
       fields.email.trim() &&
       fields.phone.trim() &&
       fields.address.trim() &&
-      fields.password.length >= 8
+      fields.password.length >= 8 &&
+      termsAccepted &&
+      termsDoc?.version
   );
 
   const inputCls = (hasErr: boolean) =>
@@ -264,6 +297,62 @@ export function RegisterForm() {
           </span>
         )}
       </label>
+
+      <div>
+        <input
+          type="hidden"
+          name="termsAccepted"
+          value={termsAccepted ? "true" : "false"}
+        />
+        <input
+          type="hidden"
+          name="termsVersion"
+          value={termsDoc?.version ?? ""}
+        />
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-700">
+          <input
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => {
+              setTermsAccepted(e.target.checked);
+              if (fieldErrors.terms) {
+                setFieldErrors((prev) => ({ ...prev, terms: undefined }));
+              }
+            }}
+            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-slate-900 focus:ring-blue-600"
+          />
+          <span className="leading-relaxed">
+            <button
+              type="button"
+              onClick={() => setTermsModalOpen(true)}
+              className="cursor-pointer font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900"
+            >
+              Üyelik ve Kullanım Sözleşmesi
+            </button>
+            &apos;ni okudum, kabul ediyorum.
+          </span>
+        </label>
+        {fieldErrors.terms && (
+          <span className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-600">
+            <AlertCircle className="h-3 w-3 shrink-0" />
+            {fieldErrors.terms}
+          </span>
+        )}
+      </div>
+
+      <TermsModal
+        open={termsModalOpen}
+        terms={termsDoc}
+        loading={termsLoading}
+        onClose={() => setTermsModalOpen(false)}
+        onAccept={() => {
+          setTermsAccepted(true);
+          setTermsModalOpen(false);
+          if (fieldErrors.terms) {
+            setFieldErrors((prev) => ({ ...prev, terms: undefined }));
+          }
+        }}
+      />
 
       <button
         type="submit"

@@ -30,6 +30,7 @@ export class BackendClient implements BackendGateway {
       const res = await fetch(`${this.cfg.api.url}${req.path}`, {
         method: req.method ?? "GET",
         headers: {
+          ...(req.headers ?? {}),
           Accept: "application/json",
           ...(req.body !== undefined ? { "Content-Type": "application/json" } : {}),
           "X-Request-Id": requestId,

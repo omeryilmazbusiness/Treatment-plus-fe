@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 import { getRuntime } from "@/bootstrap";
 import {
@@ -35,6 +36,8 @@ export async function registerClinicAction(
   const password = (formData.get("password") as string) || "";
   const phone = ((formData.get("phone") as string) || "").trim();
   const address = ((formData.get("address") as string) || "").trim();
+  const termsAccepted = formData.get("termsAccepted") === "true";
+  const termsVersion = ((formData.get("termsVersion") as string) || "").trim();
 
   const fields: RegisterActionFields = {
     name,
@@ -54,6 +57,12 @@ export async function registerClinicAction(
   if (password.length < 8) {
     return { error: "Şifreniz en az 8 karakter olmalıdır.", fields };
   }
+  if (!termsAccepted || !termsVersion) {
+    return {
+      error: "Devam etmek için Üyelik ve Kullanım Sözleşmesi'ni okuyup onaylamanız gerekir.",
+      fields,
+    };
+  }
 
   const runtime = getRuntime();
 
@@ -72,6 +81,15 @@ export async function registerClinicAction(
     }
     await clearSession(runtime.config);
 
+    const incomingHeaders = await headers();
+    const auditHeaders: Record<string, string> = {};
+    const xff = incomingHeaders.get("x-forwarded-for");
+    if (xff) auditHeaders["X-Forwarded-For"] = xff;
+    const xri = incomingHeaders.get("x-real-ip");
+    if (xri) auditHeaders["X-Real-IP"] = xri;
+    const ua = incomingHeaders.get("user-agent");
+    if (ua) auditHeaders["User-Agent"] = ua;
+
     const regRes = await runtime.backend.request<{
       user: { id: string; email: string; role: string };
       workspace: { id: string; name: string };
@@ -79,11 +97,15 @@ export async function registerClinicAction(
     }>({
       path: "/v1/auth/register",
       method: "POST",
+      headers: auditHeaders,
       body: {
         name,
         email,
         password,
         role: "clinic",
+        terms_accepted: termsAccepted,
+        terms_version: termsVersion,
+        terms_locale: "tr",
         clinic: {
           slogan: `${name} · Dijital Tedavi Planlama`,
           phone: phone || "+90 (212) 000 00 00",
@@ -133,6 +155,18 @@ export async function registerClinicAction(
     if (rawMsg.includes("invalid_name") || rawMsg.includes("name must be")) {
       return {
         error: "Klinik adı en az 2 karakter olmalıdır.",
+        fields,
+      };
+    }
+    if (rawMsg.includes("terms_not_accepted")) {
+      return {
+        error: "Üyelik ve Kullanım Sözleşmesi'ni onaylamadan kayıt olamazsınız.",
+        fields,
+      };
+    }
+    if (rawMsg.includes("terms_version_mismatch")) {
+      return {
+        error: "Sözleşme sürümü güncellenmiş. Lütfen sayfayı yenileyip güncel sözleşmeyi onaylayın.",
         fields,
       };
     }

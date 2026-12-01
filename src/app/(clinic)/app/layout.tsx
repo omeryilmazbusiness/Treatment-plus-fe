@@ -1,11 +1,23 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
+import { fetchTermsGateStatusAction } from "@/app/terms/actions";
+import { TermsGateModal } from "@/ui/auth/terms-gate";
 import { Mark } from "@/ui/mark";
 import { ClinicNav } from "./clinic-nav";
 import { HeaderContextSlot } from "./header-context-slot";
 import { SidebarLogoutButton } from "./logout-button";
 import { MotionShell } from "./motion-shell";
+
+async function TermsGateServer() {
+  await connection();
+  const status = await fetchTermsGateStatusAction();
+  if (!status.needsReacceptance || !status.terms) {
+    return null;
+  }
+  return <TermsGateModal terms={status.terms} />;
+}
 
 /**
  * Persistent app shell. The sidebar and top header bar are fixed and sit above
@@ -55,6 +67,10 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
           </Suspense>
         </main>
       </div>
+
+      <Suspense fallback={null}>
+        <TermsGateServer />
+      </Suspense>
     </div>
   );
 }
