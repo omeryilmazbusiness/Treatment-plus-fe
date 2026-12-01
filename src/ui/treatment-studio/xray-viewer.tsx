@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   Activity,
   AlertCircle,
@@ -494,15 +495,21 @@ export function XRayViewer({
     }
   }, []);
 
-  // Fullscreen ESC key handler
+  // Fullscreen ESC key & body scroll lock
   useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isFullscreen) {
+      if (e.key === "Escape") {
         setIsFullscreen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isFullscreen]);
 
   // Quick Preset Handlers
@@ -843,7 +850,9 @@ export function XRayViewer({
           src={currentFilm.url}
           alt={currentFilm.name}
           style={filterStyle}
-          className="max-h-full max-w-full object-contain pointer-events-none rounded transition-opacity duration-200"
+          className={`${
+            isFullscreen ? "w-full h-full" : "max-h-full max-w-full"
+          } object-contain pointer-events-none rounded transition-opacity duration-200`}
           onError={(e) => {
             (e.target as HTMLImageElement).src = DEFAULT_PANORAMIC_XRAY_SVG;
           }}
@@ -1044,54 +1053,62 @@ export function XRayViewer({
       </div>
 
       {/* ============================================================== */}
-      {/* 4. FULLSCREEN MEDICAL LIGHTBOX MODAL */}
+      {/* 4. FULLSCREEN MEDICAL LIGHTBOX MODAL (Portaled above all chrome) */}
       {/* ============================================================== */}
-      {isFullscreen && hasPhotos && (
-        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col p-3 sm:p-5 text-white animate-in fade-in duration-200">
-          {/* Fullscreen Header */}
-          <div className="flex items-center justify-between pb-3 px-2 border-b border-slate-800">
-            <div className="flex items-center gap-3">
-              <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-              <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>{patientName}</span>
+      {isFullscreen &&
+        hasPhotos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-xl flex flex-col p-3 sm:p-5 text-white"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsFullscreen(false);
+            }}
+          >
+            {/* Fullscreen Header */}
+            <div className="flex items-center justify-between gap-3 pb-3 px-2 border-b border-slate-800 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="size-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
+                <h3 className="text-sm font-bold text-white flex items-center gap-2 truncate">
+                  <span className="truncate">{patientName}</span>
                   <span className="text-slate-400 font-normal">•</span>
-                  <span className="text-blue-400">Radyografi İnceleme</span>
+                  <span className="text-blue-400 shrink-0">Radyografi İnceleme</span>
                   {filmList.length > 1 && (
-                    <span className="text-xs font-mono font-bold text-slate-400">
+                    <span className="text-xs font-mono font-bold text-slate-400 shrink-0">
                       ({activeFilmIndex + 1}/{filmList.length})
                     </span>
                   )}
                 </h3>
               </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
+                >
+                  <RefreshCw className="size-3.5" />
+                  <span>Sıfırla</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen(false)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-rose-600 text-white text-xs font-semibold border border-white/15 transition cursor-pointer"
+                  title="Kapat (Esc)"
+                >
+                  <X className="size-4" />
+                  <span>Kapat</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleReset}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
-              >
-                <RefreshCw className="size-3.5" />
-                <span>Sıfırla</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsFullscreen(false)}
-                className="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/80 hover:text-rose-200 text-slate-300 transition cursor-pointer"
-                title="Kapat (Esc)"
-              >
-                <X className="size-5" />
-              </button>
+            {/* Fullscreen Viewport Area */}
+            <div className="flex-1 min-h-0 my-3 overflow-hidden flex items-center justify-center">
+              {ViewportContent}
             </div>
-          </div>
-
-          {/* Fullscreen Viewport Area */}
-          <div className="flex-1 my-3 overflow-hidden flex items-center justify-center">
-            {ViewportContent}
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

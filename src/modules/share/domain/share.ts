@@ -78,6 +78,23 @@ export type UltimatePlanDTO = {
       chart_teeth: string[];
       tooth_findings: Array<{ tooth: string; status: string; note: string }>;
       general_diagnoses: string[];
+      doctor?: {
+        name: string;
+        title: string;
+        subtitle?: string;
+        bio?: string;
+        photo_key?: string;
+        stats?: Array<{ value: string; label: string }>;
+      };
+      doctors?: Array<{
+        name: string;
+        title: string;
+        subtitle?: string;
+        bio?: string;
+        photo_key?: string;
+        stats?: Array<{ value: string; label: string }>;
+      }>;
+      template_id?: string;
     };
     visits: Array<{
       id: string;
@@ -125,6 +142,11 @@ export type UltimatePlanDTO = {
     website: string;
     address: string;
     hours: string;
+    palette?: string;
+    locale?: string;
+    currency?: string;
+    template_id?: string;
+    show_motifs?: boolean;
     logo_key: string;
     cover_key: string;
     map_url: string;
@@ -132,6 +154,8 @@ export type UltimatePlanDTO = {
     legal: string;
     about_text: string;
     about_key: string;
+    coordinator_key?: string;
+    smile_result_key?: string;
     welcome_body: string;
     signer_name: string;
     signer_title: string;

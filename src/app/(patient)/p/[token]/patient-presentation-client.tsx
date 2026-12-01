@@ -2,52 +2,98 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Activity,
-  Award,
   Calendar,
-  Check,
   CheckCircle2,
-  ChevronRight,
-  Clock,
   Download,
-  ExternalLink,
-  Eye,
-  FileDown,
   FileText,
   HeartHandshake,
-  HelpCircle,
   Info,
   Layers,
   Loader2,
-  MapPin,
-  Maximize2,
   MessageCircle,
   Phone,
   Play,
-  RotateCcw,
-  Shield,
   ShieldCheck,
   Sparkles,
   Star,
   Stethoscope,
+  UserCheck,
   X,
 } from "lucide-react";
 
 import type { UltimatePlanDTO } from "@/modules/share/domain/share";
-import { recordPublicEventAction } from "@/app/(clinic)/app/plans/actions";
+import {
+  acceptPublicPlanAction,
+  recordPublicEventAction,
+} from "@/app/(clinic)/app/plans/actions";
+import {
+  AnatomicalToothSvg,
+  LOWER_TEETH_FDI,
+  TOOTH_METADATA,
+  UPPER_TEETH_FDI,
+} from "@/ui/treatment-studio/anatomical-tooth-svg";
 import { SimulationModule } from "@/ui/treatment-studio/simulation-module";
-import type { StudioPlanItem, StudioVisit, ToothCondition } from "@/ui/treatment-studio/types";
+import type {
+  StudioPlanItem,
+  StudioVisit,
+  ToothCondition,
+} from "@/ui/treatment-studio/types";
+import { resolveBookletConfig } from "@/ui/pdf-templates/booklet-pages";
+import { resolvePdfDoctors } from "@/ui/pdf-templates/doctor-resolver";
+import {
+  ALL_FDI_TEETH,
+  extractTeethFromItem,
+  inferActionFromItem,
+  resolvePatientDiagnosisMap,
+  type PlannedToothAction,
+} from "@/ui/pdf-templates/pages24/pdf-odontogram";
+import { PDF_PALETTES } from "@/ui/pdf-templates/palettes";
+import type {
+  PaletteKey,
+  PdfPlanData,
+  TreatmentItem,
+} from "@/ui/pdf-templates/types";
+
+import {
+  getPresentationCopy,
+  getToothStatusMap,
+  localizeClinicSlogan,
+  resolvePresentationLocale,
+  resolveWebTheme,
+  type ToothConditionKey,
+} from "./presentation-copy";
+import {
+  AboutClinicAndStatsSection,
+  ClinicExperienceShowcase,
+  ClinicalDiagnosisSummary,
+  ContactAndLegalFooter,
+  TargetSmileSection,
+  ThemeHeroMotif,
+  TreatmentGuidesAndCareSection,
+} from "./presentation-sections";
 
 interface Props {
   data: UltimatePlanDTO;
   token: string;
 }
 
-function formatCurrency(amountKurus?: number, currency: string = "TRY"): string {
+function formatCurrency(
+  amountKurus?: number,
+  currency: string = "TRY",
+  locale: string = "tr"
+): string {
   const major = (amountKurus || 0) / 100;
   const symbol = currency === "EUR" ? "€" : currency === "USD" ? "$" : "₺";
+  const numLocale =
+    locale === "en"
+      ? "en-US"
+      : locale === "ar"
+        ? "ar-SA"
+        : locale === "ru"
+          ? "ru-RU"
+          : "tr-TR";
   return (
-    new Intl.NumberFormat("tr-TR", {
+    new Intl.NumberFormat(numLocale, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(major) +
@@ -56,9 +102,7 @@ function formatCurrency(amountKurus?: number, currency: string = "TRY"): string 
   );
 }
 
-// FDI Standard 2-Digit Tooth Numbering & Turkish Names
 const TOOTH_NAMES: Record<string, string> = {
-  // Upper Right (11-18)
   "18": "Sağ Üst 3. Azı (Akıl)",
   "17": "Sağ Üst 2. Azı",
   "16": "Sağ Üst 1. Azı",
@@ -67,7 +111,6 @@ const TOOTH_NAMES: Record<string, string> = {
   "13": "Sağ Üst Köpek (Kanin)",
   "12": "Sağ Üst Yan Kesici",
   "11": "Sağ Üst Orta Kesici",
-  // Upper Left (21-28)
   "21": "Sol Üst Orta Kesici",
   "22": "Sol Üst Yan Kesici",
   "23": "Sol Üst Köpek (Kanin)",
@@ -76,7 +119,6 @@ const TOOTH_NAMES: Record<string, string> = {
   "26": "Sol Üst 1. Azı",
   "27": "Sol Üst 2. Azı",
   "28": "Sol Üst 3. Azı (Akıl)",
-  // Lower Right (41-48)
   "48": "Sağ Alt 3. Azı (Akıl)",
   "47": "Sağ Alt 2. Azı",
   "46": "Sağ Alt 1. Azı",
@@ -85,7 +127,6 @@ const TOOTH_NAMES: Record<string, string> = {
   "43": "Sağ Alt Köpek (Kanin)",
   "42": "Sağ Alt Yan Kesici",
   "41": "Sağ Alt Orta Kesici",
-  // Lower Left (31-38)
   "31": "Sol Alt Orta Kesici",
   "32": "Sol Alt Yan Kesici",
   "33": "Sol Alt Köpek (Kanin)",
@@ -96,51 +137,191 @@ const TOOTH_NAMES: Record<string, string> = {
   "38": "Sol Alt 3. Azı (Akıl)",
 };
 
-const UPPER_TEETH = ["18", "17", "16", "15", "14", "13", "12", "11", "21", "22", "23", "24", "25", "26", "27", "28"];
-const LOWER_TEETH = ["48", "47", "46", "45", "44", "43", "42", "41", "31", "32", "33", "34", "35", "36", "37", "38"];
+const LEGEND_KEYS: ToothConditionKey[] = [
+  "intact",
+  "missing",
+  "caries",
+  "filled",
+  "root_canal",
+  "crown",
+  "bridge",
+  "implant",
+];
+
+function applyActionsToCondition(
+  actions: PlannedToothAction[],
+  fallback: ToothCondition
+): { condition: ToothCondition; isExtracted: boolean } {
+  if (actions.includes("implant")) {
+    return {
+      condition: "implant",
+      isExtracted: actions.includes("extraction"),
+    };
+  }
+  if (actions.includes("bridge")) {
+    return { condition: "bridge", isExtracted: false };
+  }
+  if (actions.includes("crown") || actions.includes("veneer")) {
+    return { condition: "crown", isExtracted: false };
+  }
+  if (actions.includes("root_canal")) {
+    return { condition: "root_canal", isExtracted: false };
+  }
+  if (actions.includes("filling")) {
+    return { condition: "filled", isExtracted: false };
+  }
+  if (actions.includes("extraction")) {
+    return { condition: "missing", isExtracted: true };
+  }
+  return {
+    condition: fallback === "missing" ? "implant" : fallback,
+    isExtracted: false,
+  };
+}
 
 export function PatientPresentationClient({ data, token }: Props) {
-  const plan = data?.plan || ({} as any);
-  const clinic = data?.clinic || ({} as any);
+  const plan = useMemo(
+    () => data?.plan || ({} as UltimatePlanDTO["plan"]),
+    [data?.plan]
+  );
+  const clinic = useMemo(
+    () => data?.clinic || ({} as UltimatePlanDTO["clinic"]),
+    [data?.clinic]
+  );
   const initialAccepted = Boolean(data?.accepted);
-  const initialAcceptedAt = data?.accepted_at;
-  const initialSignature = data?.signature || "";
 
-  const visits = Array.isArray(plan?.visits) ? plan.visits : [];
+  const locale = resolvePresentationLocale(plan?.locale, clinic?.locale);
+  const copy = useMemo(() => getPresentationCopy(locale), [locale]);
+  const statusMap = useMemo(() => getToothStatusMap(locale), [locale]);
+
+  const paletteKeyRaw = (plan?.palette || clinic?.palette || "navy")
+    .trim()
+    .toLowerCase();
+  const paletteKey: PaletteKey =
+    paletteKeyRaw === "forest" ||
+    paletteKeyRaw === "rose" ||
+    paletteKeyRaw === "slate"
+      ? paletteKeyRaw
+      : "navy";
+  const palette = PDF_PALETTES[paletteKey];
+  const rawTemplateId =
+    plan?.situation?.template_id || clinic?.template_id || "klinik-minimal";
+  const webTheme = useMemo(
+    () => resolveWebTheme(rawTemplateId, palette),
+    [rawTemplateId, palette]
+  );
+  const brandPrimary = webTheme.primary;
+
+  const visits = useMemo(
+    () => (Array.isArray(plan?.visits) ? plan.visits : []),
+    [plan]
+  );
+
   const allItems = useMemo(() => {
-    const list: any[] = [];
-    visits.forEach((v: any, vIdx: number) => {
+    const list: Array<
+      UltimatePlanDTO["plan"]["items"][number] & { visitTitle?: string }
+    > = [];
+    visits.forEach((v, vIdx) => {
       const parentVisitId = v?.id || `visit-${vIdx + 1}`;
       if (Array.isArray(v?.items)) {
-        v.items.forEach((it: any) => {
+        v.items.forEach((it) => {
           list.push({
             ...it,
-            visit_id: it.visit_id || it.visitId || parentVisitId,
-            visitTitle: v.title || `${v.order_num || vIdx + 1}. Seans`,
+            visit_id: it.visit_id || parentVisitId,
+            visitTitle:
+              v.title || `${v.order_num || vIdx + 1}. ${copy.sessionsUnit}`,
           });
         });
       }
     });
-    // If no visits have items, check top-level plan.items
     if (list.length === 0 && Array.isArray(plan?.items)) {
       return plan.items;
     }
     return list;
-  }, [visits, plan?.items]);
+  }, [visits, plan, copy.sessionsUnit]);
 
-  const rawSituationDoctors = (plan?.situation as { doctors?: any[] } | undefined)?.doctors;
-  const planDoctors: any[] =
-    Array.isArray(rawSituationDoctors) && rawSituationDoctors.length > 0
-      ? rawSituationDoctors.filter((d: any) => d?.name?.trim())
-      : [];
-  const doctor = planDoctors[0] || clinic?.doctor || {};
-  const doctorStats = Array.isArray(doctor?.stats) ? doctor.stats : [];
+  // Build PdfPlanData bridge so we reuse the EXACT PDF algorithms (resolveBookletConfig & resolvePatientDiagnosisMap)
+  const pdfEquivalentData = useMemo<PdfPlanData>(() => {
+    const toTreatmentItem = (
+      it: UltimatePlanDTO["plan"]["items"][number]
+    ): TreatmentItem => ({
+      name: it.treatment_name || "",
+      treatmentName: it.treatment_name || "",
+      toothNumber: it.tooth_number,
+      teeth: it.teeth,
+      description: it.description || "",
+      quantity: it.quantity || 1,
+      unitPrice: it.unit_price || 0,
+      amount: (it.unit_price || 0) * (it.quantity || 1),
+      isPackage: it.is_package,
+    });
+
+    return {
+      clinicName: clinic?.name || "",
+      currency: (plan?.currency as "TRY" | "EUR" | "USD") || "TRY",
+      locale,
+      palette: paletteKey,
+      templateId: webTheme.templateId,
+      showMotifs: Boolean(clinic?.show_motifs),
+      labImageUrl: clinic?.lab?.image_key ? `/api/media/${clinic.lab.image_key}` : null,
+      awardImageUrl: clinic?.awards?.badge_keys?.[0]
+        ? `/api/media/${clinic.awards.badge_keys[0]}`
+        : null,
+      hotelImageUrl: clinic?.hotel?.image_key
+        ? `/api/media/${clinic.hotel.image_key}`
+        : null,
+      diagnoses: (plan?.situation?.tooth_findings || []).map((tf) => ({
+        toothNumber: tf.tooth,
+        condition: tf.status,
+        note: tf.note,
+        status: (tf.status as PdfPlanData["diagnoses"] extends Array<infer U>
+          ? U extends { status: infer S }
+            ? S
+            : never
+          : never) || "intact",
+      })),
+      generalDiagnoses: plan?.situation?.general_diagnoses || plan?.diagnoses || [],
+      items: allItems.map(toTreatmentItem),
+      visits: visits.map((v) => ({
+        id: v.id,
+        title: v.title,
+        phaseLabel: v.phase_label,
+        chartTeeth: v.chart_teeth,
+        items: (v.items || []).map(toTreatmentItem),
+      })),
+    };
+  }, [clinic, plan, locale, paletteKey, webTheme.templateId, allItems, visits]);
+
+  // Exact PDF booklet algorithm (treatment guides, All-on-4, Permanent Bridge)
+  const bookletConfig = useMemo(
+    () => resolveBookletConfig(pdfEquivalentData),
+    [pdfEquivalentData]
+  );
+
+  // Exact PDF doctor resolution algorithm (enriches plan doctors from clinic team directory)
+  const resolvedDoctors = useMemo(
+    () =>
+      resolvePdfDoctors({
+        planDoctors: plan?.situation?.doctors,
+        planDoctor: plan?.situation?.doctor,
+        clinicTeam: clinic?.team,
+        clinicDoctor: clinic?.doctor,
+        resolveMediaUrl: (key) => (key ? `/api/media/${key}` : null),
+      }),
+    [plan, clinic]
+  );
+
+  const primaryDoctor = resolvedDoctors[0];
+  const doctorStats = Array.isArray(primaryDoctor?.stats)
+    ? primaryDoctor.stats
+    : [];
   const reviews = Array.isArray(clinic?.reviews) ? clinic.reviews : [];
-  const beforeAfterCases = Array.isArray(data?.before_after) && data.before_after.length > 0
-    ? data.before_after
-    : Array.isArray(clinic?.before_after)
-      ? clinic.before_after
-      : [];
+  const beforeAfterCases =
+    Array.isArray(data?.before_after) && data.before_after.length > 0
+      ? data.before_after
+      : Array.isArray(clinic?.before_after)
+        ? clinic.before_after
+        : [];
 
   const cta = clinic?.cta || {
     whatsapp_number: "",
@@ -150,117 +331,248 @@ export function PatientPresentationClient({ data, token }: Props) {
     enable_acceptance: true,
   };
 
-  const [accepted] = useState(initialAccepted);
+  // Acceptance state
+  const [accepted, setAccepted] = useState(initialAccepted);
+  const [showAcceptModal, setShowAcceptModal] = useState(false);
+  const [signatureInput, setSignatureInput] = useState(plan?.patient_name || "");
+  const [acceptLoading, setAcceptLoading] = useState(false);
+  const [acceptError, setAcceptError] = useState("");
 
   // 3D Viz Modal state
   const [show3DModal, setShow3DModal] = useState(false);
 
-  // Dental Map State
-  const [selectedVisitFilter, setSelectedVisitFilter] = useState<string>("all");
+  // Interactive Dental Map State: "diagnosis" (Page 8) | "all" (Final) | visit.id (Pages 10/12)
+  const [selectedVisitFilter, setSelectedVisitFilter] = useState<string>(
+    visits.length > 0 ? "all" : "diagnosis"
+  );
   const [selectedTooth, setSelectedTooth] = useState<string | null>(null);
 
-  // Mapping teeth to treatments & findings
-  const { toothTreatmentsMap, toothFindingsMap, allTreatedTeeth } = useMemo(() => {
-    const tMap: Record<string, Array<{ treatmentName: string; visitTitle: string; quantity: number }>> = {};
+  // Exact PDF Page 8 & 9 diagnosis map + item-to-tooth extraction (supports ranges like 16-26 & parentheses)
+  const {
+    diagMap,
+    toothTreatmentsMap,
+    toothFindingsMap,
+    toothConditions,
+    allTreatedTeeth,
+  } = useMemo(() => {
+    const resolvedDiag = resolvePatientDiagnosisMap(pdfEquivalentData);
+    const tMap: Record<
+      string,
+      Array<{ treatmentName: string; visitTitle: string; quantity: number }>
+    > = {};
     const fMap: Record<string, { status: string; note: string }> = {};
+    const condMap: Record<string, ToothConditionKey> = {};
     const treatedSet = new Set<string>();
 
-    // Collect from visits and items
-    visits.forEach((v: any) => {
-      const vTitle = v.title || `${v.order_num}. Seans`;
-      if (Array.isArray(v.chart_teeth)) {
-        v.chart_teeth.forEach((t: string) => treatedSet.add(t));
+    // Populate base clinical diagnosis conditions from PDF diagnosis map
+    for (const tooth of ALL_FDI_TEETH) {
+      const entry = resolvedDiag[tooth];
+      if (entry && entry.condition !== "intact") {
+        condMap[tooth] = entry.condition;
+        fMap[tooth] = {
+          status: entry.label,
+          note: entry.note || "",
+        };
+        treatedSet.add(tooth);
       }
-      if (Array.isArray(v.items)) {
-        v.items.forEach((it: any) => {
-          const teeth = Array.isArray(it.teeth) && it.teeth.length > 0
-            ? it.teeth
-            : it.tooth_number ? [it.tooth_number] : [];
+    }
 
-          teeth.forEach((t: string) => {
-            const cleanT = t.trim();
-            if (!cleanT) return;
-            treatedSet.add(cleanT);
-            if (!tMap[cleanT]) tMap[cleanT] = [];
-            tMap[cleanT].push({
-              treatmentName: it.treatment_name || "Tedavi",
-              visitTitle: vTitle,
-              quantity: it.quantity || 1,
-            });
-          });
+    // Collect treatments using exact PDF extractTeethFromItem (handles ranges & parentheses)
+    const registerItems = (
+      items: UltimatePlanDTO["plan"]["items"],
+      visitTitle: string
+    ) => {
+      items.forEach((it) => {
+        const extracted = extractTeethFromItem({
+          name: it.treatment_name || "",
+          treatmentName: it.treatment_name || "",
+          toothNumber: it.tooth_number,
+          teeth: it.teeth,
+          amount: 0,
         });
-      }
-    });
-
-    // Check plan items if visits were empty
-    if (visits.length === 0 && Array.isArray(plan?.items)) {
-      plan.items.forEach((it: any) => {
-        const teeth = Array.isArray(it.teeth) && it.teeth.length > 0
-          ? it.teeth
-          : it.tooth_number ? [it.tooth_number] : [];
-        teeth.forEach((t: string) => {
-          const cleanT = t.trim();
-          if (!cleanT) return;
-          treatedSet.add(cleanT);
-          if (!tMap[cleanT]) tMap[cleanT] = [];
-          tMap[cleanT].push({
+        extracted.forEach((t) => {
+          treatedSet.add(t);
+          if (!tMap[t]) tMap[t] = [];
+          tMap[t].push({
             treatmentName: it.treatment_name || "Tedavi",
-            visitTitle: "Planlanan İşlem",
+            visitTitle,
             quantity: it.quantity || 1,
           });
         });
       });
-    }
+    };
 
-    // Collect from situation tooth findings
-    if (plan?.situation && Array.isArray(plan.situation.tooth_findings)) {
-      plan.situation.tooth_findings.forEach((tf: any) => {
-        if (tf.tooth) {
-          fMap[tf.tooth] = {
-            status: tf.status || "Mevcut",
-            note: tf.note || "",
-          };
-          treatedSet.add(tf.tooth);
-        }
+    if (visits.length > 0) {
+      visits.forEach((v, vIdx) => {
+        const vTitle = v.title || `${v.order_num || vIdx + 1}. Seans`;
+        (v.chart_teeth || []).forEach((t) => {
+          const clean = t.trim();
+          if (clean) treatedSet.add(clean);
+        });
+        registerItems(v.items || [], vTitle);
       });
+    } else if (Array.isArray(plan?.items)) {
+      registerItems(plan.items, "Planlanan İşlem");
     }
 
     return {
+      diagMap: resolvedDiag,
       toothTreatmentsMap: tMap,
       toothFindingsMap: fMap,
+      toothConditions: condMap,
       allTreatedTeeth: Array.from(treatedSet),
     };
-  }, [visits, plan]);
+  }, [pdfEquivalentData, visits, plan]);
 
-  // Teeth active for currently selected visit filter
-  const activeTeethForFilter = useMemo(() => {
-    if (selectedVisitFilter === "all") return allTreatedTeeth;
-    const matchingVisit = visits.find((v: any) => v.id === selectedVisitFilter);
-    if (!matchingVisit) return allTreatedTeeth;
+  // Exact PDF Visit Progression Algorithm (mirrors PdfVisitOdontogram for diagnosis / visit N / final state)
+  const odontogramVisualMap = useMemo(() => {
+    const result: Record<
+      string,
+      {
+        condition: ToothCondition;
+        isHighlighted: boolean;
+        isExtracted: boolean;
+      }
+    > = {};
 
-    const set = new Set<string>();
-    if (Array.isArray(matchingVisit.chart_teeth)) {
-      matchingVisit.chart_teeth.forEach((t: string) => set.add(t));
+    const collectActions = (
+      items: UltimatePlanDTO["plan"]["items"],
+      chartTeeth?: string[]
+    ) => {
+      const actionsByTooth = new Map<string, PlannedToothAction[]>();
+      const highlighted = new Set<string>(chartTeeth || []);
+      for (const it of items) {
+        const tItem: TreatmentItem = {
+          name: it.treatment_name || "",
+          treatmentName: it.treatment_name || "",
+          toothNumber: it.tooth_number,
+          teeth: it.teeth,
+          amount: 0,
+        };
+        const teeth = extractTeethFromItem(tItem);
+        const action = inferActionFromItem(tItem);
+        for (const t of teeth) {
+          highlighted.add(t);
+          const list = actionsByTooth.get(t) || [];
+          if (!list.includes(action)) list.push(action);
+          actionsByTooth.set(t, list);
+        }
+      }
+      return { actionsByTooth, highlighted };
+    };
+
+    if (selectedVisitFilter === "diagnosis") {
+      for (const t of ALL_FDI_TEETH) {
+        const base = (diagMap[t]?.condition || "intact") as ToothCondition;
+        result[t] = {
+          condition: base,
+          isHighlighted: base !== "intact",
+          isExtracted: base === "missing",
+        };
+      }
+      return result;
     }
-    if (Array.isArray(matchingVisit.items)) {
-      matchingVisit.items.forEach((it: any) => {
-        const teeth = Array.isArray(it.teeth) && it.teeth.length > 0
-          ? it.teeth
-          : it.tooth_number ? [it.tooth_number] : [];
-        teeth.forEach((t: string) => set.add(t.trim()));
-      });
-    }
-    return Array.from(set);
-  }, [selectedVisitFilter, visits, allTreatedTeeth]);
 
-  // Set default selected tooth to first treated tooth if available
+    const activeVisitIdx =
+      selectedVisitFilter === "all"
+        ? visits.length - 1
+        : visits.findIndex((v) => v.id === selectedVisitFilter);
+
+    // Accumulate prior visits' actions
+    const priorActionsByTooth = new Map<string, PlannedToothAction[]>();
+    if (selectedVisitFilter !== "all" && activeVisitIdx > 0) {
+      for (let i = 0; i < activeVisitIdx; i++) {
+        const v = visits[i];
+        if (!v) continue;
+        const { actionsByTooth } = collectActions(v.items || [], v.chart_teeth);
+        actionsByTooth.forEach((acts, t) => {
+          const existing = priorActionsByTooth.get(t) || [];
+          acts.forEach((a) => {
+            if (!existing.includes(a)) existing.push(a);
+          });
+          priorActionsByTooth.set(t, existing);
+        });
+      }
+    }
+
+    // Current scope items (single visit or all items)
+    const activeItems =
+      selectedVisitFilter === "all"
+        ? allItems
+        : visits[activeVisitIdx]?.items || [];
+    const activeChartTeeth =
+      selectedVisitFilter === "all"
+        ? visits.flatMap((v) => v.chart_teeth || [])
+        : visits[activeVisitIdx]?.chart_teeth || [];
+
+    const { actionsByTooth, highlighted } = collectActions(
+      activeItems,
+      activeChartTeeth
+    );
+
+    for (const t of ALL_FDI_TEETH) {
+      const base = (diagMap[t]?.condition || "intact") as ToothCondition;
+      const curActions = actionsByTooth.get(t) || [];
+      const priorActions = priorActionsByTooth.get(t) || [];
+
+      if (curActions.length > 0) {
+        const applied = applyActionsToCondition(curActions, base);
+        result[t] = {
+          condition: applied.condition,
+          isHighlighted: true,
+          isExtracted: applied.isExtracted,
+        };
+      } else if (highlighted.has(t)) {
+        result[t] = {
+          condition:
+            base === "missing" ? "implant" : base === "caries" ? "filled" : base,
+          isHighlighted: true,
+          isExtracted: false,
+        };
+      } else if (priorActions.length > 0) {
+        const applied = applyActionsToCondition(priorActions, base);
+        result[t] = {
+          condition: applied.condition,
+          isHighlighted: false,
+          isExtracted: false,
+        };
+      } else {
+        result[t] = {
+          condition: base,
+          isHighlighted: false,
+          isExtracted: false,
+        };
+      }
+    }
+
+    return result;
+  }, [selectedVisitFilter, diagMap, visits, allItems]);
+
+  // Condition counts for the active odontogram view (mirrors PDF Page 8 legend counts)
+  const activeConditionCounts = useMemo(() => {
+    const counts: Partial<Record<ToothConditionKey, number>> = {};
+    for (const t of ALL_FDI_TEETH) {
+      const c = (odontogramVisualMap[t]?.condition || "intact") as ToothConditionKey;
+      counts[c] = (counts[c] || 0) + 1;
+    }
+    return counts;
+  }, [odontogramVisualMap]);
+
+  const generalDiagnoses = useMemo(() => {
+    const fromSit = Array.isArray(plan?.situation?.general_diagnoses)
+      ? plan.situation.general_diagnoses
+      : [];
+    const fromPlan = Array.isArray(plan?.diagnoses) ? plan.diagnoses : [];
+    const merged = fromSit.length > 0 ? fromSit : fromPlan;
+    return merged.map((d) => d.trim()).filter(Boolean);
+  }, [plan]);
+
   useEffect(() => {
     if (!selectedTooth && allTreatedTeeth.length > 0) {
       setSelectedTooth(allTreatedTeeth[0] ?? null);
     }
   }, [allTreatedTeeth, selectedTooth]);
 
-  // Send telemetry: opened & check if direct 3D simulation launch was requested via QR code or Watch Now button (?viz=1 / ?sim=1 / #3d)
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -306,7 +618,22 @@ export function PatientPresentationClient({ data, token }: Props) {
     setShow3DModal(true);
   };
 
-  // Close 3D Modal on Escape key
+  const handleAcceptSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const sig = signatureInput.trim();
+    if (!sig || !token) return;
+    setAcceptLoading(true);
+    setAcceptError("");
+    const res = await acceptPublicPlanAction(token, sig);
+    setAcceptLoading(false);
+    if (res.success) {
+      setAccepted(true);
+      setShowAcceptModal(false);
+    } else {
+      setAcceptError(res.error || "Onay kaydedilemedi.");
+    }
+  };
+
   useEffect(() => {
     if (!show3DModal) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -316,63 +643,199 @@ export function PatientPresentationClient({ data, token }: Props) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [show3DModal]);
 
-  // Map visits & plan items to Studio format for the 3D simulation module
   const mappedVisits = useMemo<StudioVisit[]>(() => {
-    return visits.map((v: any, idx: number) => ({
+    return visits.map((v, idx) => ({
       id: v.id || `visit-${idx + 1}`,
-      orderNum: v.order_num ?? v.orderNum ?? idx + 1,
+      orderNum: v.order_num ?? idx + 1,
       title: v.title || `${v.order_num || idx + 1}. Seans`,
-      phaseLabel: v.phase_label || v.phaseLabel || `${idx + 1}. Aşama`,
-      healingNote: v.healing_note || v.healingNote || "",
-      chartTeeth: Array.isArray(v.chart_teeth)
-        ? v.chart_teeth
-        : Array.isArray(v.chartTeeth)
-          ? v.chartTeeth
-          : [],
+      phaseLabel: v.phase_label || `${idx + 1}. Aşama`,
+      healingNote: v.healing_note || "",
+      chartTeeth: Array.isArray(v.chart_teeth) ? v.chart_teeth : [],
     }));
   }, [visits]);
 
   const mappedPlanItems = useMemo<StudioPlanItem[]>(() => {
     const firstVisitId = mappedVisits[0]?.id || "v-default";
-    return allItems.map((it: any, idx: number) => {
-      const teeth =
-        Array.isArray(it.teeth) && it.teeth.length > 0
-          ? it.teeth
-          : it.tooth_number
-            ? [it.tooth_number]
-            : [];
+    return allItems.map((it, idx) => {
+      const teeth = extractTeethFromItem({
+        name: it.treatment_name || "",
+        treatmentName: it.treatment_name || "",
+        toothNumber: it.tooth_number,
+        teeth: it.teeth,
+        amount: 0,
+      });
       return {
         id: it.id || `item-${idx + 1}`,
-        visitId: it.visit_id || it.visitId || firstVisitId,
-        treatmentName: it.treatment_name || it.treatmentName || "Tedavi",
-        treatmentType: it.treatment_type || it.treatmentType || "other",
+        visitId: it.visit_id || firstVisitId,
+        treatmentName: it.treatment_name || "Tedavi",
+        treatmentType: "other",
         teeth,
         quantity: it.quantity || 1,
-        unitPrice: it.unit_price || it.unitPrice || 0,
-        animationCode: it.animation_code || it.animationCode,
+        unitPrice: it.unit_price || 0,
+        animationCode: it.animation_code,
         description: it.description || "",
       };
     });
   }, [allItems, mappedVisits]);
 
-  const cleanPhone = (cta.phone_number || clinic?.phone || "").replace(/[^\d]/g, "");
-  const cleanWhatsApp = (cta.whatsapp_number || clinic?.phone || "").replace(/[^\d]/g, "");
+  const cleanPhone = (cta.phone_number || clinic?.phone || "").replace(
+    /[^\d]/g,
+    ""
+  );
+  const cleanWhatsApp = (cta.whatsapp_number || clinic?.phone || "").replace(
+    /[^\d]/g,
+    ""
+  );
 
   const patientDisplayName = plan?.patient_name || "Değerli Hastamız";
   const clinicDisplayName = clinic?.name || "Treatment Plus";
+  const localizedSlogan = localizeClinicSlogan(clinic?.slogan, locale);
+  const planDateStr = plan?.created_at
+    ? new Date(plan.created_at).toLocaleDateString(
+        locale === "en" ? "en-GB" : "tr-TR",
+        { day: "2-digit", month: "short", year: "numeric" }
+      )
+    : "";
 
   const waMessage = encodeURIComponent(
-    `Merhaba ${clinicDisplayName}, ben ${patientDisplayName}. Bana iletilen tedavi planımı inceledim, görüşmek istiyorum.`
+    cta.whatsapp_message ||
+      `Merhaba ${clinicDisplayName}, ben ${patientDisplayName}. Bana iletilen tedavi planımı inceledim, görüşmek istiyorum.`
   );
+  const waUrl = cleanWhatsApp
+    ? `https://wa.me/${cleanWhatsApp}?text=${waMessage}`
+    : "";
 
-  const waUrl = cleanWhatsApp ? `https://wa.me/${cleanWhatsApp}?text=${waMessage}` : "";
+  const navItems = [
+    { href: "#overview", label: copy.nav.overview },
+    { href: "#clinic-about", label: copy.nav.clinic },
+    { href: "#dental-map", label: copy.nav.odontogram },
+    { href: "#visits-plan", label: copy.nav.visits },
+    { href: "#simulation-3d", label: copy.nav.simulation },
+    { href: "#treatment-guide", label: copy.nav.guide },
+    { href: "#investment-summary", label: copy.nav.investment },
+    { href: "#clinic-contact", label: copy.nav.contact },
+  ];
+
+  const renderAnatomicalArch = (
+    teeth: readonly string[],
+    jaw: "upper" | "lower"
+  ) => {
+    const isUpper = jaw === "upper";
+    return (
+      <div
+        className="grid grid-cols-16 gap-0.5 sm:gap-1 items-center justify-items-center w-full"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(16, minmax(0, 1fr))",
+        }}
+      >
+        {teeth.map((tooth, idx) => {
+          const vis = odontogramVisualMap[tooth] || {
+            condition: "intact" as ToothCondition,
+            isHighlighted: false,
+            isExtracted: false,
+          };
+          const cond = vis.condition;
+          const isSelected = selectedTooth === tooth;
+          const meta = TOOTH_METADATA[tooth];
+          const prevTooth = idx > 0 ? teeth[idx - 1] : undefined;
+          const nextTooth = idx < teeth.length - 1 ? teeth[idx + 1] : undefined;
+          const prevCond = prevTooth
+            ? odontogramVisualMap[prevTooth]?.condition
+            : undefined;
+          const nextCond = nextTooth
+            ? odontogramVisualMap[nextTooth]?.condition
+            : undefined;
+
+          const connectLeft =
+            cond === "bridge" &&
+            (prevCond === "bridge" ||
+              prevCond === "crown" ||
+              prevCond === "implant");
+          const connectRight =
+            cond === "bridge" &&
+            (nextCond === "bridge" ||
+              nextCond === "crown" ||
+              nextCond === "implant");
+
+          const statusMeta = statusMap[cond as ToothConditionKey] || statusMap.intact;
+
+          const numberBadge = (
+            <span
+              className={`inline-flex items-center justify-center size-5 rounded-full text-[10px] font-mono font-bold leading-none transition ${
+                isSelected
+                  ? "bg-slate-900 text-white shadow-xs scale-110"
+                  : vis.isExtracted
+                    ? "bg-rose-100 text-rose-700 border border-rose-400"
+                    : vis.isHighlighted
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-500"
+                      : cond === "missing"
+                        ? "text-slate-300 line-through"
+                        : "text-slate-500"
+              }`}
+            >
+              {tooth}
+            </span>
+          );
+
+          const toothGraphic = (
+            <div className="h-[52px] sm:h-[58px] w-full max-w-[34px] flex items-center justify-center">
+              <AnatomicalToothSvg
+                fdi={`web-${selectedVisitFilter}-${tooth}`}
+                jaw={jaw}
+                type={meta?.type || "molar"}
+                condition={cond}
+                isSelected={isSelected || (vis.isHighlighted && !vis.isExtracted)}
+                hasTreatments={vis.isHighlighted && !vis.isExtracted}
+                connectLeft={connectLeft}
+                connectRight={connectRight}
+              />
+            </div>
+          );
+
+          return (
+            <button
+              key={tooth}
+              type="button"
+              onClick={() => setSelectedTooth(tooth)}
+              title={`${tooth} - ${TOOTH_NAMES[tooth] || ""} (${statusMeta.label})`}
+              className={`flex flex-col items-center justify-center w-full rounded-xl py-1 transition cursor-pointer ${
+                isSelected
+                  ? "bg-white ring-2 ring-slate-900/25 shadow-xs z-10"
+                  : "hover:bg-white/80"
+              }`}
+            >
+              {isUpper ? (
+                <>
+                  {toothGraphic}
+                  <div className="mt-1">{numberBadge}</div>
+                </>
+              ) : (
+                <>
+                  <div className="mb-1">{numberBadge}</div>
+                  {toothGraphic}
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 selection:bg-slate-900 selection:text-white pb-16 font-sans">
-      {/* 1. Header (Sticky & High-End Minimalist) */}
-      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 sm:px-6 transition-all duration-200">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
+    <div
+      dir={locale === "ar" ? "rtl" : "ltr"}
+      className="min-h-screen text-slate-900 selection:bg-slate-900 selection:text-white pb-20 font-sans scroll-smooth"
+      style={{ backgroundColor: webTheme.pageBg }}
+    >
+      {/* 1. STICKY MINIMALIST HEADER + QUICK-JUMP SECTION NAV */}
+      <header
+        className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b transition-all"
+        style={{ borderColor: webTheme.cardBorder }}
+      >
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             {clinic?.logo_key ? (
               <img
                 src={`/api/media/${clinic.logo_key}`}
@@ -380,28 +843,34 @@ export function PatientPresentationClient({ data, token }: Props) {
                 className="h-9 w-auto max-w-[130px] object-contain rounded-lg"
               />
             ) : (
-              <div className="size-9 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center shadow-xs tracking-wider">
+              <div
+                className="size-9 shrink-0 rounded-xl font-bold text-xs flex items-center justify-center shadow-xs tracking-wider"
+                style={{
+                  background: webTheme.bannerBg,
+                  color: webTheme.bannerText,
+                }}
+              >
                 {clinicDisplayName.slice(0, 2).toUpperCase()}
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="text-sm font-bold text-slate-900 leading-tight">
+                <h1 className="text-sm font-bold text-slate-900 leading-tight truncate">
                   {clinicDisplayName}
                 </h1>
-                <span className="inline-flex items-center rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/60">
-                  Doğrulandı
+                <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/60">
+                  {copy.verified}
                 </span>
               </div>
-              {clinic?.slogan && (
+              {localizedSlogan && (
                 <p className="text-[11px] text-slate-500 font-normal truncate max-w-[180px] sm:max-w-xs">
-                  {clinic.slogan}
+                  {localizedSlogan}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {waUrl && (
               <a
                 href={waUrl}
@@ -411,268 +880,471 @@ export function PatientPresentationClient({ data, token }: Props) {
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition active:scale-95"
               >
                 <MessageCircle className="size-3.5" />
-                <span className="hidden sm:inline">WhatsApp İletişim</span>
+                <span className="hidden sm:inline">{copy.whatsappCta}</span>
               </a>
             )}
-
             {cleanPhone && (
               <a
                 href={`tel:${cleanPhone}`}
                 onClick={() => handleTrackCTA("phone_header")}
                 className="inline-flex size-8.5 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-2xs"
-                title="Kliniği Ara"
+                title={copy.phoneLabel}
               >
                 <Phone className="size-3.5" />
               </a>
             )}
           </div>
         </div>
+
+        {/* Subtle Quick-Jump Navigation Pills */}
+        <div
+          className="border-t"
+          style={{
+            borderColor: webTheme.cardBorder,
+            backgroundColor: webTheme.surfaceBg,
+          }}
+        >
+          <nav className="max-w-4xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs border border-transparent hover:border-slate-200/80 transition"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </div>
       </header>
 
-      {/* Main Container */}
+      {/* MAIN CONTAINER — Follows Exact PDF Booklet Page Flow (Pages 1 → 24) */}
       <main className="max-w-4xl mx-auto px-4 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
-        {/* 2. Hero Patient Card (Aesthetic & Reassuring) */}
-        <section className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-              <Sparkles className="size-3.5 text-slate-800" />
-              Kişiye Özel Tedavi Planı
-            </span>
-            {accepted && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
-                <CheckCircle2 className="size-3.5 text-emerald-600" />
-                Plan Onaylandı
-              </span>
+        {/* PAGE 1: COVER / HERO PATIENT CARD */}
+        <section
+          id="overview"
+          className="relative overflow-hidden rounded-3xl border bg-white shadow-xs"
+          style={{ borderColor: webTheme.cardBorder }}
+        >
+          <div
+            className="h-1.5 w-full"
+            style={{
+              background: `linear-gradient(90deg, ${webTheme.primary} 0%, ${webTheme.accent} 100%)`,
+            }}
+          />
+
+          <ThemeHeroMotif theme={webTheme} />
+
+          {clinic?.cover_key && (
+            <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-slate-900">
+              <img
+                src={`/api/media/${clinic.cover_key}`}
+                alt={clinicDisplayName}
+                className="size-full object-cover opacity-85"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-white via-white/20 to-transparent" />
+            </div>
+          )}
+
+          <div className="relative p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+                  style={{
+                    backgroundColor: webTheme.badgeBg,
+                    color: webTheme.badgeText,
+                  }}
+                >
+                  <Sparkles
+                    className="size-3.5"
+                    style={{ color: webTheme.accent }}
+                  />
+                  {copy.personalizedBadge}
+                </span>
+                {accepted && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                    <CheckCircle2 className="size-3.5 text-emerald-600" />
+                    {copy.planAcceptedBadge}
+                  </span>
+                )}
+              </div>
+
+              {planDateStr && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                  <Calendar className="size-3.5" />
+                  {planDateStr}
+                </span>
+              )}
+            </div>
+
+            <h2 className="mt-3 text-2xl sm:text-3xl text-slate-900 font-extrabold tracking-tight">
+              {copy.dearPrefix} {patientDisplayName}
+            </h2>
+            {plan?.title && (
+              <p
+                className="mt-1 text-sm sm:text-base font-semibold"
+                style={{ color: brandPrimary }}
+              >
+                {plan.title}
+              </p>
             )}
-          </div>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed font-normal max-w-2xl">
+              {copy.heroSubtitle}
+            </p>
 
-          <h2 className="mt-3 text-2xl sm:text-3xl text-slate-900 font-extrabold tracking-tight">
-            Sayın {patientDisplayName}
-          </h2>
-          <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-            Ağız ve diş sağlığınız için kliniğimiz tarafından hazırlanan interaktif tedavi planı, diş haritası ve seans detayları.
-          </p>
+            <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 border-t border-slate-100">
+              <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {copy.kpiVisits}
+                </span>
+                <p className="mt-1 text-sm font-bold text-slate-900">
+                  {visits.length > 0
+                    ? `${visits.length} ${copy.sessionsUnit}`
+                    : copy.planning}
+                </p>
+              </div>
 
-          {/* Key Metrics Grid */}
-          <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 border-t border-slate-100">
-            <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Tedavi Süreci
-              </span>
-              <p className="mt-1 text-sm font-bold text-slate-900">
-                {visits.length > 0 ? `${visits.length} Seans` : "Planlanıyor"}
-              </p>
-            </div>
+              <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {copy.kpiProcedures}
+                </span>
+                <p className="mt-1 text-sm font-bold text-slate-900">
+                  {allItems.length > 0
+                    ? `${allItems.length} ${copy.proceduresUnit}`
+                    : copy.inReview}
+                </p>
+              </div>
 
-            <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                İşlem Adedi
-              </span>
-              <p className="mt-1 text-sm font-bold text-slate-900">
-                {allItems.length > 0 ? `${allItems.length} Prosedür` : "İncelemede"}
-              </p>
-            </div>
+              <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {copy.kpiDoctor}
+                </span>
+                <p className="mt-1 text-sm font-bold text-slate-900 truncate">
+                  {primaryDoctor?.name || clinic?.signer_name || clinicDisplayName}
+                </p>
+              </div>
 
-            <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Sorumlu Hekim
-              </span>
-              <p className="mt-1 text-sm font-bold text-slate-900 truncate">
-                {doctor?.name || clinic?.signer_name || clinicDisplayName}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-slate-900 text-white p-3.5 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Toplam Tutar
-              </span>
-              <p className="mt-1 text-sm sm:text-base font-extrabold">
-                {formatCurrency(plan?.totals_grand, plan?.currency)}
-              </p>
+              <div
+                className="rounded-2xl p-3.5 shadow-xs"
+                style={{
+                  background: webTheme.bannerBg,
+                  color: webTheme.bannerText,
+                }}
+              >
+                <span
+                  className="text-[10px] font-bold uppercase tracking-wider"
+                  style={{ color: webTheme.bannerMuted }}
+                >
+                  {copy.kpiTotal}
+                </span>
+                <p className="mt-1 text-sm sm:text-base font-extrabold">
+                  {formatCurrency(plan?.totals_grand, plan?.currency, locale)}
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 3. Doctor's Personal Welcome Note */}
-        {(plan?.welcome_letter || clinic?.welcome_body) && (
-          <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-7 shadow-xs">
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-slate-100 text-slate-900">
-                <HeartHandshake className="size-4.5" />
+        {/* PAGES 2 & 3: WELCOME LETTER & COORDINATOR */}
+        {(plan?.welcome_letter ||
+          clinic?.welcome_body ||
+          clinic?.coordinator_key) && (
+          <section
+            className="rounded-3xl border bg-white p-6 sm:p-7 shadow-xs space-y-4"
+            style={{ borderColor: webTheme.cardBorder }}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-slate-100 text-slate-900">
+                  <HeartHandshake
+                    className="size-4.5"
+                    style={{ color: brandPrimary }}
+                  />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {copy.welcomeEyebrow}
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {primaryDoctor?.name ||
+                      clinic?.signer_name ||
+                      clinicDisplayName}
+                  </h3>
+                  {(primaryDoctor?.title || clinic?.signer_title) && (
+                    <p className="text-[11px] text-slate-500">
+                      {primaryDoctor?.title || clinic?.signer_title}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Hekiminizden Mesaj
-                </span>
-                <h3 className="text-sm font-bold text-slate-900">
-                  {doctor?.name || clinic?.signer_name || clinicDisplayName}
-                </h3>
+
+              {clinic?.coordinator_key && (
+                <div className="flex items-center gap-2.5 rounded-2xl bg-slate-50 border border-slate-100 px-3 py-2 self-start sm:self-auto">
+                  <img
+                    src={`/api/media/${clinic.coordinator_key}`}
+                    alt={copy.coordinatorBadge}
+                    className="size-9 rounded-xl object-cover border border-slate-200"
+                  />
+                  <div>
+                    <div className="text-[11px] font-bold text-slate-900 flex items-center gap-1">
+                      <UserCheck className="size-3 text-emerald-600" />
+                      {copy.coordinatorBadge}
+                    </div>
+                    <p className="text-[10px] text-slate-500 max-w-[180px] leading-snug">
+                      {copy.coordinatorSub}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {(plan?.welcome_letter || clinic?.welcome_body) && (
+              <div className="text-xs sm:text-sm leading-relaxed text-slate-700 whitespace-pre-line font-normal">
+                {plan?.welcome_letter || clinic?.welcome_body}
               </div>
-            </div>
-            <div className="mt-3.5 text-xs sm:text-sm leading-relaxed text-slate-700 whitespace-pre-line font-normal">
-              {plan?.welcome_letter || clinic?.welcome_body}
-            </div>
+            )}
           </section>
         )}
 
-        {/* 4. İNTERAKTİF DİŞ HARİTASI (Interactive Dental Odontogram Map) */}
-        <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-5">
+        {/* PAGES 4 & 5: ABOUT CLINIC & CLINIC IN NUMBERS */}
+        <AboutClinicAndStatsSection
+          clinic={clinic}
+          copy={copy}
+          theme={webTheme}
+        />
+
+        {/* PAGES 6 & 7: LEAD DOCTOR(S) & SPECIALIST TEAM (Resolved via resolvePdfDoctors) */}
+        {resolvedDoctors.length > 0 && (
+          <section
+            className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-5"
+            style={{ borderColor: webTheme.cardBorder }}
+          >
+            {resolvedDoctors.length > 1 ? (
+              <div className="space-y-4">
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                  <ShieldCheck className="size-3 text-slate-900" />
+                  Sorumlu Hekimler ({resolvedDoctors.length})
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {resolvedDoctors.map((doc, dIdx) => (
+                    <div
+                      key={`${doc.name}-${dIdx}`}
+                      className="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5"
+                    >
+                      {doc.photoUrl ? (
+                        <img
+                          src={doc.photoUrl}
+                          alt={doc.name || "Hekim"}
+                          className="size-14 shrink-0 rounded-xl object-cover border border-slate-200"
+                        />
+                      ) : (
+                        <div
+                          className="size-14 shrink-0 rounded-xl text-white flex items-center justify-center font-bold"
+                          style={{ backgroundColor: brandPrimary }}
+                        >
+                          <Stethoscope className="size-6 text-white" />
+                        </div>
+                      )}
+                      <div className="min-w-0 space-y-0.5">
+                        <h4 className="text-sm font-bold text-slate-900 leading-snug truncate">
+                          {doc.name}
+                        </h4>
+                        <p className="text-xs text-slate-500 font-medium">
+                          {doc.title || "Diş Hekimi"}{" "}
+                          {doc.subtitle ? `• ${doc.subtitle}` : ""}
+                        </p>
+                        {doc.bio && (
+                          <p className="text-[11px] text-slate-500 line-clamp-2 pt-0.5">
+                            {doc.bio}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
+                  {primaryDoctor?.photoUrl ? (
+                    <img
+                      src={primaryDoctor.photoUrl}
+                      alt={primaryDoctor.name || "Hekim"}
+                      className="size-16 rounded-2xl object-cover border border-slate-200"
+                    />
+                  ) : (
+                    <div
+                      className="size-16 rounded-2xl text-white flex items-center justify-center font-bold text-lg"
+                      style={{ backgroundColor: brandPrimary }}
+                    >
+                      <Stethoscope className="size-7 text-white" />
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                      <ShieldCheck className="size-3 text-slate-900" />
+                      Tedavi Sorumlusu & Başhekim
+                    </span>
+                    <h4 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                      {primaryDoctor?.name ||
+                        clinic?.signer_name ||
+                        clinicDisplayName}
+                    </h4>
+                    <p className="text-xs text-slate-500 font-medium">
+                      {primaryDoctor?.title ||
+                        clinic?.signer_title ||
+                        "Diş Hekimi"}{" "}
+                      {primaryDoctor?.subtitle
+                        ? `• ${primaryDoctor.subtitle}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+
+                {primaryDoctor?.bio && (
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-light">
+                    {primaryDoctor.bio}
+                  </p>
+                )}
+
+                {doctorStats.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                    {doctorStats.slice(0, 3).map((st, sIdx) => (
+                      <div
+                        key={sIdx}
+                        className="rounded-2xl bg-slate-50 p-3.5 text-center border border-slate-100"
+                      >
+                        <div
+                          className="text-base font-extrabold"
+                          style={{ color: brandPrimary }}
+                        >
+                          {st.value}
+                        </div>
+                        <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mt-0.5">
+                          {st.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {/* PAGES 8 & 9: ANATOMICAL FDI ODONTOGRAM + VISIT PROGRESSION + DIAGNOSIS + X-RAY */}
+        <section
+          id="dental-map"
+          className="overflow-hidden rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-5"
+          style={{ borderColor: webTheme.cardBorder }}
+        >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg bg-slate-900 text-white">
+                <span
+                  className="flex size-7 items-center justify-center rounded-lg text-white"
+                  style={{ backgroundColor: brandPrimary }}
+                >
                   <Layers className="size-3.5" />
                 </span>
                 <h3 className="text-base font-bold text-slate-900">
-                  Kişiselleştirilmiş Diş Haritanız
+                  {copy.dentalMapTitle}
                 </h3>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
-                Planlanan işlemlerin çene üzerindeki dağılımı. Dişlerin üzerine tıklayarak yapılacak işlemleri görebilirsiniz.
+                {copy.dentalMapSubtitle}
               </p>
             </div>
 
-            {/* Visit Filter Pills */}
-            {visits.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+            {/* Progression Filter Pills: Mevcut Durum (Page 8) | Tüm Tedavi | 1. Seans (Page 10) | 2. Seans (Page 12) */}
+            <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setSelectedVisitFilter("diagnosis")}
+                className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+                  selectedVisitFilter === "diagnosis"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {copy.currentDiagnosisTab}
+              </button>
+              {visits.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setSelectedVisitFilter("all")}
-                  className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${selectedVisitFilter === "all"
+                  className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+                    selectedVisitFilter === "all"
                       ? "bg-slate-900 text-white shadow-xs"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}
+                  }`}
                 >
-                  Tüm Dişler ({allTreatedTeeth.length})
+                  {copy.allPlannedTab}
                 </button>
-                {visits.map((v: any, idx: number) => {
-                  const isCurrent = selectedVisitFilter === v.id;
-                  return (
-                    <button
-                      key={v.id || idx}
-                      type="button"
-                      onClick={() => setSelectedVisitFilter(v.id)}
-                      className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${isCurrent
-                          ? "bg-slate-900 text-white shadow-xs"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                        }`}
-                    >
-                      {idx + 1}. Seans
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+              )}
+              {visits.map((v, idx) => {
+                const isCurrent = selectedVisitFilter === v.id;
+                return (
+                  <button
+                    key={v.id || idx}
+                    type="button"
+                    onClick={() => setSelectedVisitFilter(v.id)}
+                    className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+                      isCurrent
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {idx + 1}. {copy.sessionsUnit}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Dental Odontogram Grid (Responsive Container) */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-6 space-y-6">
-            <div className="min-w-[620px] space-y-6">
-              {/* Üst Çene (Upper Arch) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">
-                  <span>Sağ Üst</span>
-                  <span className="font-extrabold text-slate-600">Üst Çene (Maksilla)</span>
-                  <span>Sol Üst</span>
-                </div>
-                <div className="grid grid-cols-16 gap-1 sm:gap-1.5">
-                  {UPPER_TEETH.map((tooth) => {
-                    const isTreated = allTreatedTeeth.includes(tooth);
-                    const isFiltered = activeTeethForFilter.includes(tooth);
-                    const isSelected = selectedTooth === tooth;
+          {/* Color-coded Clinical Legend with Live Counts (Mirrors PDF Page 8 Legend) */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[11px] text-slate-600">
+            {LEGEND_KEYS.filter(
+              (k) =>
+                k === "intact" ||
+                k === "missing" ||
+                (activeConditionCounts[k] || 0) > 0
+            ).map((k) => {
+              const meta = statusMap[k];
+              const count = activeConditionCounts[k] || 0;
+              return (
+                <span key={k} className="inline-flex items-center gap-1.5">
+                  <span
+                    className="size-2 rounded-full shrink-0"
+                    style={{ backgroundColor: meta.dotColor }}
+                  />
+                  <span>{meta.label}</span>
+                  {count > 0 && (
+                    <span className="font-mono text-[10px] text-slate-400">
+                      ({count})
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
 
-                    return (
-                      <button
-                        key={tooth}
-                        type="button"
-                        onClick={() => setSelectedTooth(tooth)}
-                        title={`${tooth} - ${TOOTH_NAMES[tooth] || ""}`}
-                        className={`group relative flex flex-col items-center justify-center rounded-xl p-1 sm:p-1.5 transition-all duration-150 cursor-pointer ${isSelected
-                            ? "bg-slate-900 text-white ring-2 ring-slate-900/30 scale-105 z-10 shadow-sm"
-                            : isFiltered
-                              ? "bg-white text-slate-900 border-2 border-slate-900 font-bold shadow-2xs hover:scale-105"
-                              : isTreated
-                                ? "bg-white/80 text-slate-700 border border-slate-300 opacity-60"
-                                : "bg-white/40 text-slate-400 border border-slate-200/60 hover:bg-white/70"
-                          }`}
-                      >
-                        {/* Tooth Crown Representation */}
-                        <svg
-                          className={`size-3.5 sm:size-4 mb-0.5 transition ${isSelected ? "text-white" : isFiltered ? "text-slate-900" : "text-slate-400"
-                            }`}
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                        >
-                          <path d="M12 2C8 2 6 4 6 7c0 3 1 6 2 9 1 3 1 6 2 6s2-4 2-6c0-2 1-6 2-9 1-3 0-5-2-7zm-4 4c0-1.5 1-2.5 3-2.5s3 1 3 2.5-1 3-3 3-3-1.5-3-3z" />
-                        </svg>
-                        <span className="text-[10px] sm:text-xs font-mono font-bold leading-none">
-                          {tooth}
-                        </span>
-                        {isFiltered && (
-                          <span className={`size-1 rounded-full mt-0.5 ${isSelected ? "bg-cyan-300" : "bg-slate-900"}`} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+          {/* Real Anatomical FDI Odontogram (AnatomicalToothSvg + Bridge Connectors + Visit Progression) */}
+          <div className="overflow-x-auto rounded-2xl border border-slate-100 bg-slate-50/70 p-3 sm:p-5">
+            <div className="min-w-[640px] space-y-2">
+              {renderAnatomicalArch(UPPER_TEETH_FDI, "upper")}
 
-              {/* Orta Ayrım Çizgisi */}
-              <div className="relative flex items-center justify-center">
-                <div className="w-full border-t border-slate-200" />
-                <span className="absolute bg-slate-50 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                  Isırma Hattı
+              <div className="my-2 border-t border-slate-300/80 flex items-center justify-between px-1 pt-1">
+                <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                  {copy.rightSideLabel}
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                  {copy.leftSideLabel}
                 </span>
               </div>
 
-              {/* Alt Çene (Lower Arch) */}
-              <div className="space-y-2">
-                <div className="grid grid-cols-16 gap-1 sm:gap-1.5">
-                  {LOWER_TEETH.map((tooth) => {
-                    const isTreated = allTreatedTeeth.includes(tooth);
-                    const isFiltered = activeTeethForFilter.includes(tooth);
-                    const isSelected = selectedTooth === tooth;
-
-                    return (
-                      <button
-                        key={tooth}
-                        type="button"
-                        onClick={() => setSelectedTooth(tooth)}
-                        title={`${tooth} - ${TOOTH_NAMES[tooth] || ""}`}
-                        className={`group relative flex flex-col items-center justify-center rounded-xl p-1 sm:p-1.5 transition-all duration-150 cursor-pointer ${isSelected
-                            ? "bg-slate-900 text-white ring-2 ring-slate-900/30 scale-105 z-10 shadow-sm"
-                            : isFiltered
-                              ? "bg-white text-slate-900 border-2 border-slate-900 font-bold shadow-2xs hover:scale-105"
-                              : isTreated
-                                ? "bg-white/80 text-slate-700 border border-slate-300 opacity-60"
-                                : "bg-white/40 text-slate-400 border border-slate-200/60 hover:bg-white/70"
-                          }`}
-                      >
-                        <span className="text-[10px] sm:text-xs font-mono font-bold leading-none mb-0.5">
-                          {tooth}
-                        </span>
-                        {/* Tooth Crown inverted for lower arch */}
-                        <svg
-                          className={`size-3.5 sm:size-4 mt-0.5 transition rotate-180 ${isSelected ? "text-white" : isFiltered ? "text-slate-900" : "text-slate-400"
-                            }`}
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                        >
-                          <path d="M12 2C8 2 6 4 6 7c0 3 1 6 2 9 1 3 1 6 2 6s2-4 2-6c0-2 1-6 2-9 1-3 0-5-2-7zm-4 4c0-1.5 1-2.5 3-2.5s3 1 3 2.5-1 3-3 3-3-1.5-3-3z" />
-                        </svg>
-                        {isFiltered && (
-                          <span className={`size-1 rounded-full mt-0.5 ${isSelected ? "bg-cyan-300" : "bg-slate-900"}`} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">
-                  <span>Sağ Alt</span>
-                  <span className="font-extrabold text-slate-600">Alt Çene (Mandibula)</span>
-                  <span>Sol Alt</span>
-                </div>
-              </div>
+              {renderAnatomicalArch(LOWER_TEETH_FDI, "lower")}
             </div>
           </div>
 
@@ -681,44 +1353,55 @@ export function PatientPresentationClient({ data, token }: Props) {
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-11 items-center justify-center rounded-xl bg-slate-900 text-white font-mono font-extrabold text-base">
+                  <div
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl text-white font-mono font-extrabold text-base"
+                    style={{ backgroundColor: brandPrimary }}
+                  >
                     {selectedTooth}
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h4 className="text-sm font-bold text-slate-900">
-                        Diş {selectedTooth} - {TOOTH_NAMES[selectedTooth] || "Belirtilen Diş"}
+                        Diş {selectedTooth} -{" "}
+                        {TOOTH_NAMES[selectedTooth] || "Belirtilen Diş"}
                       </h4>
-                      {toothTreatmentsMap[selectedTooth]?.length ? (
-                        <span className="rounded-full bg-slate-900 text-white px-2 py-0.5 text-[10px] font-bold">
-                          {toothTreatmentsMap[selectedTooth].length} İşlem
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-slate-100 text-slate-500 px-2 py-0.5 text-[10px] font-medium">
-                          İşlem Yok
-                        </span>
-                      )}
+                      {(() => {
+                        const cond = (odontogramVisualMap[selectedTooth]
+                          ?.condition || "intact") as ToothConditionKey;
+                        const meta = statusMap[cond] || statusMap.intact;
+                        return (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}`}
+                          >
+                            <span
+                              className="size-1.5 rounded-full"
+                              style={{ backgroundColor: meta.dotColor }}
+                            />
+                            {meta.label}
+                          </span>
+                        );
+                      })()}
                     </div>
-                    {toothFindingsMap[selectedTooth] && (
-                      <p className="text-[11px] text-amber-700 font-medium mt-0.5">
-                        Klinik Bulgu: {toothFindingsMap[selectedTooth].status}
-                        {toothFindingsMap[selectedTooth].note ? ` (${toothFindingsMap[selectedTooth].note})` : ""}
+                    {toothFindingsMap[selectedTooth]?.note && (
+                      <p className="text-[11px] text-slate-600 mt-0.5">
+                        {toothFindingsMap[selectedTooth].note}
                       </p>
                     )}
                   </div>
                 </div>
 
-                {/* Planned treatments list for this tooth */}
-                <div className="space-y-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {toothTreatmentsMap[selectedTooth]?.length ? (
                     toothTreatmentsMap[selectedTooth].map((proc, pIdx) => (
                       <div
                         key={pIdx}
-                        className="inline-flex items-center gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 mr-2"
+                        className="inline-flex items-center gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800"
                       >
                         <CheckCircle2 className="size-3.5 text-slate-900" />
                         <span>{proc.treatmentName}</span>
-                        <span className="text-[10px] text-slate-500">({proc.visitTitle})</span>
+                        <span className="text-[10px] text-slate-500">
+                          ({proc.visitTitle})
+                        </span>
                       </div>
                     ))
                   ) : (
@@ -734,10 +1417,230 @@ export function PatientPresentationClient({ data, token }: Props) {
               Detayları görmek için diş haritasından herhangi bir dişe tıklayabilirsiniz.
             </div>
           )}
+
+          {/* Clinical Diagnosis Summary (PDF Page 9) + Panoramic X-Ray (PDF Page 8) */}
+          <ClinicalDiagnosisSummary
+            toothConditions={toothConditions}
+            toothFindingsMap={toothFindingsMap}
+            generalDiagnoses={generalDiagnoses}
+            xrayKey={plan?.situation?.xray_key}
+            statusMap={statusMap}
+            copy={copy}
+            onSelectTooth={(t) => setSelectedTooth(t)}
+          />
         </section>
 
-        {/* 5. 3D İNTERAKTİF MODELLEME & SİMÜLASYON (High-Tech & Immersive) */}
-        <section className="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 p-6 sm:p-8 text-white shadow-lg">
+        {/* PAGES 10 & 12: SEQUENCED TREATMENT VISITS TIMELINE */}
+        <section id="visits-plan" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                Planlanan Tedavi Aşamaları & Seanslar
+              </h3>
+              <p className="text-xs text-slate-500">
+                Uygulanacak prosedürlerin seans bazlı takvimi, birim fiyatları ve ara toplamları
+              </p>
+            </div>
+            <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs">
+              {visits.length > 0
+                ? `${visits.length} Aşamalı Seans`
+                : `${allItems.length} Prosedür`}
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            {visits.length === 0 ? (
+              <div
+                className="rounded-3xl border bg-white p-6 shadow-xs space-y-3"
+                style={{ borderColor: webTheme.cardBorder }}
+              >
+                <h4 className="text-sm font-bold text-slate-900">İşlem Listesi</h4>
+                {allItems.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    Bu tedavi planına henüz işlem detayı eklenmemiş.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {allItems.map((item, iIdx) => {
+                      const teeth = extractTeethFromItem({
+                        name: item.treatment_name || "",
+                        treatmentName: item.treatment_name || "",
+                        toothNumber: item.tooth_number,
+                        teeth: item.teeth,
+                        amount: 0,
+                      });
+                      return (
+                        <div
+                          key={item.id || iIdx}
+                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 sm:p-4 gap-2 text-xs"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-slate-900 text-xs sm:text-sm">
+                                {item.treatment_name || "Tedavi"}
+                              </span>
+                              {teeth.length > 0 && (
+                                <span
+                                  className="rounded-md text-white px-2 py-0.5 font-mono text-[11px] font-bold"
+                                  style={{ backgroundColor: brandPrimary }}
+                                >
+                                  Diş {teeth.join(", ")}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-400">
+                              {item.quantity || 1} Adet ×{" "}
+                              {formatCurrency(item.unit_price, plan?.currency, locale)}
+                            </p>
+                          </div>
+                          <div className="text-right sm:shrink-0 font-extrabold text-slate-900 text-xs sm:text-sm">
+                            {formatCurrency(
+                              (item.unit_price || 0) * (item.quantity || 1),
+                              plan?.currency,
+                              locale
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              visits.map((visit, vIdx) => {
+                const visitItems = Array.isArray(visit?.items) ? visit.items : [];
+                const visitSubtotal = visitItems.reduce(
+                  (acc, it) =>
+                    acc +
+                    (it.is_package ? 0 : (it.unit_price || 0) * (it.quantity || 1)),
+                  0
+                );
+
+                return (
+                  <div
+                    key={visit.id || vIdx}
+                    className="overflow-hidden rounded-3xl border bg-white p-5 sm:p-7 shadow-xs space-y-4"
+                    style={{ borderColor: webTheme.cardBorder }}
+                  >
+                    <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 gap-3">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white font-mono text-sm font-bold"
+                          style={{ backgroundColor: brandPrimary }}
+                        >
+                          {vIdx + 1}
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            {visit.phase_label || `${vIdx + 1}. Aşama`}
+                          </span>
+                          <h4 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                            {visit.title || `${vIdx + 1}. Seans`}
+                          </h4>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs font-bold text-slate-600 rounded-lg bg-slate-50 px-2.5 py-1 border border-slate-200">
+                        {visitItems.length} {copy.proceduresUnit}
+                      </span>
+                    </div>
+
+                    {visit.healing_note && (
+                      <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 text-xs text-amber-900">
+                        <Info className="size-4 text-amber-600 shrink-0 mt-0.5" />
+                        <p className="font-medium leading-relaxed">
+                          {visit.healing_note}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="space-y-2.5">
+                      {visitItems.length === 0 ? (
+                        <p className="text-xs text-slate-400 py-1">
+                          Bu seans için işlem detayı bulunmuyor.
+                        </p>
+                      ) : (
+                        visitItems.map((item, iIdx) => {
+                          const teeth = extractTeethFromItem({
+                            name: item.treatment_name || "",
+                            treatmentName: item.treatment_name || "",
+                            toothNumber: item.tooth_number,
+                            teeth: item.teeth,
+                            amount: 0,
+                          });
+                          return (
+                            <div
+                              key={item.id || iIdx}
+                              className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 sm:p-4 gap-2 text-xs hover:border-slate-200 transition"
+                            >
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-slate-900 text-xs sm:text-sm">
+                                    {item.treatment_name || "Tedavi"}
+                                  </span>
+                                  {teeth.length > 0 && (
+                                    <span
+                                      className="rounded-md text-white px-2 py-0.5 font-mono text-[11px] font-bold"
+                                      style={{ backgroundColor: brandPrimary }}
+                                    >
+                                      Diş {teeth.join(", ")}
+                                    </span>
+                                  )}
+                                  {item.is_package && (
+                                    <span className="rounded-md bg-purple-100 text-purple-800 px-2 py-0.5 text-[10px] font-bold">
+                                      Paket Dahili
+                                    </span>
+                                  )}
+                                </div>
+                                {item.description && (
+                                  <p className="text-[11px] text-slate-500 leading-normal">
+                                    {item.description}
+                                  </p>
+                                )}
+                                <p className="text-[11px] text-slate-400">
+                                  {item.quantity || 1} Adet
+                                  {!item.is_package && item.unit_price
+                                    ? ` · ${copy.unitPriceLabel}: ${formatCurrency(item.unit_price, plan?.currency, locale)}`
+                                    : ""}
+                                </p>
+                              </div>
+
+                              <div className="text-right sm:shrink-0 font-extrabold text-slate-900 text-xs sm:text-sm">
+                                {item.is_package
+                                  ? "Paket İçi (0 ₺)"
+                                  : formatCurrency(
+                                      (item.unit_price || 0) * (item.quantity || 1),
+                                      plan?.currency,
+                                      locale
+                                    )}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {visitItems.length > 0 && visitSubtotal > 0 && (
+                      <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                        <span className="font-semibold text-slate-500">
+                          {vIdx + 1}. {copy.sessionsUnit} · {copy.visitSubtotalLabel}
+                        </span>
+                        <span className="font-extrabold text-slate-900">
+                          {formatCurrency(visitSubtotal, plan?.currency, locale)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        {/* PAGE 14: 3D INTERACTIVE SIMULATION */}
+        <section
+          id="simulation-3d"
+          className="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 p-6 sm:p-8 text-white shadow-lg"
+        >
           <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="space-y-2 max-w-xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-300 border border-cyan-500/25">
@@ -751,7 +1654,6 @@ export function PatientPresentationClient({ data, token }: Props) {
                 Planlanan tedavi aşamalarınızı 32 dişli çene anatomisi üzerinde 360 derece serbest açıyla döndürün, yakınlaştırın ve adım adım görselleştirin.
               </p>
 
-              {/* Feature Highlights */}
               <div className="flex flex-wrap items-center gap-2 pt-2">
                 <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200">
                   32 Dişli Çene Anatomisi
@@ -783,197 +1685,23 @@ export function PatientPresentationClient({ data, token }: Props) {
           </div>
         </section>
 
-        {/* 6. AŞAMALI TEDAVİ SEANSLARI & İŞLEM DÖKÜMÜ (Visits Schedule) */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                Planlanan Tedavi Aşamaları & Seanslar
-              </h3>
-              <p className="text-xs text-slate-500">
-                Uygulanacak prosedürlerin seans bazlı takvimi ve açıklamaları
-              </p>
-            </div>
-            <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs">
-              {visits.length > 0 ? `${visits.length} Aşamalı Seans` : `${allItems.length} Prosedür`}
-            </span>
-          </div>
+        {/* PAGES 11, 13 & TREATMENT INFO: GUIDES, ALL-ON-4, PERMANENT BRIDGE, MATERIALS & CARE */}
+        <TreatmentGuidesAndCareSection
+          guides={bookletConfig.treatmentGuides}
+          showAllOn4={bookletConfig.showAllOn4}
+          showPermanentBridge={bookletConfig.showPermanentBridge}
+          copy={copy}
+          theme={webTheme}
+        />
 
-          <div className="space-y-4">
-            {visits.length === 0 ? (
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-3">
-                <h4 className="text-sm font-bold text-slate-900">İşlem Listesi</h4>
-                {allItems.length === 0 ? (
-                  <p className="text-xs text-slate-400">Bu tedavi planına henüz işlem detayı eklenmemiş.</p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {allItems.map((item: any, iIdx: number) => {
-                      const teeth = Array.isArray(item?.teeth) && item.teeth.length > 0
-                        ? item.teeth
-                        : item.tooth_number ? [item.tooth_number] : [];
-                      return (
-                        <div
-                          key={item.id || iIdx}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 sm:p-4 gap-2 text-xs"
-                        >
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-slate-900 text-xs sm:text-sm">
-                                {item.treatment_name || "Tedavi"}
-                              </span>
-                              {teeth.length > 0 && (
-                                <span className="rounded-md bg-slate-900 text-white px-2 py-0.5 font-mono text-[11px] font-bold">
-                                  Diş {teeth.join(", ")}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[11px] text-slate-400">
-                              Birim: {item.quantity || 1} Adet
-                            </p>
-                          </div>
-                          <div className="text-right sm:shrink-0 font-extrabold text-slate-900 text-xs sm:text-sm">
-                            {formatCurrency(
-                              (item.unit_price || 0) * (item.quantity || 1),
-                              plan?.currency
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            ) : (
-              visits.map((visit: any, vIdx: number) => {
-                const visitItems = Array.isArray(visit?.items) ? visit.items : [];
-                return (
-                  <div
-                    key={visit.id || vIdx}
-                    className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-7 shadow-xs space-y-4"
-                  >
-                    {/* Visit Header */}
-                    <div className="flex items-start justify-between pb-3.5 border-b border-slate-100">
-                      <div className="flex items-center gap-3">
-                        <div className="flex size-9 items-center justify-center rounded-xl bg-slate-900 text-white font-mono text-sm font-bold">
-                          {vIdx + 1}
-                        </div>
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            {visit.phase_label || `${vIdx + 1}. Aşama`}
-                          </span>
-                          <h4 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
-                            {visit.title || `${vIdx + 1}. Seans`}
-                          </h4>
-                        </div>
-                      </div>
-                      <span className="text-xs font-bold text-slate-600 rounded-lg bg-slate-50 px-2.5 py-1 border border-slate-200">
-                        {visitItems.length} Prosedür
-                      </span>
-                    </div>
+        {/* PAGE 17: TARGET SMILE ARCHITECTURE */}
+        <TargetSmileSection
+          smileResultKey={clinic?.smile_result_key}
+          copy={copy}
+          theme={webTheme}
+        />
 
-                    {visit.healing_note && (
-                      <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 text-xs text-amber-900">
-                        <Info className="size-4 text-amber-600 shrink-0 mt-0.5" />
-                        <p className="font-medium leading-relaxed">{visit.healing_note}</p>
-                      </div>
-                    )}
-
-                    {/* Items in this visit */}
-                    <div className="space-y-2.5">
-                      {visitItems.length === 0 ? (
-                        <p className="text-xs text-slate-400 py-1">Bu seans için işlem detayı bulunmuyor.</p>
-                      ) : (
-                        visitItems.map((item: any, iIdx: number) => {
-                          const teeth = Array.isArray(item?.teeth) && item.teeth.length > 0
-                            ? item.teeth
-                            : item.tooth_number ? [item.tooth_number] : [];
-                          return (
-                            <div
-                              key={item.id || iIdx}
-                              className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 sm:p-4 gap-2 text-xs hover:border-slate-200 transition"
-                            >
-                              <div className="space-y-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-bold text-slate-900 text-xs sm:text-sm">
-                                    {item.treatment_name || "Tedavi"}
-                                  </span>
-                                  {teeth.length > 0 && (
-                                    <span className="rounded-md bg-slate-900 text-white px-2 py-0.5 font-mono text-[11px] font-bold">
-                                      Diş {teeth.join(", ")}
-                                    </span>
-                                  )}
-                                  {item.is_package && (
-                                    <span className="rounded-md bg-purple-100 text-purple-800 px-2 py-0.5 text-[10px] font-bold">
-                                      Paket Dahili
-                                    </span>
-                                  )}
-                                </div>
-                                {item.description && (
-                                  <p className="text-[11px] text-slate-500 leading-normal">{item.description}</p>
-                                )}
-                                <p className="text-[11px] text-slate-400">
-                                  Birim: {item.quantity || 1} Adet
-                                </p>
-                              </div>
-
-                              <div className="text-right sm:shrink-0 font-extrabold text-slate-900 text-xs sm:text-sm">
-                                {item.is_package
-                                  ? "Paket İçi (0 ₺)"
-                                  : formatCurrency(
-                                    (item.unit_price || 0) * (item.quantity || 1),
-                                    plan?.currency
-                                  )}
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
-
-        {/* 7. PANORAMİK RÖNTGEN & KLİNİK TANI BULGULARI (If available) */}
-        {(plan?.situation?.xray_key || (plan?.situation?.general_diagnoses && plan.situation.general_diagnoses.length > 0)) && (
-          <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-7 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-              <Activity className="size-4 text-slate-700" />
-              <span>Klinik Tanı & Bulgular</span>
-            </div>
-
-            {plan?.situation?.general_diagnoses && plan.situation.general_diagnoses.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                {plan.situation.general_diagnoses.map((diag: string, dIdx: number) => (
-                  <span
-                    key={dIdx}
-                    className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800"
-                  >
-                    {diag}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {plan?.situation?.xray_key && (
-              <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-950">
-                <img
-                  src={`/api/media/${plan.situation.xray_key}`}
-                  alt="Panoramik Röntgen"
-                  className="w-full h-auto max-h-[420px] object-contain opacity-95 hover:opacity-100 transition"
-                />
-                <div className="p-3 bg-slate-900/90 text-slate-300 text-[11px] flex items-center justify-between">
-                  <span>Panoramik Röntgen Radyografisi</span>
-                  <span className="font-mono text-slate-400">Klinik Arşiv Kaydı</span>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* 8. ÖNCESİ & SONRASI VAKA DÖNÜŞÜMLERİ (Before & After Showcase) */}
+        {/* BEFORE & AFTER CASE TRANSFORMATIONS (If available) */}
         {beforeAfterCases.length > 0 && (
           <section className="space-y-4">
             <div>
@@ -986,13 +1714,16 @@ export function PatientPresentationClient({ data, token }: Props) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {beforeAfterCases.map((c: any, cIdx: number) => (
+              {beforeAfterCases.map((c, cIdx) => (
                 <div
                   key={c.id || cIdx}
-                  className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-3"
+                  className="overflow-hidden rounded-3xl border bg-white p-5 shadow-xs space-y-3"
+                  style={{ borderColor: webTheme.cardBorder }}
                 >
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold text-slate-900">{c.title || "Vaka Sonucu"}</h4>
+                    <h4 className="text-sm font-bold text-slate-900">
+                      {c.title || "Vaka Sonucu"}
+                    </h4>
                     {c.tag && (
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
                         {c.tag}
@@ -1000,7 +1731,9 @@ export function PatientPresentationClient({ data, token }: Props) {
                     )}
                   </div>
                   {c.description && (
-                    <p className="text-xs text-slate-600 line-clamp-2">{c.description}</p>
+                    <p className="text-xs text-slate-600 line-clamp-2">
+                      {c.description}
+                    </p>
                   )}
 
                   <div className="grid grid-cols-2 gap-2 pt-1">
@@ -1048,11 +1781,25 @@ export function PatientPresentationClient({ data, token }: Props) {
           </section>
         )}
 
-        {/* 9. FATURA & YATIRIM ÖZETİ (Financial Investment Breakdown) */}
-        <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-5">
+        {/* PAGES 18, 20-21, 22-23: DENTAL LAB, AWARDS & TROPHY, HOTEL & RESIDENCE */}
+        <ClinicExperienceShowcase
+          clinic={clinic}
+          copy={copy}
+          theme={webTheme}
+        />
+
+        {/* INVESTMENT SUMMARY + DIGITAL ACCEPTANCE + PDF DOWNLOAD */}
+        <section
+          id="investment-summary"
+          className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-5"
+          style={{ borderColor: webTheme.cardBorder }}
+        >
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-slate-900 text-white">
+              <span
+                className="flex size-7 items-center justify-center rounded-lg text-white"
+                style={{ backgroundColor: brandPrimary }}
+              >
                 <FileText className="size-3.5" />
               </span>
               <h3 className="text-base font-bold text-slate-900">
@@ -1065,19 +1812,46 @@ export function PatientPresentationClient({ data, token }: Props) {
           </div>
 
           <div className="space-y-2.5 text-xs sm:text-sm">
-            <div className="flex justify-between py-1 text-slate-600">
+            {visits.length > 1 &&
+              visits.map((v, vIdx) => {
+                const sub = (v.items || []).reduce(
+                  (acc, it) =>
+                    acc +
+                    (it.is_package ? 0 : (it.unit_price || 0) * (it.quantity || 1)),
+                  0
+                );
+                if (sub <= 0) return null;
+                return (
+                  <div
+                    key={v.id || vIdx}
+                    className="flex justify-between py-0.5 text-slate-500 text-xs"
+                  >
+                    <span>
+                      {vIdx + 1}. {copy.sessionsUnit} ({v.title})
+                    </span>
+                    <span className="font-medium text-slate-700">
+                      {formatCurrency(sub, plan?.currency, locale)}
+                    </span>
+                  </div>
+                );
+              })}
+
+            <div className="flex justify-between py-1 text-slate-600 pt-2 border-t border-slate-100">
               <span>Ara Toplam</span>
               <span className="font-semibold text-slate-900">
-                {formatCurrency(plan?.totals_subtotal, plan?.currency)}
+                {formatCurrency(plan?.totals_subtotal, plan?.currency, locale)}
               </span>
             </div>
 
             {Array.isArray(plan?.discounts) && plan.discounts.length > 0 ? (
-              plan.discounts.map((d: any, dIdx: number) => (
-                <div key={d.id || dIdx} className="flex justify-between py-1 text-emerald-700">
+              plan.discounts.map((d, dIdx) => (
+                <div
+                  key={d.id || dIdx}
+                  className="flex justify-between py-1 text-emerald-700"
+                >
                   <span>{d.label || "Özel Klinik İndirimi"}</span>
                   <span className="font-bold">
-                    -{formatCurrency(d.amount, plan?.currency)}
+                    -{formatCurrency(d.amount, plan?.currency, locale)}
                   </span>
                 </div>
               ))
@@ -1085,175 +1859,179 @@ export function PatientPresentationClient({ data, token }: Props) {
               <div className="flex justify-between py-1 text-emerald-700">
                 <span>Özel Klinik İndirimi</span>
                 <span className="font-bold">
-                  -{formatCurrency(plan?.totals_discount, plan?.currency)}
+                  -{formatCurrency(plan?.totals_discount, plan?.currency, locale)}
                 </span>
               </div>
             ) : null}
 
-            {/* Genel Toplam Vurgulu Kutusu */}
-            <div className="mt-4 rounded-2xl bg-slate-900 p-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+            <div
+              className="mt-4 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm"
+              style={{
+                background: webTheme.bannerBg,
+                color: webTheme.bannerText,
+              }}
+            >
               <div>
-                <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
+                <span
+                  className="text-[10px] font-bold tracking-wider uppercase"
+                  style={{ color: webTheme.bannerMuted }}
+                >
                   Genel Toplam (KDV Dahil)
                 </span>
                 <div className="text-2xl sm:text-3xl font-black tracking-tight">
-                  {formatCurrency(plan?.totals_grand, plan?.currency)}
+                  {formatCurrency(plan?.totals_grand, plan?.currency, locale)}
                 </div>
               </div>
 
-              {/* PDF Download Button */}
-              <a
-                href={token ? `/api/public/plans/${token}/pdf` : "/ornekler/classic"}
-                target={token ? "_blank" : undefined}
-                rel={token ? "noreferrer" : undefined}
-                onClick={handleTrackPdfDownload}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-xs font-bold text-white transition active:scale-95 border border-white/10"
-              >
-                <Download className="size-4" />
-                <span>{token ? "Resmi PDF Teklifini İndir" : "PDF Şablonunu İncele"}</span>
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                {token && cta.enable_acceptance !== false && (
+                  <button
+                    type="button"
+                    disabled={accepted}
+                    onClick={() => setShowAcceptModal(true)}
+                    className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition active:scale-95 ${
+                      accepted
+                        ? "bg-emerald-500/20 text-emerald-700 border border-emerald-400/40 cursor-default"
+                        : webTheme.isLightBanner
+                          ? "bg-slate-900 text-white hover:bg-slate-800 shadow-xs"
+                          : "bg-white text-slate-900 hover:bg-slate-100 shadow-xs"
+                    }`}
+                  >
+                    <CheckCircle2 className="size-4" />
+                    <span>{accepted ? copy.acceptedBtn : copy.acceptBtn}</span>
+                  </button>
+                )}
+
+                <a
+                  href={token ? `/api/public/plans/${token}/pdf` : "/ornekler/classic"}
+                  target={token ? "_blank" : undefined}
+                  rel={token ? "noreferrer" : undefined}
+                  onClick={handleTrackPdfDownload}
+                  className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition active:scale-95 border ${
+                    webTheme.isLightBanner
+                      ? "bg-white/80 hover:bg-white text-slate-900 border-slate-900/15"
+                      : "bg-white/10 hover:bg-white/20 text-white border-white/15"
+                  }`}
+                >
+                  <Download className="size-4" />
+                  <span>
+                    {token ? "Resmi PDF Teklifini İndir" : "PDF Şablonunu İncele"}
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 10. HEKİM & KLİNİK GÜVENCESİ (Doctor & Clinic Authority) */}
-        <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          {planDoctors.length > 1 ? (
-            <div className="space-y-4 pb-5 border-b border-slate-100">
-              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                <ShieldCheck className="size-3 text-slate-900" />
-                Sorumlu Hekimler ({planDoctors.length})
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {planDoctors.map((doc: any, dIdx: number) => (
-                  <div
-                    key={`${doc.name}-${dIdx}`}
-                    className="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5"
-                  >
-                    {doc.photo_key || doc.photoKey ? (
-                      <img
-                        src={`/api/media/${doc.photo_key || doc.photoKey}`}
-                        alt={doc.name || "Hekim"}
-                        className="size-14 shrink-0 rounded-xl object-cover border border-slate-200"
-                      />
-                    ) : (
-                      <div className="size-14 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold">
-                        <Stethoscope className="size-6 text-white" />
-                      </div>
-                    )}
-                    <div className="min-w-0 space-y-0.5">
-                      <h4 className="text-sm font-bold text-slate-900 leading-snug truncate">
-                        {doc.name}
-                      </h4>
-                      <p className="text-xs text-slate-500 font-medium">
-                        {doc.title || "Diş Hekimi"} {doc.subtitle ? `• ${doc.subtitle}` : ""}
-                      </p>
-                      {doc.bio && (
-                        <p className="text-[11px] text-slate-500 line-clamp-2 pt-0.5">
-                          {doc.bio}
-                        </p>
-                      )}
+        {/* VERIFIED PATIENT REVIEWS */}
+        {reviews.length > 0 && (
+          <section
+            className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-4"
+            style={{ borderColor: webTheme.cardBorder }}
+          >
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              Doğrulanmış Hasta Değerlendirmeleri
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {reviews.slice(0, 2).map((rev, rIdx) => (
+                <div
+                  key={rIdx}
+                  className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900">
+                      {rev.author}
+                    </span>
+                    <div className="flex text-amber-500">
+                      {Array.from({ length: rev.rating || 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className="size-3 fill-amber-400 text-amber-400"
+                        />
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pb-5 border-b border-slate-100">
-              {doctor?.photo_key || doctor?.photoKey ? (
-                <img
-                  src={`/api/media/${doctor.photo_key || doctor.photoKey}`}
-                  alt={doctor.name || "Hekim"}
-                  className="size-16 rounded-2xl object-cover border border-slate-200"
-                />
-              ) : (
-                <div className="size-16 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg">
-                  <Stethoscope className="size-7 text-white" />
-                </div>
-              )}
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                  <ShieldCheck className="size-3 text-slate-900" />
-                  Tedavi Sorumlusu & Başhekim
-                </span>
-                <h4 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                  {doctor?.name || clinic?.signer_name || clinicDisplayName}
-                </h4>
-                <p className="text-xs text-slate-500 font-medium">
-                  {doctor?.title || clinic?.signer_title || "Diş Hekimi"} {doctor?.subtitle ? `• ${doctor.subtitle}` : ""}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {planDoctors.length <= 1 && doctor?.bio && (
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-light">
-              {doctor.bio}
-            </p>
-          )}
-
-          {/* Doctor Key Stats */}
-          {doctorStats.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-              {doctorStats.map((st: any, sIdx: number) => (
-                <div key={sIdx} className="rounded-2xl bg-slate-50 p-3.5 text-center border border-slate-100">
-                  <div className="text-base font-extrabold text-slate-900">{st.value}</div>
-                  <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mt-0.5">
-                    {st.label}
-                  </div>
+                  <p className="text-[11px] text-slate-600 italic">
+                    &ldquo;{rev.text}&rdquo;
+                  </p>
                 </div>
               ))}
             </div>
-          )}
+          </section>
+        )}
 
-          {/* Clinic Reviews */}
-          {reviews.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-slate-100">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Doğrulanmış Hasta Değerlendirmeleri
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {reviews.slice(0, 2).map((rev: any, rIdx: number) => (
-                  <div
-                    key={rIdx}
-                    className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{rev.author}</span>
-                      <div className="flex text-amber-500">
-                        {Array.from({ length: rev.rating || 5 }).map((_, i) => (
-                          <Star key={i} className="size-3 fill-amber-400 text-amber-400" />
-                        ))}
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-slate-600 italic">&ldquo;{rev.text}&rdquo;</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Clinic Address & Hours */}
-          {(clinic?.address || clinic?.hours) && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100 text-xs text-slate-500">
-              {clinic?.address && (
-                <div className="flex items-center gap-2">
-                  <MapPin className="size-3.5 text-slate-400 shrink-0" />
-                  <span>{clinic.address}</span>
-                </div>
-              )}
-              {clinic?.hours && (
-                <div className="flex items-center gap-2">
-                  <Clock className="size-3.5 text-slate-400 shrink-0" />
-                  <span>Çalışma Saatleri: {clinic.hours}</span>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
+        {/* PAGE 24: BACK COVER — CONTACT & LEGAL FOOTER */}
+        <ContactAndLegalFooter
+          clinic={clinic}
+          copy={copy}
+          theme={webTheme}
+        />
       </main>
 
-      {/* 3D Simulation Modal */}
+      {/* DIGITAL ACCEPTANCE MODAL */}
+      {showAcceptModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+          onClick={() => !acceptLoading && setShowAcceptModal(false)}
+        >
+          <form
+            onSubmit={handleAcceptSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900">
+                {copy.acceptModalTitle}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAcceptModal(false)}
+                className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {copy.acceptModalDesc}
+            </p>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                {copy.acceptInputLabel}
+              </label>
+              <input
+                type="text"
+                required
+                value={signatureInput}
+                onChange={(e) => setSignatureInput(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none transition"
+              />
+            </div>
+            {acceptError && (
+              <p className="text-xs font-medium text-rose-600">{acceptError}</p>
+            )}
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAcceptModal(false)}
+                className="cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+              >
+                {copy.acceptCancelBtn}
+              </button>
+              <button
+                type="submit"
+                disabled={acceptLoading || !signatureInput.trim()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition disabled:opacity-50"
+                style={{ backgroundColor: brandPrimary }}
+              >
+                {acceptLoading && <Loader2 className="size-3.5 animate-spin" />}
+                {copy.acceptConfirmBtn}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* 3D SIMULATION MODAL */}
       {show3DModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-2 sm:p-4 md:p-6 backdrop-blur-md"
@@ -1262,7 +2040,6 @@ export function PatientPresentationClient({ data, token }: Props) {
           }}
         >
           <div className="relative w-full max-w-6xl max-h-[94vh] rounded-3xl bg-slate-950 border border-slate-800 flex flex-col overflow-hidden shadow-2xl">
-            {/* Modal Header */}
             <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-800 bg-slate-950/90 shrink-0">
               <div className="flex items-center gap-2.5 text-cyan-400 font-bold text-xs sm:text-sm uppercase tracking-wider">
                 <Sparkles className="size-4 text-cyan-400 shrink-0" />
@@ -1278,15 +2055,14 @@ export function PatientPresentationClient({ data, token }: Props) {
               </button>
             </div>
 
-            {/* Modal Content with Interactive 3D Model */}
             <div className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 bg-slate-950/50">
               <SimulationModule
                 planItems={mappedPlanItems}
                 visits={mappedVisits}
                 conditions={Object.fromEntries(
-                  Object.entries(toothFindingsMap).map(([t, f]) => [
+                  Object.entries(toothConditions).map(([t, c]) => [
                     t,
-                    (f.status as ToothCondition) || "intact",
+                    (c === "planned" ? "intact" : c) as ToothCondition,
                   ])
                 )}
                 darkMode
