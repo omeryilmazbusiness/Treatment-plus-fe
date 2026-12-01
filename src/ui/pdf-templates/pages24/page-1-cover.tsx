@@ -616,10 +616,68 @@ export function Booklet24Page1Cover({
     },
   };
 
+  // Kapak fotoğrafı varken seçilen temaya göre yalnızca ince renk uyumu (yazı, vurgu ve zemin tonu)
+  const photoThemeByTemplate: Record<
+    string,
+    {
+      logoColor: string;
+      titlePrimaryColor: string;
+      titleSecondaryColor: string;
+      sloganColor: string;
+      accentColor: string;
+      ambientColor: string;
+    }
+  > = {
+    "modern-geometric": {
+      logoColor: "#FBBF24",
+      titlePrimaryColor: "#FFFFFF",
+      titleSecondaryColor: "#FBBF24",
+      sloganColor: "#CBD5E1",
+      accentColor: "#FBBF24",
+      ambientColor: "#0F172A",
+    },
+    "royal-gold": {
+      logoColor: "#00E5FF",
+      titlePrimaryColor: "#00E5FF",
+      titleSecondaryColor: "#E0F9FF",
+      sloganColor: "#7DD3FC",
+      accentColor: "#00E5FF",
+      ambientColor: "#050E1D",
+    },
+    "noir-gold": {
+      logoColor: "#D4AF37",
+      titlePrimaryColor: "#F5E6B3",
+      titleSecondaryColor: "#D4AF37",
+      sloganColor: "#E5D39E",
+      accentColor: "#D4AF37",
+      ambientColor: "#121212",
+    },
+    "liquid-art": {
+      logoColor: "#E8B4BC",
+      titlePrimaryColor: "#FFFFFF",
+      titleSecondaryColor: "#F3D5D9",
+      sloganColor: "#E8CFD4",
+      accentColor: "#E8B4BC",
+      ambientColor: "#3B2833",
+    },
+    "botanical-serenity": {
+      logoColor: "#95D5B2",
+      titlePrimaryColor: "#FFFFFF",
+      titleSecondaryColor: "#B7E4C7",
+      sloganColor: "#D8F3DC",
+      accentColor: "#95D5B2",
+      ambientColor: "#1B3022",
+    },
+  };
+
   const hasCoverPhoto = Boolean(data.coverUrl);
   const activeCoverStyle =
     isCustomTheme && !hasCoverPhoto
       ? coverStyleByTheme[visuals.templateId]
+      : undefined;
+  const activePhotoTheme =
+    isCustomTheme && hasCoverPhoto
+      ? photoThemeByTemplate[visuals.templateId]
       : undefined;
 
   return (
@@ -635,7 +693,7 @@ export function Booklet24Page1Cover({
       softBlend={hasCoverPhoto}
       photoSafeTopMm={0}
       photoSafeBottomMm={0}
-      photoThemeColor={themeColor}
+      photoThemeColor={activePhotoTheme?.ambientColor || themeColor}
       className="flex flex-col justify-between p-0"
     >
       {hasCoverPhoto && (
@@ -697,7 +755,13 @@ export function Booklet24Page1Cover({
           >
             <WiseToothLogo
               className="size-40 w-40 h-40"
-              color={activeCoverStyle ? activeCoverStyle.logoColor : "#E5B94E"}
+              color={
+                activeCoverStyle
+                  ? activeCoverStyle.logoColor
+                  : activePhotoTheme
+                  ? activePhotoTheme.logoColor
+                  : "#E5B94E"
+              }
             />
           </div>
         )}
@@ -712,6 +776,8 @@ export function Booklet24Page1Cover({
             fontSize: clinicName.length > 18 ? "42px" : "56px",
             color: activeCoverStyle
               ? activeCoverStyle.titlePrimaryColor
+              : activePhotoTheme
+              ? activePhotoTheme.titlePrimaryColor
               : "#E6BC53",
           }}
         >
@@ -722,6 +788,8 @@ export function Booklet24Page1Cover({
               style={{
                 color: activeCoverStyle
                   ? activeCoverStyle.titleSecondaryColor
+                  : activePhotoTheme
+                  ? activePhotoTheme.titleSecondaryColor
                   : "#E6BC53",
               }}
             >
@@ -733,7 +801,11 @@ export function Booklet24Page1Cover({
         <p
           className="text-[13.5px] font-light tracking-[0.42em]"
           style={{
-            color: activeCoverStyle ? activeCoverStyle.sloganColor : "#E8D292",
+            color: activeCoverStyle
+              ? activeCoverStyle.sloganColor
+              : activePhotoTheme
+              ? activePhotoTheme.sloganColor
+              : "#E8D292",
           }}
         >
           {slogan}
@@ -757,6 +829,8 @@ export function Booklet24Page1Cover({
               : visuals.templateId === "botanical-serenity"
               ? "#3A5A40"
               : activeCoverStyle.cardAccent
+            : activePhotoTheme
+            ? activePhotoTheme.accentColor
             : "#E5B94E";
 
           const mainTextColor = isLightBottom

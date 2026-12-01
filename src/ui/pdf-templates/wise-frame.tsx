@@ -836,23 +836,27 @@ export function WisePageWrapper({
                 />
               </div>
 
-              {/* Embedded clinic photo with feathered frameless blur edges */}
+              {/* Embedded uncropped clinic cover photo with feathered frameless blur edges */}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 z-[1] flex items-center justify-center pointer-events-none"
                 style={{
                   paddingTop: `${photoSafeTopMm}mm`,
                   paddingBottom: `${photoSafeBottomMm}mm`,
-                  maskImage:
-                    "radial-gradient(ellipse 76% 66% at 50% 48%, rgba(0,0,0,1) 36%, rgba(0,0,0,0.78) 62%, rgba(0,0,0,0.22) 82%, rgba(0,0,0,0) 98%)",
-                  WebkitMaskImage:
-                    "radial-gradient(ellipse 76% 66% at 50% 48%, rgba(0,0,0,1) 36%, rgba(0,0,0,0.78) 62%, rgba(0,0,0,0.22) 82%, rgba(0,0,0,0) 98%)",
                 }}
               >
                 <img
                   src={bgImage}
                   alt=""
-                  className="w-full h-full object-cover"
+                  className="max-w-full max-h-full w-auto h-auto object-contain"
+                  style={{
+                    maskImage:
+                      "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.85) 5%, #000 11%, #000 89%, rgba(0,0,0,0.85) 95%, transparent 100%), linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 6%, #000 13%, #000 87%, rgba(0,0,0,0.85) 94%, transparent 100%)",
+                    maskComposite: "intersect",
+                    WebkitMaskImage:
+                      "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.85) 5%, #000 11%, #000 89%, rgba(0,0,0,0.85) 95%, transparent 100%), linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 6%, #000 13%, #000 87%, rgba(0,0,0,0.85) 94%, transparent 100%)",
+                    WebkitMaskComposite: "source-in",
+                  }}
                 />
               </div>
             </>
