@@ -39,6 +39,7 @@ export interface PlanWriter {
       order_num: number;
       title: string;
       phase_label?: string;
+      visit_date?: string;
       healing_note?: string;
       chart_teeth?: string[];
     }[],

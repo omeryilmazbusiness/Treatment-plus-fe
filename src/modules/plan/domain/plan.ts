@@ -67,6 +67,7 @@ export type Visit = {
   orderNum: number;
   title: string;
   phaseLabel?: string;
+  visitDate?: string;
   healingNote?: string;
   chartTeeth?: string[];
 };

@@ -462,16 +462,20 @@ export function PdfVisitOdontogram({
     }
   }
 
-  // Eğer 2. seans (veya sonraki seans) ise, 1. seansta yapılan çekim/implantları da baz al
+  // Eğer 2. seans veya sonraki seanslar ise, önceki tüm seanslarda yapılan işlemleri baz al
   const priorVisitActionsByTooth = new Map<string, PlannedToothAction[]>();
-  if (visitIndex > 0 && Array.isArray(data.visits) && data.visits[0]?.items) {
-    for (const item of data.visits[0].items) {
-      const teeth = extractTeethFromItem(item);
-      const action = inferActionFromItem(item);
-      for (const t of teeth) {
-        const list = priorVisitActionsByTooth.get(t) || [];
-        if (!list.includes(action)) list.push(action);
-        priorVisitActionsByTooth.set(t, list);
+  if (visitIndex > 0 && Array.isArray(data.visits)) {
+    for (let prevIdx = 0; prevIdx < visitIndex && prevIdx < data.visits.length; prevIdx++) {
+      const prevItems = data.visits[prevIdx]?.items;
+      if (!Array.isArray(prevItems)) continue;
+      for (const item of prevItems) {
+        const teeth = extractTeethFromItem(item);
+        const action = inferActionFromItem(item);
+        for (const t of teeth) {
+          const list = priorVisitActionsByTooth.get(t) || [];
+          if (!list.includes(action)) list.push(action);
+          priorVisitActionsByTooth.set(t, list);
+        }
       }
     }
   }

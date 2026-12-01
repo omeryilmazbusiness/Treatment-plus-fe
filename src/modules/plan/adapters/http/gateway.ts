@@ -74,6 +74,7 @@ type RawVisit = {
   order_num: number;
   title: string;
   phase_label?: string;
+  visit_date?: string;
   healing_note?: string;
   chart_teeth?: string[];
 };
@@ -189,6 +190,7 @@ export class PlanHttpGateway
       order_num: number;
       title: string;
       phase_label?: string;
+      visit_date?: string;
       healing_note?: string;
       chart_teeth?: string[];
     }[],
@@ -344,6 +346,7 @@ function toVisitDomain(raw: RawVisit): Visit {
     orderNum: raw.order_num ?? 0,
     title: raw.title ?? "",
     phaseLabel: raw.phase_label ?? "",
+    visitDate: raw.visit_date ?? "",
     healingNote: raw.healing_note ?? "",
     chartTeeth: raw.chart_teeth ?? [],
   };

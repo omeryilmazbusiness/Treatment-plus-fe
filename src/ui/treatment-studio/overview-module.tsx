@@ -267,6 +267,7 @@ export function OverviewModule({
               id: v.id || `v-${vIdx + 1}`,
               title: v.title || `${vIdx + 1}. Seans`,
               phaseLabel: v.phaseLabel || `${vIdx + 1}. Aşama`,
+              visitDate: v.visitDate || undefined,
               healingPeriod: v.healingNote || undefined,
               chartTeeth: v.chartTeeth || [],
               items: vItems,

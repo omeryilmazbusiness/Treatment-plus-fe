@@ -513,43 +513,39 @@ export function TreatmentsModule({
             ) : null}
 
             {selectedTeeth.length > 0 ? (
-              <div className="space-y-2 rounded-2xl bg-[#0b1f4d] p-3 text-white">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-200">
-                    <Check className="size-3.5 shrink-0 text-sky-300" strokeWidth={2.4} />
-                    <span>{selectedTeeth.length} diş seçildi</span>
-                  </div>
-                  {!isLocked ? (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
+                  <Layers className="size-4 shrink-0 text-[#0b1f4d]" strokeWidth={1.8} />
+                  <span>Seçilen dişler:</span>
+                </span>
+                {[...selectedTeeth]
+                  .sort((a, b) => Number(a) - Number(b))
+                  .map((tooth) => (
                     <button
+                      key={tooth}
                       type="button"
-                      onClick={() => setSelectedTeeth([])}
-                      className="cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
+                      disabled={isLocked}
+                      onClick={() =>
+                        setSelectedTeeth((prev) => prev.filter((t) => t !== tooth))
+                      }
+                      title={`${tooth} dişini seçimden çıkar`}
+                      className="group inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#0b1f4d] px-2 py-0.5 font-mono text-[11px] font-semibold text-white transition hover:bg-[#142e6b] disabled:cursor-default"
                     >
-                      Temizle
+                      <span>{tooth}</span>
+                      {!isLocked ? (
+                        <X className="size-2.5 text-white/60 transition group-hover:text-white" />
+                      ) : null}
                     </button>
-                  ) : null}
-                </div>
-                <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
-                  {[...selectedTeeth]
-                    .sort((a, b) => Number(a) - Number(b))
-                    .map((tooth) => (
-                      <button
-                        key={tooth}
-                        type="button"
-                        disabled={isLocked}
-                        onClick={() =>
-                          setSelectedTeeth((prev) => prev.filter((t) => t !== tooth))
-                        }
-                        title={`${tooth} no dişi seçimden çıkar`}
-                        className="group inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-white transition hover:bg-white/22 disabled:cursor-default disabled:hover:bg-white/12"
-                      >
-                        <span>{tooth}</span>
-                        {!isLocked ? (
-                          <X className="size-2.5 text-white/50 transition group-hover:text-white" />
-                        ) : null}
-                      </button>
-                    ))}
-                </div>
+                  ))}
+                {!isLocked ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTeeth([])}
+                    className="ml-auto cursor-pointer text-[11px] font-medium text-slate-400 transition hover:text-rose-500"
+                  >
+                    Temizle
+                  </button>
+                ) : null}
               </div>
             ) : (
               <div className="flex items-center gap-2 text-slate-400">
@@ -615,20 +611,6 @@ export function TreatmentsModule({
           </div>
 
           <div className="space-y-2">
-            {!isLocked && items.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onItemsChange([]);
-                  setSelectedTeeth([]);
-                }}
-                className="tp-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white text-xs font-semibold text-rose-600 ring-1 ring-rose-100 hover:bg-rose-50"
-              >
-                <RotateCcw className="size-3.5" strokeWidth={2} />
-                Sıfırla
-              </button>
-            ) : null}
-
             <button
               type="button"
               onClick={handleConfirmPlan}
@@ -663,290 +645,108 @@ export function TreatmentsModule({
         }
         onToggle={() => setPlanOpen((v) => !v)}
       >
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <div className="space-y-5 xl:col-span-8 2xl:col-span-9">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <span className="text-sm font-semibold tracking-tight text-[#0b1f4d]">Kalemler</span>
+            <span className="text-sm font-semibold tracking-tight text-[#0b1f4d]">Eklenen Tedaviler</span>
             <span className="text-xs font-medium tabular-nums text-slate-300">{items.length}</span>
           </div>
+          {!isLocked && items.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                onItemsChange([]);
+                setSelectedTeeth([]);
+              }}
+              className="tp-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-50"
+            >
+              <RotateCcw className="size-3.5" strokeWidth={2} />
+              Sıfırla
+            </button>
+          ) : null}
+        </div>
 
-          {items.length === 0 ? (
-            <div className="flex items-center gap-2 py-6 text-slate-300">
-              <Layers className="size-5" strokeWidth={1.5} />
-              <span className="text-sm font-medium">Boş</span>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {items.map((item, idx) => {
-                const lineTotal = (item.quantity || 1) * (item.unitPrice || 0);
-                return (
-                  <div
-                    key={item.id ? `${item.id}-${idx}` : `item-${idx}`}
-                    className="group flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50/80 px-3 py-2.5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {item.isPackage ? (
-                          <span className="rounded-md bg-[#0b1f4d] px-1.5 py-0.5 text-[9px] font-bold text-white">
-                            P
-                          </span>
-                        ) : null}
-                        {item.treatmentCode ? (
-                          <span className="font-mono text-[10px] font-bold text-slate-400">
-                            {item.treatmentCode}
-                          </span>
-                        ) : null}
-                        <span className="truncate text-sm font-semibold text-[#0b1f4d]">
-                          {item.treatmentName}
+        {items.length === 0 ? (
+          <div className="flex items-center gap-2 py-6 text-slate-300">
+            <Layers className="size-5" strokeWidth={1.5} />
+            <span className="text-sm font-medium">Henüz tedavi eklenmedi</span>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {items.map((item, idx) => {
+              const lineTotal = item.isPackage
+                ? 0
+                : (item.quantity || 1) * (item.unitPrice || 0);
+              return (
+                <div
+                  key={item.id ? `${item.id}-${idx}` : `item-${idx}`}
+                  className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-50/80 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0 flex-1 flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {item.isPackage ? (
+                        <span className="rounded-md bg-[#0b1f4d] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                          P
                         </span>
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1">
-                        {item.teeth?.length ? (
-                          item.teeth.map((t) => (
-                            <span
-                              key={t}
-                              className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-[#0b1f4d]"
-                            >
-                              {formatToothNo(t)}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-[11px] text-slate-400">Genel</span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      {!isLocked ? (
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateItemQuantity(item.id, -1)}
-                          className="tp-icon-btn flex size-7 items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-[#0b1f4d]"
-                          aria-label="Adet azalt"
-                        >
-                          −
-                        </button>
                       ) : null}
-                      <span className="min-w-6 text-center text-xs font-bold tabular-nums text-[#0b1f4d]">
-                        {item.quantity}
+                      {item.treatmentCode ? (
+                        <span className="font-mono text-[10px] font-bold text-slate-400">
+                          {item.treatmentCode}
+                        </span>
+                      ) : null}
+                      <span className="truncate text-sm font-semibold text-[#0b1f4d]">
+                        {item.treatmentName}
                       </span>
-                      {!isLocked ? (
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateItemQuantity(item.id, 1)}
-                          className="tp-icon-btn flex size-7 items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-[#0b1f4d]"
-                          aria-label="Adet artır"
-                        >
-                          +
-                        </button>
-                      ) : null}
                     </div>
-
-                    {editingPriceId === item.id && !isLocked ? (
-                      <div className="relative w-[5.75rem] shrink-0">
-                        <PriceInput
-                          autoFocus
-                          value={Math.round((Number(item.unitPrice) || 0) * 100)}
-                          onChange={(minor) =>
-                            handleUpdateItemUnitPrice(item.id, minor / 100)
-                          }
-                          onBlurComplete={() => setEditingPriceId(null)}
-                          onCommit={() => setEditingPriceId(null)}
-                          placeholder="Fiyat"
-                          aria-label={`${item.treatmentName} birim fiyat`}
-                          className="h-8 w-full rounded-xl bg-white px-2 pr-5 text-right text-xs font-semibold tabular-nums text-[#0b1f4d] outline-hidden ring-1 ring-[#0b1f4d]/25 focus:ring-[#0b1f4d]/35"
-                        />
-                        <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">
-                          {currSymbol}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-0.5">
-                        <span
-                          className="min-w-[4.25rem] text-right text-sm font-semibold tabular-nums text-[#0b1f4d]"
-                          title="Birim fiyat"
-                        >
-                          {item.unitPrice
-                            ? `${currSymbol}${Number(item.unitPrice).toLocaleString("tr-TR")}`
-                            : "—"}
-                        </span>
-                        {!isLocked ? (
-                          <button
-                            type="button"
-                            onClick={() => setEditingPriceId(item.id)}
-                            className="tp-icon-btn flex size-7 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white hover:text-[#0b1f4d] group-hover:text-slate-400"
-                            title="Fiyatı düzenle"
-                            aria-label="Fiyatı düzenle"
+                    <div className="flex flex-wrap items-center gap-1">
+                      {item.teeth?.length ? (
+                        item.teeth.map((t) => (
+                          <span
+                            key={t}
+                            className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#0b1f4d] ring-1 ring-slate-200/70"
                           >
-                            <Pencil className="size-3.5" strokeWidth={1.9} />
-                          </button>
-                        ) : null}
-                      </div>
-                    )}
+                            {t}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-slate-400 ring-1 ring-slate-200/70">
+                          Genel
+                        </span>
+                      )}
+                    </div>
+                  </div>
 
-                    <span
-                      className="min-w-[4.25rem] text-right text-xs font-semibold tabular-nums text-slate-500"
-                      title="Satır toplamı"
-                    >
-                      {lineTotal > 0
+                  <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600">
+                    {item.quantity} adet
+                  </span>
+
+                  <span
+                    className="min-w-[4.5rem] text-right text-sm font-semibold tabular-nums text-[#0b1f4d]"
+                    title="Tutar"
+                  >
+                    {item.isPackage
+                      ? "Paket"
+                      : lineTotal > 0
                         ? `${currSymbol}${lineTotal.toLocaleString("tr-TR")}`
                         : "—"}
-                    </span>
-
-                    {!isLocked ? (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveItem(item.id)}
-                        className="tp-icon-btn flex size-7 items-center justify-center rounded-lg text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-white hover:text-rose-500"
-                        aria-label="Sil"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Discounts — frameless */}
-          <div className="space-y-2.5 pt-1">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-baseline gap-2">
-                <BadgePercent className="size-3.5 text-slate-400" strokeWidth={1.9} />
-                <span className="text-sm font-semibold text-[#0b1f4d]">İndirim</span>
-                {discounts.length > 0 ? (
-                  <span className="text-xs font-medium tabular-nums text-rose-500">
-                    −{formatMoney(money(totalDiscountMinor, currency))}
                   </span>
-                ) : null}
-              </div>
-              {!isLocked ? (
-                <button
-                  type="button"
-                  onClick={handleAddDiscount}
-                  className="tp-btn inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-50 hover:text-[#0b1f4d]"
-                >
-                  <Plus className="size-3.5" />
-                  Ekle
-                </button>
-              ) : null}
-            </div>
 
-            {discounts.length === 0 ? null : (
-              <div className="space-y-1.5">
-                {discounts.map((d, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      disabled={isLocked}
-                      placeholder="Etiket"
-                      value={d.label}
-                      onChange={(e) => handleUpdateDiscount(idx, "label", e.target.value)}
-                      className="h-9 min-w-0 flex-1 rounded-xl bg-slate-50 px-3 text-xs font-semibold text-[#0b1f4d] outline-hidden focus:bg-white focus:ring-1 focus:ring-[#0b1f4d]/15"
-                    />
-                    <PriceInput
-                      disabled={isLocked}
-                      placeholder="Tutar"
-                      value={d.amount}
-                      onChange={(val) => handleUpdateDiscount(idx, "amount", val)}
-                      className="h-9 w-28 rounded-xl bg-slate-50 px-3 text-right text-xs font-semibold text-[#0b1f4d] outline-hidden focus:bg-white focus:ring-1 focus:ring-[#0b1f4d]/15"
-                    />
-                    {!isLocked ? (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveDiscount(idx)}
-                        className="tp-icon-btn flex size-8 items-center justify-center rounded-xl text-slate-300 hover:bg-rose-50 hover:text-rose-500"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            )}
+                  {!isLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveItem(item.id)}
+                      className="tp-icon-btn flex size-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-white hover:text-rose-500"
+                      title="Sil"
+                      aria-label="Sil"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
-        </div>
-
-        {/* Totals + note */}
-        <div className="space-y-4 xl:col-span-4 2xl:col-span-3">
-          <div className="space-y-4 rounded-2xl bg-slate-50/80 p-4">
-            <div className="flex items-baseline gap-2">
-              <Receipt className="size-4 text-slate-400" strokeWidth={1.9} />
-              <span className="text-sm font-semibold text-[#0b1f4d]">Toplam</span>
-              <span className="text-xs tabular-nums text-slate-300">{items.length}</span>
-            </div>
-
-            <div className="space-y-2 max-h-48 overflow-y-auto">
-              {items.length === 0 ? (
-                <div className="py-4 text-center text-xs text-slate-300">—</div>
-              ) : (
-                items.map((item, idx) => {
-                  const itemUnitMinor = Math.round((Number(item.unitPrice) || 0) * 100);
-                  const itemTotalMinor = item.isPackage
-                    ? 0
-                    : (Number(item.quantity) || 1) * itemUnitMinor;
-                  return (
-                    <div key={idx} className="flex items-start justify-between gap-2 text-xs">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-[#0b1f4d]">
-                          {item.treatmentName || "Tedavi"}
-                        </p>
-                        {item.teeth?.length ? (
-                          <p className="mt-0.5 font-mono text-[10px] text-slate-400">
-                            {item.teeth.map(formatToothNo).join(" · ")}
-                          </p>
-                        ) : null}
-                      </div>
-                      <span className="shrink-0 font-semibold tabular-nums text-slate-600">
-                        {item.isPackage
-                          ? "Paket"
-                          : formatMoney(money(itemTotalMinor, currency))}
-                      </span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs">
-              <div className="flex justify-between text-slate-500">
-                <span>Ara</span>
-                <span className="font-semibold tabular-nums text-[#0b1f4d]">
-                  {formatMoney(money(subtotalMinor, currency))}
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-500">
-                <span>İndirim</span>
-                <span className="font-semibold tabular-nums text-rose-500">
-                  −{formatMoney(money(totalDiscountMinor, currency))}
-                </span>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-[#0b1f4d] px-4 py-3.5 text-white">
-              <div className="text-[11px] font-medium text-white/50">Genel</div>
-              <div className="mt-0.5 text-xl font-bold tracking-tight tabular-nums">
-                {formatMoney(money(grandTotalMinor, currency))}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2.5 rounded-2xl bg-slate-50/80 p-4">
-            <div className="flex items-center gap-2">
-              <FileText className="size-4 text-slate-400" strokeWidth={1.9} />
-              <span className="text-sm font-semibold text-[#0b1f4d]">Not</span>
-            </div>
-            <textarea
-              rows={3}
-              disabled={isLocked}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Not…"
-              className="w-full resize-none rounded-2xl border-0 bg-white px-3.5 py-3 text-sm leading-relaxed text-[#0b1f4d] outline-hidden placeholder:text-slate-300 focus:ring-1 focus:ring-[#0b1f4d]/15 disabled:opacity-60"
-            />
-          </div>
-        </div>
+        )}
       </div>
       </SoftCollapse>
     </div>

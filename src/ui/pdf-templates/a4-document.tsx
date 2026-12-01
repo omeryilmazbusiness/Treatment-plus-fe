@@ -21,9 +21,9 @@ import {
   Booklet24Page6Doctor,
   Booklet24Page8Situation,
   Booklet24Page9Diagnosis,
-  Booklet24Page10Visit1,
+  Booklet24PageVisit,
   Booklet24Page11AllOn4,
-  Booklet24Page12Visit2,
+  Booklet24PageGrandTotal,
   Booklet24Page13PermanentBridge,
   Booklet24Page14SimulationIntro,
   Booklet24PageTreatmentInfo,
@@ -105,6 +105,23 @@ export function A4Document({
   // Dinamik Sunum Kitapçığı (tedaviye göre bilgilendirme & yüklenen klinik görsellerine göre bölümler)
   const renderBookletPages = () => {
     const booklet = resolveBookletConfig(normalizedData);
+    const visitsList =
+      Array.isArray(normalizedData.visits) && normalizedData.visits.length > 0
+        ? normalizedData.visits
+        : [undefined];
+    const isSingleVisit = visitsList.length <= 1;
+
+    const visitPages: React.ReactElement[] = visitsList.map((visit, idx) => (
+      <Booklet24PageVisit
+        key={`p24-visit-${visit?.id || idx}`}
+        data={normalizedData}
+        palette={palette}
+        visitIndex={idx}
+        visit={visit}
+        includeGrandSummary={isSingleVisit}
+      />
+    ));
+
     const allPages: React.ReactElement[] = [
       <Booklet24Page1Cover key="p24-1" data={normalizedData} palette={palette} />,
       <Booklet24Page2Welcome key="p24-2" data={normalizedData} palette={palette} />,
@@ -114,13 +131,13 @@ export function A4Document({
       <Booklet24Page6Doctor key="p24-6" data={normalizedData} palette={palette} />,
       <Booklet24Page8Situation key="p24-8" data={normalizedData} palette={palette} />,
       <Booklet24Page9Diagnosis key="p24-9" data={normalizedData} palette={palette} />,
-      ...(booklet.showVisit1
-        ? [<Booklet24Page10Visit1 key="p24-10" data={normalizedData} palette={palette} />]
+      ...visitPages,
+      ...(booklet.showGrandTotalPage
+        ? [<Booklet24PageGrandTotal key="p24-grand-total" data={normalizedData} palette={palette} />]
         : []),
       ...(booklet.showAllOn4
         ? [<Booklet24Page11AllOn4 key="p24-11" data={normalizedData} palette={palette} />]
         : []),
-      <Booklet24Page12Visit2 key="p24-12" data={normalizedData} palette={palette} />,
       ...(booklet.showPermanentBridge
         ? [<Booklet24Page13PermanentBridge key="p24-13" data={normalizedData} palette={palette} />]
         : []),

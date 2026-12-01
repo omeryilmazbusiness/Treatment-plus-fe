@@ -182,6 +182,7 @@ export type SavePlanPayload = {
     order_num: number;
     title: string;
     phase_label?: string;
+    visit_date?: string;
     healing_note?: string;
     chart_teeth?: string[];
   }[];
@@ -267,6 +268,7 @@ export async function savePlanDetailsAction(
         order_num: v.order_num || i + 1,
         title: v.title,
         phase_label: v.phase_label,
+        visit_date: v.visit_date,
         healing_note: v.healing_note,
         chart_teeth: v.chart_teeth,
       })),

@@ -243,6 +243,7 @@ export async function GET(
               id: vIdStr,
               title: vTitleStr,
               phaseLabel: v.phase_label || v.phaseLabel || `${vIdx + 1}. Aşama`,
+              visitDate: v.visit_date || v.visitDate || undefined,
               healingPeriod: v.healing_note || v.healingNote || undefined,
               chartTeeth,
               items: vItems,

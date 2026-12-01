@@ -9,6 +9,8 @@ export interface TreatmentGuideItem {
 
 export interface BookletPageConfig {
   showVisit1: boolean;
+  visitCount: number;
+  showGrandTotalPage: boolean;
   showAllOn4: boolean;
   showPermanentBridge: boolean;
   treatmentGuides: TreatmentGuideItem[];
@@ -385,17 +387,20 @@ export function resolveBookletConfig(data: PdfPlanData): BookletPageConfig {
     }
   }
 
-  const showVisit1 = Array.isArray(data.visits) && data.visits.length > 1;
+  const visitCount =
+    Array.isArray(data.visits) && data.visits.length > 0 ? data.visits.length : 1;
+  const showVisit1 = visitCount > 1;
+  const showGrandTotalPage = visitCount > 1;
   const showLab = Boolean(data.labImageUrl?.trim());
   const showAwards = Boolean(data.awardImageUrl?.trim());
   const showHotel = Boolean(data.hotelImageUrl?.trim());
 
-  // Base pages that are always present:
+  // Base non-visit pages that are always present:
   // 1 Cover, 2 Welcome, 3 Coordinator, 4 About Clinic, 5 Clinic Stats,
-  // 6 Doctor(s), 8 Situation, 9 Diagnosis, 12 Visit2/Plan Summary,
-  // 14 Simulation Intro, 17 Smile Result, 24 BackCover = 12 pages
-  let totalPages = 12;
-  if (showVisit1) totalPages += 1;
+  // 6 Doctor(s), 8 Situation, 9 Diagnosis,
+  // 14 Simulation Intro, 17 Smile Result, 24 BackCover = 11 pages
+  // Plus: 1 page per visit; and if visitCount > 1, 1 dedicated Grand Total & Discounts page.
+  let totalPages = 11 + visitCount + (showGrandTotalPage ? 1 : 0);
   if (hasAllOn4OrImplant) totalPages += 1;
   if (hasBridgeOrProsthesis) totalPages += 1;
   if (treatmentGuides.length > 0) totalPages += 1;
@@ -405,6 +410,8 @@ export function resolveBookletConfig(data: PdfPlanData): BookletPageConfig {
 
   return {
     showVisit1,
+    visitCount,
+    showGrandTotalPage,
     showAllOn4: hasAllOn4OrImplant,
     showPermanentBridge: hasBridgeOrProsthesis,
     treatmentGuides: treatmentGuides.slice(0, 4),

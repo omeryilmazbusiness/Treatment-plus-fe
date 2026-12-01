@@ -84,6 +84,7 @@ export interface PlanVisit {
   id: string;
   title: string;
   phaseLabel?: string;
+  visitDate?: string;
   duration?: string;
   healingPeriod?: string;
   chartTeeth?: string[];

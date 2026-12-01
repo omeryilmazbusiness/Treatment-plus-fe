@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bot,
+  CalendarDays,
   CalendarPlus,
   Check,
   CheckCircle2,
@@ -28,7 +29,6 @@ import {
   Share2,
   Sparkles,
   Stethoscope,
-  Table,
   Undo2,
   User,
   X,
@@ -56,13 +56,14 @@ import {
 } from "@/ui/pdf-templates";
 import { DiagnosisModule } from "./diagnosis-module";
 import { TreatmentsModule } from "./treatments-module";
+import { SessionsModule } from "./sessions-module";
 import { SimulationModule, DEFAULT_ANIMATION_STAGES } from "./simulation-module";
 import { PlanSettingsModule } from "./plan-settings-module";
 import { OverviewModule } from "./overview-module";
 import { AiSummaryModule } from "./ai-summary-module";
 
-export type StudioTab = "diagnosis" | "treatments" | "animation" | "ai_summary" | "overview";
-const VALID_TABS: StudioTab[] = ["diagnosis", "treatments", "animation", "ai_summary", "overview"];
+export type StudioTab = "diagnosis" | "treatments" | "sessions" | "animation" | "ai_summary" | "overview";
+const VALID_TABS: StudioTab[] = ["diagnosis", "treatments", "sessions", "animation", "ai_summary", "overview"];
 
 const STUDIO_STEPS: {
   id: StudioTab;
@@ -71,7 +72,8 @@ const STUDIO_STEPS: {
   continueTo?: string;
 }[] = [
     { id: "diagnosis", title: "Teşhis", icon: Stethoscope, continueTo: "Continue to Tedavi Planı" },
-    { id: "treatments", title: "Tedavi", icon: Layers, continueTo: "Continue to 3D Simülasyon" },
+    { id: "treatments", title: "Tedavi", icon: Layers, continueTo: "Continue to Seanslar" },
+    { id: "sessions", title: "Seanslar", icon: CalendarDays, continueTo: "Continue to 3D Simülasyon" },
     { id: "animation", title: "3D", icon: Sparkles, continueTo: "Continue to Akıllı Özet" },
     { id: "ai_summary", title: "Özet", icon: Bot, continueTo: "Continue to Hasta Sunumu" },
     { id: "overview", title: "Sunum", icon: Eye },
@@ -165,8 +167,6 @@ export interface TreatmentStudioProps {
   initialTab?: StudioTab;
   backHref?: string;
   embedded?: boolean;
-  viewMode?: "studio" | "table";
-  onViewModeChange?: (mode: "studio" | "table") => void;
   treatmentsCatalog?: Treatment[];
   priceMap?: Map<string, number>;
   clinicSettings?: ClinicSettings;
@@ -211,8 +211,6 @@ export function TreatmentStudio({
   isSaving = false,
   backHref = "/app/plans",
   embedded = false,
-  viewMode = "studio",
-  onViewModeChange,
   treatmentsCatalog,
   priceMap,
   initialTab,
@@ -564,6 +562,7 @@ export function TreatmentStudio({
         id: x.id,
         title: x.title,
         phase: x.phaseLabel || "",
+        date: x.visitDate || "",
         teeth: [...(x.chartTeeth || [])].sort(),
         hNote: x.healingNote || "",
       })),
@@ -755,37 +754,11 @@ export function TreatmentStudio({
     onConditionsChangeProp?.(newConditions);
   };
 
-  const handleSwitchToTable = async () => {
-    // 1. Immediately push all current studio state to parent callbacks
-    onItemsChangeProp?.(items);
-    onVisitsChangeProp?.(visits);
-    onConditionsChangeProp?.(conditions);
-    onDiscountsChangeProp?.(discounts);
-    if (onPlanTitleChange) onPlanTitleChange(currentTitle);
-
-    // 2. If there are unsaved modifications, save immediately
-    if (hasUnsavedChanges && !isPlanLocked && onSave) {
-      setIsLocalSaving(true);
-      try {
-        await onSave({ conditions, items, visits, discounts, xrayUrl });
-        setLastSavedSnapshot(currentSnapshot);
-      } catch (err) {
-        console.error("Error auto-saving before switching to table:", err);
-      } finally {
-        setIsLocalSaving(false);
-      }
-    }
-
-    // 3. Switch view mode to table
-    if (onViewModeChange) {
-      onViewModeChange("table");
-    }
-  };
-
   const currSymbol = currency === "EUR" ? "€" : currency === "USD" ? "$" : "₺";
   const activeStepIndex = Math.max(0, VALID_TABS.indexOf(activeTab));
   const diagnosisReady = true;
   const treatmentsReady = items.length > 0;
+  const sessionsReady = items.length > 0;
   const animationReady = true;
   const summaryReady = true;
 
@@ -798,7 +771,7 @@ export function TreatmentStudio({
     headerMount &&
     createPortal(
       <>
-        {/* Sol: Geri Dön + Klasik Tablo Geçiş Butonu + Hasta & Başlık Rozeti */}
+        {/* Sol: Geri Dön + Hasta & Başlık Rozeti */}
         <div className="flex min-w-0 items-center gap-2.5 flex-wrap">
           {backHref ? (
             <Link
@@ -808,20 +781,6 @@ export function TreatmentStudio({
             >
               <ArrowLeft className="size-4" />
             </Link>
-          ) : null}
-
-          {onViewModeChange ? (
-            <button
-              type="button"
-              onClick={handleSwitchToTable}
-              className="group flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold px-3.5 py-2 text-xs border border-slate-800 shadow-xs hover:shadow-md transition-all duration-150 cursor-pointer active:scale-95"
-              title="Klasik Tablo Görünümüne Geç"
-              aria-label="Klasik Tablo Görünümüne Geç"
-            >
-              <Table className="size-3.5 text-blue-400" />
-              <span>Klasik Tablo Görünümüne Geç</span>
-              <ArrowRight className="size-3.5 text-blue-400 group-hover:translate-x-0.5 transition-transform" />
-            </button>
           ) : null}
 
           {/* Hasta & Plan Başlığı Rozeti */}
@@ -1010,7 +969,7 @@ export function TreatmentStudio({
               onLockReady={handleStudioLockAndReady}
             />
             <ContinueToBar
-              label="Continue to 3D Simülasyon"
+              label="Continue to Seanslar"
               enabled={treatmentsReady}
               hint="En az bir tedavi ekleyin"
               onClick={() => goContinue("treatments")}
@@ -1018,8 +977,32 @@ export function TreatmentStudio({
           </>
         )}
 
-        {/* Module 3: 3D — mount only once unlocked so WebGL inits with real size */}
-        {unlockedIndex >= 2 ? (
+        {/* Module 3: Seanslar & Fiyatlandırma (Sessions & Dates) */}
+        {activeTab === "sessions" && (
+          <>
+            <SessionsModule
+              visits={visits}
+              items={items}
+              discounts={discounts}
+              currency={currency}
+              treatmentsCatalog={treatmentsCatalog}
+              priceMap={priceMap}
+              isLocked={isPlanLocked}
+              onVisitsChange={handleVisitsChange}
+              onItemsChange={handleItemsChange}
+              onDiscountsChange={handleDiscountsChange}
+            />
+            <ContinueToBar
+              label="Continue to 3D Simülasyon"
+              enabled={sessionsReady}
+              hint="En az bir tedavi ekleyin"
+              onClick={() => goContinue("sessions")}
+            />
+          </>
+        )}
+
+        {/* Module 4: 3D — mount only once unlocked so WebGL inits with real size */}
+        {unlockedIndex >= VALID_TABS.indexOf("animation") ? (
           <div className={activeTab === "animation" ? "block" : "hidden"}>
             <SimulationModule
               planItems={items}

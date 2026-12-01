@@ -202,6 +202,7 @@ export interface StudioVisit {
   orderNum: number;
   title: string;
   phaseLabel: string;
+  visitDate?: string;
   healingNote?: string;
   healingMonths?: number;
   chartTeeth: string[];
