@@ -632,8 +632,9 @@ export function Booklet24Page1Cover({
           : "/pdf-assets/wise/page_1.jpg"
       }
       fitPhoto={hasCoverPhoto}
-      photoSafeTopMm={12}
-      photoSafeBottomMm={12}
+      softBlend={hasCoverPhoto}
+      photoSafeTopMm={0}
+      photoSafeBottomMm={0}
       photoThemeColor={themeColor}
       className="flex flex-col justify-between p-0"
     >
@@ -657,15 +658,35 @@ export function Booklet24Page1Cover({
       {/* Orta: wise_2.pdf Orijinal Konumunda Diş Logosu, Klinik Adı ve Slogan */}
       <div className="flex flex-col items-center justify-center text-center px-10 select-none z-10 my-auto">
         {data.logoUrl ? (
-          <img
-            src={data.logoUrl}
-            alt={clinicName}
-            className={`h-36 object-contain mb-5 ${
-              !activeCoverStyle || activeCoverStyle.useDarkShadow
-                ? "drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)]"
-                : "drop-shadow-sm"
-            }`}
-          />
+          <div className="relative mb-6 flex items-center justify-center">
+            {/* Yumuşak ambient blur hale (çerçevesiz geçiş) */}
+            <div
+              aria-hidden="true"
+              className="absolute size-44 rounded-full pointer-events-none"
+              style={{
+                background:
+                  !activeCoverStyle || activeCoverStyle.useDarkShadow
+                    ? "radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.08) 48%, transparent 74%)"
+                    : "radial-gradient(circle, rgba(15,23,42,0.08) 0%, transparent 70%)",
+                filter: "blur(12px)",
+              }}
+            />
+            <div
+              className="relative size-36 rounded-full overflow-hidden flex items-center justify-center"
+              style={{
+                maskImage:
+                  "radial-gradient(circle at center, rgba(0,0,0,1) 56%, rgba(0,0,0,0.82) 74%, rgba(0,0,0,0) 100%)",
+                WebkitMaskImage:
+                  "radial-gradient(circle at center, rgba(0,0,0,1) 56%, rgba(0,0,0,0.82) 74%, rgba(0,0,0,0) 100%)",
+              }}
+            >
+              <img
+                src={data.logoUrl}
+                alt={clinicName}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
         ) : (
           <div
             className={`mb-4 ${
@@ -719,68 +740,131 @@ export function Booklet24Page1Cover({
         </p>
       </div>
 
-      {/* Alt: Hasta ve Plan Bilgisi Kartı */}
-      <div className="z-20 px-12 pb-20 pt-4 select-none">
-        <div
-          className="rounded-2xl px-6 py-4 backdrop-blur-md shadow-2xl border text-white flex items-center justify-between"
-          style={{
-            backgroundColor: activeCoverStyle
-              ? activeCoverStyle.cardBg
-              : `${themeColor}d9`,
-            borderColor: activeCoverStyle
-              ? activeCoverStyle.cardBorder
-              : "rgba(229, 185, 78, 0.3)",
-          }}
-        >
-          <div>
-            <span
-              className="text-[9.5px] uppercase tracking-[0.25em] font-bold block mb-0.5"
-              style={{
-                color: activeCoverStyle
-                  ? activeCoverStyle.cardAccent
-                  : "#E5B94E",
-              }}
-            >
-              {planTitle}
-            </span>
-            <h2 className="text-[22px] font-bold tracking-tight text-white leading-tight">
-              {patientName}
-            </h2>
-            {data.doctorName && (
-              <p className="text-[11px] text-white/80 font-medium mt-0.5">
-                {data.doctorName}
-              </p>
-            )}
-          </div>
+      {/* Alt: Çerçevesiz Modern Premium Lüks Teknoloji Bilgi Şeridi */}
+      <div className="z-20 px-14 pb-16 pt-4 select-none">
+        {(() => {
+          const isLightBottom =
+            Boolean(activeCoverStyle) &&
+            (visuals.templateId === "modern-geometric" ||
+              visuals.templateId === "liquid-art" ||
+              visuals.templateId === "botanical-serenity");
 
-          <div className="text-right">
-            <span className="text-[9.5px] uppercase tracking-wider text-white/70 block">
-              {data.proposalNo || data.planNo
-                ? `${
-                    data.locale === "ar"
-                      ? "الخطة"
+          const accentHex = activeCoverStyle
+            ? visuals.templateId === "modern-geometric"
+              ? "#D97706"
+              : visuals.templateId === "liquid-art"
+              ? "#9C6F7E"
+              : visuals.templateId === "botanical-serenity"
+              ? "#3A5A40"
+              : activeCoverStyle.cardAccent
+            : "#E5B94E";
+
+          const mainTextColor = isLightBottom
+            ? activeCoverStyle!.titlePrimaryColor
+            : "#FFFFFF";
+          const subTextColor = isLightBottom
+            ? activeCoverStyle!.sloganColor
+            : "rgba(255, 255, 255, 0.72)";
+          const dividerColor = isLightBottom
+            ? "rgba(15, 23, 42, 0.12)"
+            : "rgba(255, 255, 255, 0.14)";
+
+          const rawPlanNo = (data.proposalNo || data.planNo || "")
+            .trim()
+            .replace(/^#+/, "");
+
+          return (
+            <div className="relative">
+              {/* İnce Metalik Lüks Teknoloji Üst Işık Çizgisi */}
+              <div className="flex items-center gap-2 mb-4">
+                <span
+                  className="inline-block h-[2px] w-8 rounded-full"
+                  style={{ backgroundColor: accentHex }}
+                />
+                <div
+                  className="h-[1px] flex-1"
+                  style={{
+                    background: `linear-gradient(90deg, ${accentHex}99 0%, ${dividerColor} 45%, transparent 100%)`,
+                  }}
+                />
+              </div>
+
+              <div className="flex items-end justify-between gap-8">
+                {/* Sol: Hasta & Hekim Bilgisi */}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span
+                      className="inline-block size-1.5 rounded-full shrink-0"
+                      style={{
+                        backgroundColor: accentHex,
+                        boxShadow: `0 0 8px ${accentHex}`,
+                      }}
+                    />
+                    <span
+                      className="text-[9.5px] uppercase tracking-[0.32em] font-semibold"
+                      style={{ color: accentHex }}
+                    >
+                      {planTitle}
+                    </span>
+                  </div>
+
+                  <h2
+                    className="text-[26px] font-semibold tracking-[-0.02em] leading-tight truncate"
+                    style={{ color: mainTextColor }}
+                  >
+                    {patientName}
+                  </h2>
+
+                  {data.doctorName && (
+                    <div className="flex items-center gap-2 mt-1.5">
+                      <span
+                        className="inline-block w-[2px] h-3 rounded-full opacity-75"
+                        style={{ backgroundColor: accentHex }}
+                      />
+                      <p
+                        className="text-[11.5px] font-light tracking-[0.04em] truncate"
+                        style={{ color: subTextColor }}
+                      >
+                        {data.doctorName}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Sağ: Plan Kodu & Tarih (İnce Dikey Ayraçlı Telemetri Bloğu) */}
+                <div
+                  className="text-right shrink-0 pl-6 border-l"
+                  style={{ borderColor: dividerColor }}
+                >
+                  <span
+                    className="font-mono text-[10px] uppercase tracking-[0.2em] block"
+                    style={{ color: subTextColor }}
+                  >
+                    {rawPlanNo
+                      ? `${
+                          data.locale === "ar"
+                            ? "الخطة"
+                            : data.locale === "ru"
+                            ? "ПЛАН"
+                            : "PLAN"
+                        } #${rawPlanNo}`
+                      : data.locale === "ar"
+                      ? "سري"
                       : data.locale === "ru"
-                      ? "ПЛАН"
-                      : "PLAN"
-                  } #${data.proposalNo || data.planNo}`
-                : data.locale === "ar"
-                ? "سري"
-                : data.locale === "ru"
-                ? "КОНФИДЕНЦИАЛЬНО"
-                : "CONFIDENTIAL"}
-            </span>
-            <span
-              className="text-[12px] font-bold block mt-1"
-              style={{
-                color: activeCoverStyle
-                  ? activeCoverStyle.cardAccent
-                  : "#E5B94E",
-              }}
-            >
-              {dateStr}
-            </span>
-          </div>
-        </div>
+                      ? "КОНФИДЕНЦИАЛЬНО"
+                      : "CONFIDENTIAL"}
+                  </span>
+                  <span
+                    className="text-[13.5px] font-semibold tracking-[0.04em] block mt-1"
+                    style={{ color: accentHex }}
+                  >
+                    {dateStr}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </WisePageWrapper>
   );

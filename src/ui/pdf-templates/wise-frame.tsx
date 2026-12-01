@@ -740,6 +740,12 @@ interface WisePageWrapperProps {
    * top/bottom shading gradients.
    */
   fitPhoto?: boolean;
+  /**
+   * When true alongside `fitPhoto`, eliminates all hard rectangular photo edges and
+   * dissolves the photo into the ambient blurred background with a radial/feathered
+   * blur transition (ideal for full-bleed embedded cover photography).
+   */
+  softBlend?: boolean;
   photoSafeTopMm?: number;
   photoSafeBottomMm?: number;
   photoThemeColor?: string;
@@ -751,6 +757,7 @@ interface WisePageWrapperProps {
 export function WisePageWrapper({
   bgImage,
   fitPhoto = false,
+  softBlend = false,
   photoSafeTopMm = 68,
   photoSafeBottomMm = 46,
   photoThemeColor = "#0b1726",
@@ -806,25 +813,76 @@ export function WisePageWrapper({
           </div>
 
           {/* Full uncropped photo centered in the safe area between header and footer */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 z-[1] flex items-center justify-center pointer-events-none"
-            style={{
-              top: `${photoSafeTopMm}mm`,
-              bottom: `${photoSafeBottomMm}mm`,
-              paddingLeft: "4mm",
-              paddingRight: "4mm",
-            }}
-          >
-            <img
-              src={bgImage}
-              alt=""
-              className="w-full h-full object-contain"
+          {softBlend ? (
+            <>
+              {/* Soft motion-blur transition halo behind the embedded photo */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 z-[1] flex items-center justify-center pointer-events-none"
+                style={{
+                  maskImage:
+                    "radial-gradient(ellipse 84% 72% at 50% 48%, rgba(0,0,0,0.85) 28%, rgba(0,0,0,0.38) 64%, rgba(0,0,0,0) 100%)",
+                  WebkitMaskImage:
+                    "radial-gradient(ellipse 84% 72% at 50% 48%, rgba(0,0,0,0.85) 28%, rgba(0,0,0,0.38) 64%, rgba(0,0,0,0) 100%)",
+                }}
+              >
+                <img
+                  src={bgImage}
+                  alt=""
+                  className="w-full h-full object-cover scale-105"
+                  style={{
+                    filter: "blur(14px) brightness(0.72) saturate(1.08)",
+                  }}
+                />
+              </div>
+
+              {/* Embedded clinic photo with feathered frameless blur edges */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 z-[1] flex items-center justify-center pointer-events-none"
+                style={{
+                  paddingTop: `${photoSafeTopMm}mm`,
+                  paddingBottom: `${photoSafeBottomMm}mm`,
+                  maskImage:
+                    "radial-gradient(ellipse 76% 66% at 50% 48%, rgba(0,0,0,1) 36%, rgba(0,0,0,0.78) 62%, rgba(0,0,0,0.22) 82%, rgba(0,0,0,0) 98%)",
+                  WebkitMaskImage:
+                    "radial-gradient(ellipse 76% 66% at 50% 48%, rgba(0,0,0,1) 36%, rgba(0,0,0,0.78) 62%, rgba(0,0,0,0.22) 82%, rgba(0,0,0,0) 98%)",
+                }}
+              >
+                <img
+                  src={bgImage}
+                  alt=""
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 z-[1] flex items-center justify-center pointer-events-none"
               style={{
-                filter: "drop-shadow(0 14px 32px rgba(0, 0, 0, 0.5))",
+                top: `${photoSafeTopMm}mm`,
+                bottom: `${photoSafeBottomMm}mm`,
+                paddingLeft: "2mm",
+                paddingRight: "2mm",
               }}
-            />
-          </div>
+            >
+              {/* Uncropped photo with soft 4-edge blur/feather transition into the ambient backdrop */}
+              <img
+                src={bgImage}
+                alt=""
+                className="max-w-full max-h-full w-auto h-auto object-contain"
+                style={{
+                  maskImage:
+                    "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.85) 5%, #000 11%, #000 89%, rgba(0,0,0,0.85) 95%, transparent 100%), linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 6%, #000 13%, #000 87%, rgba(0,0,0,0.85) 94%, transparent 100%)",
+                  maskComposite: "intersect",
+                  WebkitMaskImage:
+                    "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.85) 5%, #000 11%, #000 89%, rgba(0,0,0,0.85) 95%, transparent 100%), linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 6%, #000 13%, #000 87%, rgba(0,0,0,0.85) 94%, transparent 100%)",
+                  WebkitMaskComposite: "source-in",
+                }}
+              />
+            </div>
+          )}
 
           {/* Soft top & bottom shading gradients for seamless transition into diagonal bands */}
           <div
