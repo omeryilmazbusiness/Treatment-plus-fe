@@ -10,11 +10,16 @@ export function Booklet24Page3Coordinator({
   palette: PdfPalette;
 }) {
   const themeColor = getThemeColor(palette, "#0b2938");
+  const hasCustomPhoto = Boolean(data.coordinatorPhotoUrl);
   const photoUrl = data.coordinatorPhotoUrl || "/pdf-assets/wise/page_3.jpg";
 
   return (
     <WisePageWrapper
       bgImage={photoUrl}
+      fitPhoto={hasCustomPhoto}
+      photoSafeTopMm={44}
+      photoSafeBottomMm={48}
+      photoThemeColor={themeColor}
       className="flex flex-col justify-between"
     >
       {/* Tek Sayfa Üst Diyagonal Takoz */}

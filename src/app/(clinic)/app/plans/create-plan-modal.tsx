@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -70,11 +70,12 @@ export function CreatePlanModal({
     patients.length === 0
   );
   const [patientPickerOpen, setPatientPickerOpen] = useState(false);
+  const patientPickerRef = useRef<HTMLDivElement>(null);
   const [selectedPatientId, setSelectedPatientId] = useState(
     initialPatientId || patients[0]?.id || ""
   );
-  const [selectedDoctorIndex, setSelectedDoctorIndex] = useState<number>(
-    doctors.length > 0 ? 0 : -1
+  const [selectedDoctorIndices, setSelectedDoctorIndices] = useState<number[]>(
+    doctors.length > 0 ? [0] : []
   );
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientContact, setNewPatientContact] = useState("");
@@ -92,17 +93,39 @@ export function CreatePlanModal({
     const nextId = initialPatientId || patients[0]?.id || "";
     setSelectedPatientId(nextId);
     setIsCreatingPatient(patients.length === 0 || !nextId);
-    setSelectedDoctorIndex(doctors.length > 0 ? 0 : -1);
+    setSelectedDoctorIndices(doctors.length > 0 ? [0] : []);
   }, [open, initialPatientId, patients, doctors.length]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        if (patientPickerOpen) {
+          setPatientPickerOpen(false);
+          setPatientSearch("");
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, patientPickerOpen]);
+
+  useEffect(() => {
+    if (!patientPickerOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        patientPickerRef.current &&
+        !patientPickerRef.current.contains(e.target as Node)
+      ) {
+        setPatientPickerOpen(false);
+        setPatientSearch("");
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [patientPickerOpen]);
 
   const filteredPatients = useMemo(() => {
     if (!patientSearch.trim()) return patients;
@@ -119,10 +142,19 @@ export function CreatePlanModal({
     [patients, selectedPatientId]
   );
 
-  const selectedDoctor =
-    selectedDoctorIndex >= 0 && selectedDoctorIndex < doctors.length
-      ? doctors[selectedDoctorIndex]
-      : undefined;
+  const selectedDoctors = useMemo(
+    () =>
+      selectedDoctorIndices
+        .filter((idx) => idx >= 0 && idx < doctors.length)
+        .map((idx) => doctors[idx]!),
+    [doctors, selectedDoctorIndices]
+  );
+
+  const toggleDoctor = (idx: number) => {
+    setSelectedDoctorIndices((prev) =>
+      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+    );
+  };
 
   const patientReady = isCreatingPatient
     ? newPatientName.trim().length > 1
@@ -169,7 +201,7 @@ export function CreatePlanModal({
         [],
         workspaceId,
         currency,
-        selectedDoctor
+        selectedDoctors
       );
 
       if (!planRes.success || !planRes.data) {
@@ -197,7 +229,7 @@ export function CreatePlanModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-plan-title"
-        className="tp-modal-enter relative z-10 flex max-h-[min(90dvh,640px)] w-full max-w-[460px] flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_24px_70px_-20px_rgba(11,31,77,0.3)] ring-1 ring-slate-900/[0.06]"
+        className="tp-modal-enter relative z-10 flex max-h-[min(90dvh,640px)] w-full max-w-[460px] flex-col rounded-[1.75rem] bg-white shadow-[0_24px_70px_-20px_rgba(11,31,77,0.3)] ring-1 ring-slate-900/[0.06]"
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between px-6 pt-6 pb-2">
@@ -218,7 +250,11 @@ export function CreatePlanModal({
         </div>
 
         {/* Body */}
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4 [scrollbar-width:thin]">
+        <div
+          className={`min-h-0 flex-1 space-y-5 px-6 py-4 [scrollbar-width:thin] ${
+            patientPickerOpen ? "overflow-visible" : "overflow-y-auto"
+          }`}
+        >
           {error ? (
             <p className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-600">
               {error}
@@ -235,6 +271,7 @@ export function CreatePlanModal({
                   onClick={() => {
                     setIsCreatingPatient((prev) => !prev);
                     setPatientPickerOpen(false);
+                    setPatientSearch("");
                     setError("");
                   }}
                   className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0b1f4d] transition hover:opacity-75"
@@ -252,11 +289,22 @@ export function CreatePlanModal({
             </div>
 
             {!isCreatingPatient && patients.length > 0 ? (
-              <div className="space-y-1.5">
+              <div ref={patientPickerRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setPatientPickerOpen((prev) => !prev)}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-slate-50 px-3.5 py-2.5 text-left ring-1 ring-slate-900/[0.06] transition hover:bg-slate-100/70"
+                  aria-expanded={patientPickerOpen}
+                  aria-haspopup="listbox"
+                  onClick={() =>
+                    setPatientPickerOpen((prev) => {
+                      if (prev) setPatientSearch("");
+                      return !prev;
+                    })
+                  }
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition ${
+                    patientPickerOpen
+                      ? "bg-white ring-2 ring-[#0b1f4d]/20"
+                      : "bg-slate-50 ring-1 ring-slate-900/[0.06] hover:bg-slate-100/70"
+                  }`}
                 >
                   {selectedPatient ? (
                     <>
@@ -281,14 +329,17 @@ export function CreatePlanModal({
                   )}
                   <ChevronDown
                     className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 ${
-                      patientPickerOpen ? "rotate-180" : ""
+                      patientPickerOpen ? "rotate-180 text-[#0b1f4d]" : ""
                     }`}
                   />
                 </button>
 
                 {patientPickerOpen ? (
-                  <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-lg shadow-slate-900/5">
-                    <div className="relative border-b border-slate-100 px-3 py-2">
+                  <div
+                    role="listbox"
+                    className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl bg-white shadow-[0_20px_50px_-12px_rgba(11,31,77,0.24)] ring-1 ring-slate-200"
+                  >
+                    <div className="relative border-b border-slate-100 bg-slate-50/60 px-3 py-2.5">
                       <Search className="pointer-events-none absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
                       <input
                         type="search"
@@ -299,9 +350,9 @@ export function CreatePlanModal({
                         className="h-7 w-full bg-transparent pl-6 pr-2 text-xs text-[#0b1f4d] placeholder:text-slate-400 outline-hidden"
                       />
                     </div>
-                    <div className="max-h-44 overflow-y-auto p-1.5 [scrollbar-width:thin]">
+                    <div className="max-h-56 overflow-y-auto p-1.5 [scrollbar-width:thin]">
                       {filteredPatients.length === 0 ? (
-                        <p className="py-4 text-center text-xs text-slate-400">
+                        <p className="py-5 text-center text-xs text-slate-400">
                           Sonuç bulunamadı
                         </p>
                       ) : (
@@ -311,6 +362,8 @@ export function CreatePlanModal({
                             <button
                               key={pat.id}
                               type="button"
+                              role="option"
+                              aria-selected={active}
                               onClick={() => {
                                 setSelectedPatientId(pat.id);
                                 setPatientPickerOpen(false);
@@ -319,11 +372,17 @@ export function CreatePlanModal({
                               }}
                               className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
                                 active
-                                  ? "bg-slate-100 text-[#0b1f4d]"
+                                  ? "bg-[#0b1f4d]/[0.06] text-[#0b1f4d]"
                                   : "text-slate-700 hover:bg-slate-50"
                               }`}
                             >
-                              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-200/70 text-[10px] font-bold text-[#0b1f4d]">
+                              <span
+                                className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                                  active
+                                    ? "bg-[#0b1f4d] text-white"
+                                    : "bg-slate-200/70 text-[#0b1f4d]"
+                                }`}
+                              >
                                 {getInitials(pat.name)}
                               </span>
                               <span className="min-w-0 flex-1">
@@ -373,9 +432,18 @@ export function CreatePlanModal({
 
           {/* 2. Hekim */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-500">
-              Hekim
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-semibold text-slate-500">
+                {doctors.length > 1 ? "Hekimler" : "Hekim"}
+              </label>
+              {doctors.length > 1 ? (
+                <span className="text-[11px] font-medium text-slate-400">
+                  {selectedDoctors.length > 0
+                    ? `${selectedDoctors.length} seçili`
+                    : "Birden fazla seçebilirsiniz"}
+                </span>
+              ) : null}
+            </div>
 
             {doctors.length === 0 ? (
               <p className="rounded-2xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-400">
@@ -384,13 +452,14 @@ export function CreatePlanModal({
             ) : (
               <div className="flex flex-wrap gap-2">
                 {doctors.map((doc, idx) => {
-                  const active = idx === selectedDoctorIndex;
+                  const active = selectedDoctorIndices.includes(idx);
                   const photoUrl = getMediaUrl(doc.photoKey);
                   return (
                     <button
                       key={`${doc.name}-${idx}`}
                       type="button"
-                      onClick={() => setSelectedDoctorIndex(idx)}
+                      aria-pressed={active}
+                      onClick={() => toggleDoctor(idx)}
                       className={`inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-semibold transition ${
                         active
                           ? "bg-[#0b1f4d] text-white shadow-sm shadow-[#0b1f4d]/20"
@@ -415,6 +484,9 @@ export function CreatePlanModal({
                         )}
                       </span>
                       <span className="truncate">{doc.name}</span>
+                      {active ? (
+                        <Check className="size-3.5 shrink-0 text-white/90" strokeWidth={2.5} />
+                      ) : null}
                     </button>
                   );
                 })}

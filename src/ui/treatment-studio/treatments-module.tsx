@@ -55,6 +55,7 @@ function scrollCollapseIntoView(el: HTMLElement | null) {
 
 function SoftCollapse({
   open,
+  scrollTrigger = 0,
   icon: Icon,
   title,
   meta,
@@ -63,6 +64,7 @@ function SoftCollapse({
   accent = false,
 }: {
   open: boolean;
+  scrollTrigger?: number;
   icon: typeof Receipt;
   title: string;
   meta?: React.ReactNode;
@@ -72,13 +74,17 @@ function SoftCollapse({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(open);
+  const lastTrigger = useRef(scrollTrigger);
 
   useEffect(() => {
-    if (open && !wasOpen.current) {
+    const openedNow = open && !wasOpen.current;
+    const triggeredNow = open && scrollTrigger !== lastTrigger.current;
+    if (openedNow || triggeredNow) {
       scrollCollapseIntoView(rootRef.current);
     }
     wasOpen.current = open;
-  }, [open]);
+    lastTrigger.current = scrollTrigger;
+  }, [open, scrollTrigger]);
 
   return (
     <div
@@ -159,6 +165,7 @@ export function TreatmentsModule({
   const [note, setNote] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [planOpen, setPlanOpen] = useState(() => items.length > 0);
+  const [planScrollTick, setPlanScrollTick] = useState(0);
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [extraTreatments, setExtraTreatments] = useState<
     { id: string; code: string; name: string; price: number; type: TreatmentType }[]
@@ -406,6 +413,7 @@ export function TreatmentsModule({
 
   const handleConfirmPlan = () => {
     setPlanOpen(true);
+    setPlanScrollTick((n) => n + 1);
   };
 
   return (
@@ -637,6 +645,7 @@ export function TreatmentsModule({
       {/* 2. Plan + totals — opens after Tamam, scrolls into view */}
       <SoftCollapse
         open={planOpen}
+        scrollTrigger={planScrollTick}
         icon={Receipt}
         title="Tedavi Planı"
         accent={planOpen}

@@ -103,9 +103,9 @@ export function Booklet24Page12Visit2({
       <div className="px-[38px] pt-1 shrink-0 z-10 select-none">
         <PdfVisitOdontogram
           data={data}
-          visitIndex={1}
+          visitIndex={hasSecondVisit ? 1 : 0}
           visitItems={hasSecondVisit ? visit2Items : data.items || []}
-          visit={visit2}
+          visit={hasSecondVisit ? visit2 : data.visits?.[0]}
         />
       </div>
 

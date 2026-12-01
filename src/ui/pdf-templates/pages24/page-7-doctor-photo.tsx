@@ -10,11 +10,16 @@ export function Booklet24Page7DoctorPhoto({
   palette: PdfPalette;
 }) {
   const themeColor = getThemeColor(palette, "#0b2938");
+  const hasCustomPhoto = Boolean(data.doctorPhotoUrl);
   const photoUrl = data.doctorPhotoUrl || "/pdf-assets/wise/page_7.jpg";
 
   return (
     <WisePageWrapper
       bgImage={photoUrl}
+      fitPhoto={hasCustomPhoto}
+      photoSafeTopMm={44}
+      photoSafeBottomMm={48}
+      photoThemeColor={themeColor}
       className="flex flex-col justify-between"
     >
       {/* Tek Sayfa Üst Diyagonal Takoz */}

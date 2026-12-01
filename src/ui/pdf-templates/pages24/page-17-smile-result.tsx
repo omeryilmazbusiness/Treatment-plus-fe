@@ -13,11 +13,16 @@ export function Booklet24Page17SmileResult({
   const isAr = data.locale === "ar";
   const isRu = data.locale === "ru";
   const themeColor = getThemeColor(palette, "#0b2938");
+  const hasCustomPhoto = Boolean(data.patientPhotoUrl);
   const photoUrl = data.patientPhotoUrl || "/pdf-assets/wise/page_17.jpg";
 
   return (
     <WisePageWrapper
       bgImage={photoUrl}
+      fitPhoto={hasCustomPhoto}
+      photoSafeTopMm={76}
+      photoSafeBottomMm={48}
+      photoThemeColor={themeColor}
       className="flex flex-col justify-between"
     >
       {/* Eğimli Üst Başlık Bandı */}

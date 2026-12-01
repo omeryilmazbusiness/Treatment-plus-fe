@@ -26,11 +26,9 @@ import {
   Booklet24Page12Visit2,
   Booklet24Page13PermanentBridge,
   Booklet24Page14SimulationIntro,
-  Booklet24Page16Zirconia,
   Booklet24PageTreatmentInfo,
   Booklet24Page17SmileResult,
   Booklet24Page18DentalLab,
-  Booklet24Page19LabStats,
   Booklet24Page20Awards,
   Booklet24Page21Trophy,
   Booklet24Page22Hotel,
@@ -116,7 +114,9 @@ export function A4Document({
       <Booklet24Page6Doctor key="p24-6" data={normalizedData} palette={palette} />,
       <Booklet24Page8Situation key="p24-8" data={normalizedData} palette={palette} />,
       <Booklet24Page9Diagnosis key="p24-9" data={normalizedData} palette={palette} />,
-      <Booklet24Page10Visit1 key="p24-10" data={normalizedData} palette={palette} />,
+      ...(booklet.showVisit1
+        ? [<Booklet24Page10Visit1 key="p24-10" data={normalizedData} palette={palette} />]
+        : []),
       ...(booklet.showAllOn4
         ? [<Booklet24Page11AllOn4 key="p24-11" data={normalizedData} palette={palette} />]
         : []),
@@ -125,9 +125,6 @@ export function A4Document({
         ? [<Booklet24Page13PermanentBridge key="p24-13" data={normalizedData} palette={palette} />]
         : []),
       <Booklet24Page14SimulationIntro key="p24-14" data={normalizedData} palette={palette} />,
-      ...(booklet.showZirconia
-        ? [<Booklet24Page16Zirconia key="p24-16" data={normalizedData} palette={palette} />]
-        : []),
       ...(booklet.treatmentGuides.length > 0
         ? [
             <Booklet24PageTreatmentInfo
@@ -142,7 +139,6 @@ export function A4Document({
       ...(booklet.showLab
         ? [
             <Booklet24Page18DentalLab key="p24-18" data={normalizedData} palette={palette} />,
-            <Booklet24Page19LabStats key="p24-19" data={normalizedData} palette={palette} />,
           ]
         : []),
       ...(booklet.showAwards

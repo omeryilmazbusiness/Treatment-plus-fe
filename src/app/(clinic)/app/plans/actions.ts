@@ -417,7 +417,7 @@ export async function createPlanAction(
   diagnoses: string[] = [],
   expectedWorkspaceId?: string,
   currency?: "TRY" | "EUR" | "USD",
-  doctor?: ClinicDoctor
+  doctors?: ClinicDoctor | ClinicDoctor[]
 ): Promise<ActionResult<Plan>> {
   try {
     const runtime = getRuntime();
@@ -438,14 +438,22 @@ export async function createPlanAction(
       };
     }
 
-    // 1. Create plan (persist selected doctor directly on this plan's situation)
+    const doctorList = (
+      Array.isArray(doctors) ? doctors : doctors ? [doctors] : []
+    ).filter((d) => d && d.name.trim().length > 0);
+    const primaryDoctor = doctorList[0];
+
+    // 1. Create plan (persist selected doctors directly on this plan's situation)
     const newPlan = await runtime.plan.createPlan(
       {
         patientId,
         title: title || "Tedavi Planı",
         currency,
         diagnoses,
-        situation: doctor && doctor.name.trim() ? { doctor } : undefined,
+        situation:
+          doctorList.length > 0
+            ? { doctor: primaryDoctor, doctors: doctorList }
+            : undefined,
       },
       session.accessToken
     );

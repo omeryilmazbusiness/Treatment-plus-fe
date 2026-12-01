@@ -18,6 +18,10 @@ export function Booklet24Page4AboutClinic({
   return (
     <WisePageWrapper
       bgImage={data.aboutImageUrl || "/pdf-assets/wise/page_4.jpg"}
+      fitPhoto={Boolean(data.aboutImageUrl)}
+      photoSafeTopMm={76}
+      photoSafeBottomMm={18}
+      photoThemeColor={themeColor}
       className="flex flex-col justify-between"
     >
       {/* 1. Eğimli Başlık Bandı */}

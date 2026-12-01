@@ -153,6 +153,7 @@ function scrollCollapseIntoView(el: HTMLElement | null) {
 
 function SoftCollapse({
   open,
+  scrollTrigger = 0,
   icon: Icon,
   title,
   meta,
@@ -161,6 +162,7 @@ function SoftCollapse({
   accent = false,
 }: {
   open: boolean;
+  scrollTrigger?: number;
   icon: typeof Scan;
   title: string;
   meta?: React.ReactNode;
@@ -170,13 +172,17 @@ function SoftCollapse({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(open);
+  const lastTrigger = useRef(scrollTrigger);
 
   useEffect(() => {
-    if (open && !wasOpen.current) {
+    const openedNow = open && !wasOpen.current;
+    const triggeredNow = open && scrollTrigger !== lastTrigger.current;
+    if (openedNow || triggeredNow) {
       scrollCollapseIntoView(rootRef.current);
     }
     wasOpen.current = open;
-  }, [open]);
+    lastTrigger.current = scrollTrigger;
+  }, [open, scrollTrigger]);
 
   return (
     <div
@@ -234,7 +240,9 @@ export function DiagnosisModule({
 }: DiagnosisModuleProps) {
   const [selectedTeeth, setSelectedTeeth] = useState<string[]>([]);
   const [xrayOpen, setXrayOpen] = useState(Boolean(xrayUrl));
+  const [xrayScrollTick, setXrayScrollTick] = useState(0);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [notesScrollTick, setNotesScrollTick] = useState(0);
   const [generalNotes, setGeneralNotes] = useState("");
 
   const findingCount = useMemo(
@@ -283,11 +291,13 @@ export function DiagnosisModule({
 
   const handleConfirmTeeth = () => {
     setXrayOpen(true);
+    setXrayScrollTick((n) => n + 1);
     setNotesOpen(false);
   };
 
   const handleContinueToNotes = () => {
     setNotesOpen(true);
+    setNotesScrollTick((n) => n + 1);
     // Open with current tooth statuses filled in
     const next = buildNotesFromConditions(conditions, upperFindings, lowerFindings);
     if (next) setGeneralNotes(next);
@@ -470,6 +480,7 @@ export function DiagnosisModule({
       {/* 2. X-Ray collapse */}
       <SoftCollapse
         open={xrayOpen}
+        scrollTrigger={xrayScrollTick}
         icon={ImageIcon}
         title="Röntgen"
         accent={xrayOpen && !notesOpen}
@@ -505,6 +516,7 @@ export function DiagnosisModule({
       {/* 3. Notes + findings — compact, frameless */}
       <SoftCollapse
         open={notesOpen}
+        scrollTrigger={notesScrollTick}
         icon={FileText}
         title="Genel Notlar"
         accent={notesOpen}

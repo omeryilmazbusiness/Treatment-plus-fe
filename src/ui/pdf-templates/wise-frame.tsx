@@ -572,7 +572,7 @@ export function WiseHeader({
       )}
 
       <div
-        className="absolute left-[56px] bottom-[8px] origin-bottom-left w-[720px] z-10"
+        className="absolute left-[56px] bottom-[28px] origin-bottom-left w-[720px] z-10"
         style={{
           transform: "rotate(-9.09deg)",
         }}
@@ -734,6 +734,15 @@ export function WiseFooter({
 
 interface WisePageWrapperProps {
   bgImage?: string;
+  /**
+   * When true, renders `bgImage` completely uncropped (`object-contain`) inside the
+   * safe area between header and footer, backed by a blurred ambient fill and subtle
+   * top/bottom shading gradients.
+   */
+  fitPhoto?: boolean;
+  photoSafeTopMm?: number;
+  photoSafeBottomMm?: number;
+  photoThemeColor?: string;
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
@@ -741,10 +750,16 @@ interface WisePageWrapperProps {
 
 export function WisePageWrapper({
   bgImage,
+  fitPhoto = false,
+  photoSafeTopMm = 68,
+  photoSafeBottomMm = 46,
+  photoThemeColor = "#0b1726",
   children,
   className = "",
   style = {},
 }: WisePageWrapperProps) {
+  const useContainedPhoto = Boolean(fitPhoto && bgImage);
+
   return (
     <div
       className={`a4-page relative flex flex-col justify-between font-sans shadow-sm overflow-hidden box-border select-none bg-white text-slate-800 ${className}`}
@@ -756,7 +771,8 @@ export function WisePageWrapper({
         pageBreakAfter: "always",
         breakAfter: "page",
         boxSizing: "border-box",
-        backgroundImage: bgImage ? `url(${bgImage})` : undefined,
+        backgroundColor: useContainedPhoto ? photoThemeColor : undefined,
+        backgroundImage: !useContainedPhoto && bgImage ? `url(${bgImage})` : undefined,
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
@@ -764,6 +780,73 @@ export function WisePageWrapper({
         ...style,
       }}
     >
+      {useContainedPhoto && bgImage ? (
+        <>
+          {/* Ambient blurred backdrop so no harsh letterbox bars appear */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-0 overflow-hidden pointer-events-none"
+            style={{ backgroundColor: photoThemeColor }}
+          >
+            <img
+              src={bgImage}
+              alt=""
+              className="w-full h-full object-cover scale-110"
+              style={{
+                filter: "blur(26px) brightness(0.45) saturate(1.1)",
+              }}
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(circle at center, rgba(8, 17, 30, 0.16) 0%, rgba(8, 17, 30, 0.62) 100%)",
+              }}
+            />
+          </div>
+
+          {/* Full uncropped photo centered in the safe area between header and footer */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 z-[1] flex items-center justify-center pointer-events-none"
+            style={{
+              top: `${photoSafeTopMm}mm`,
+              bottom: `${photoSafeBottomMm}mm`,
+              paddingLeft: "4mm",
+              paddingRight: "4mm",
+            }}
+          >
+            <img
+              src={bgImage}
+              alt=""
+              className="w-full h-full object-contain"
+              style={{
+                filter: "drop-shadow(0 14px 32px rgba(0, 0, 0, 0.5))",
+              }}
+            />
+          </div>
+
+          {/* Soft top & bottom shading gradients for seamless transition into diagonal bands */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 z-[2] pointer-events-none"
+            style={{
+              height: `${Math.max(photoSafeTopMm + 6, 40)}mm`,
+              background:
+                "linear-gradient(180deg, rgba(8, 17, 30, 0.78) 0%, rgba(8, 17, 30, 0.34) 65%, rgba(8, 17, 30, 0) 100%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 z-[2] pointer-events-none"
+            style={{
+              height: `${Math.max(photoSafeBottomMm + 6, 32)}mm`,
+              background:
+                "linear-gradient(0deg, rgba(8, 17, 30, 0.82) 0%, rgba(8, 17, 30, 0.34) 65%, rgba(8, 17, 30, 0) 100%)",
+            }}
+          />
+        </>
+      ) : null}
       {children}
     </div>
   );

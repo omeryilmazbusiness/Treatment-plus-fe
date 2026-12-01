@@ -631,12 +631,16 @@ export function Booklet24Page1Cover({
           ? undefined
           : "/pdf-assets/wise/page_1.jpg"
       }
+      fitPhoto={hasCoverPhoto}
+      photoSafeTopMm={12}
+      photoSafeBottomMm={12}
+      photoThemeColor={themeColor}
       className="flex flex-col justify-between p-0"
     >
       {hasCoverPhoto && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-[1] pointer-events-none"
+          className="absolute inset-0 z-[3] pointer-events-none"
           style={{
             background:
               "linear-gradient(180deg, rgba(10, 20, 32, 0.62) 0%, rgba(10, 20, 32, 0.48) 45%, rgba(10, 20, 32, 0.78) 100%)",

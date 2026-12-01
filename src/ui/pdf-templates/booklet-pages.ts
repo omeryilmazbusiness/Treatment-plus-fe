@@ -8,9 +8,9 @@ export interface TreatmentGuideItem {
 }
 
 export interface BookletPageConfig {
+  showVisit1: boolean;
   showAllOn4: boolean;
   showPermanentBridge: boolean;
-  showZirconia: boolean;
   treatmentGuides: TreatmentGuideItem[];
   showLab: boolean;
   showAwards: boolean;
@@ -371,14 +371,9 @@ export function resolveBookletConfig(data: PdfPlanData): BookletPageConfig {
     /köprü|kopru|bridge|protez|prosthes|all[\s-]?on[\s-]?[46]|allon[46]|implant/i.test(
       combinedText
     );
-  const hasZirconia = /zirkon|zircon/i.test(combinedText);
 
   const treatmentGuides: TreatmentGuideItem[] = [];
   for (const def of TREATMENT_GUIDES) {
-    // Avoid duplicating zirconia if dedicated zirconia page is already shown
-    if (def.id === "crown" && hasZirconia && !/porselen|metal|e[\s-]?max|emax/i.test(combinedText)) {
-      continue;
-    }
     if (def.pattern.test(combinedText)) {
       const localized = def.copy[locale];
       treatmentGuides.push({
@@ -390,27 +385,28 @@ export function resolveBookletConfig(data: PdfPlanData): BookletPageConfig {
     }
   }
 
+  const showVisit1 = Array.isArray(data.visits) && data.visits.length > 1;
   const showLab = Boolean(data.labImageUrl?.trim());
   const showAwards = Boolean(data.awardImageUrl?.trim());
   const showHotel = Boolean(data.hotelImageUrl?.trim());
 
   // Base pages that are always present:
   // 1 Cover, 2 Welcome, 3 Coordinator, 4 About Clinic, 5 Clinic Stats,
-  // 6 Doctor(s), 8 Situation, 9 Diagnosis, 10 Visit1, 12 Visit2,
-  // 14 Simulation Intro, 17 Smile Result, 24 BackCover = 13 pages
-  let totalPages = 13;
+  // 6 Doctor(s), 8 Situation, 9 Diagnosis, 12 Visit2/Plan Summary,
+  // 14 Simulation Intro, 17 Smile Result, 24 BackCover = 12 pages
+  let totalPages = 12;
+  if (showVisit1) totalPages += 1;
   if (hasAllOn4OrImplant) totalPages += 1;
   if (hasBridgeOrProsthesis) totalPages += 1;
-  if (hasZirconia) totalPages += 1;
   if (treatmentGuides.length > 0) totalPages += 1;
-  if (showLab) totalPages += 2;
+  if (showLab) totalPages += 1;
   if (showAwards) totalPages += 2;
   if (showHotel) totalPages += 2;
 
   return {
+    showVisit1,
     showAllOn4: hasAllOn4OrImplant,
     showPermanentBridge: hasBridgeOrProsthesis,
-    showZirconia: hasZirconia,
     treatmentGuides: treatmentGuides.slice(0, 4),
     showLab,
     showAwards,

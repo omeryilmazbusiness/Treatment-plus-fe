@@ -14,6 +14,10 @@ export function Booklet24Page21Trophy({
   return (
     <WisePageWrapper
       bgImage={data.awardImageUrl || "/pdf-assets/wise/page_21.jpg"}
+      fitPhoto={Boolean(data.awardImageUrl)}
+      photoSafeTopMm={44}
+      photoSafeBottomMm={48}
+      photoThemeColor={themeColor}
       className="flex flex-col justify-between"
     >
       {/* Tek Sayfa Üst Diyagonal Takoz */}
