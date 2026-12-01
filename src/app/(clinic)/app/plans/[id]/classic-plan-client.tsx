@@ -158,9 +158,15 @@ export function ClassicPlanClient({
   const [currency, setCurrency] = useState<Currency>(
     plan.currency || clinicSettings?.currency || "TRY"
   );
-  const [planDoctor, setPlanDoctor] = useState(
-    plan.situation?.doctor?.name ? plan.situation.doctor : clinicSettings?.doctor
-  );
+  const [planDoctors, setPlanDoctors] = useState(() => {
+    if (plan.situation?.doctors && plan.situation.doctors.length > 0) {
+      return plan.situation.doctors;
+    }
+    if (plan.situation?.doctor?.name) return [plan.situation.doctor];
+    if (clinicSettings?.doctor?.name) return [clinicSettings.doctor];
+    return [];
+  });
+  const planDoctor = planDoctors[0];
   const [planTemplateId, setPlanTemplateId] = useState<string>(
     plan.situation?.templateId || clinicSettings?.templateId || "klinik-minimal"
   );
@@ -776,6 +782,9 @@ export function ClassicPlanClient({
     }
   };
 
+  const [showUnlockConfirm, setShowUnlockConfirm] = useState(false);
+  const [isUnlocking, setIsUnlocking] = useState(false);
+
   const handleUnlockPlan = async (): Promise<boolean> => {
     try {
       setMessage(null);
@@ -862,13 +871,15 @@ export function ClassicPlanClient({
     templateId?: string;
     currency?: "TRY" | "EUR" | "USD";
     doctor?: typeof planDoctor;
+    doctors?: typeof planDoctors;
   }) => {
     const nextDiscounts = studioData.discounts || discounts;
     const nextLocale = studioData.locale ?? locale;
     const nextPalette = studioData.palette ?? palette;
     const nextTemplateId = studioData.templateId ?? planTemplateId;
     const nextCurrency = studioData.currency ?? currency;
-    const nextDoctor = studioData.doctor ?? planDoctor;
+    const nextDoctors = (studioData.doctors ?? planDoctors).filter((d) => d?.name?.trim());
+    const nextDoctor = studioData.doctor ?? nextDoctors[0] ?? planDoctor;
     const res = await savePlanDetailsAction(String(plan.id), {
       workspaceId,
       title: title.trim(),
@@ -880,6 +891,7 @@ export function ClassicPlanClient({
         xrayKey: xrayKeyRef.current ?? "",
         generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
         doctor: nextDoctor?.name?.trim() ? nextDoctor : undefined,
+        doctors: nextDoctors.length > 0 ? nextDoctors : undefined,
         templateId: nextTemplateId || undefined,
         chartTeeth: Object.entries(studioData.conditions)
           .filter(([, cond]) => cond && cond !== "intact")
@@ -925,7 +937,11 @@ export function ClassicPlanClient({
       if (res.data.currency) setCurrency(res.data.currency);
       if (res.data.locale) setLocale(res.data.locale as "tr" | "en" | "ar" | "ru");
       if (res.data.palette) setPalette(res.data.palette);
-      if (res.data.situation?.doctor?.name) setPlanDoctor(res.data.situation.doctor);
+      if (res.data.situation?.doctors && res.data.situation.doctors.length > 0) {
+        setPlanDoctors(res.data.situation.doctors);
+      } else if (res.data.situation?.doctor?.name) {
+        setPlanDoctors([res.data.situation.doctor]);
+      }
       if (res.data.situation?.templateId) setPlanTemplateId(res.data.situation.templateId);
       if (res.data.situation?.toothFindings) {
         const map: Record<string, ToothCondition> = {};
@@ -1169,6 +1185,7 @@ export function ClassicPlanClient({
           initialClinic={{
             name: clinicSettings?.name || "Treatment+ Dental Clinic",
             doctorName:
+              planDoctors.map((d) => d.name).filter(Boolean).join(", ") ||
               plan.situation?.doctor?.name ||
               clinicSettings?.doctor?.name ||
               clinicSettings?.signerName ||
@@ -1197,11 +1214,13 @@ export function ClassicPlanClient({
           initialPalette={palette}
           initialTemplateId={planTemplateId as any}
           initialDoctor={planDoctor}
+          initialDoctors={planDoctors}
           onLocaleChange={(next) => setLocale(next)}
           onPaletteChange={(next) => setPalette(next)}
           onTemplateIdChange={(next) => setPlanTemplateId(next)}
           onCurrencyChange={(next) => setCurrency(next)}
-          onDoctorChange={(next) => setPlanDoctor(next)}
+          onDoctorChange={(next) => setPlanDoctors([next])}
+          onDoctorsChange={(next) => setPlanDoctors(next)}
           onSave={handleStudioSave}
           onItemsChange={handleStudioItemsChange}
           onVisitsChange={handleStudioVisitsChange}
@@ -1212,7 +1231,9 @@ export function ClassicPlanClient({
               ? {
                   ...clinicSettings,
                   doctor: planDoctor,
-                  signerName: planDoctor.name,
+                  signerName:
+                    planDoctors.map((d) => d.name).filter(Boolean).join(", ") ||
+                    planDoctor.name,
                   signerTitle: planDoctor.title || clinicSettings.signerTitle,
                 }
               : clinicSettings
@@ -1289,7 +1310,7 @@ export function ClassicPlanClient({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleUnlockPlan}
+                onClick={() => setShowUnlockConfirm(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-2xs transition cursor-pointer"
                 title="Planı düzenlemeye aç"
               >
@@ -2135,6 +2156,66 @@ export function ClassicPlanClient({
                     <span>Evet, Onayla & Hazırla</span>
                   </>
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Kilidi Aç Onay Modalı */}
+      {showUnlockConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+          onClick={() => !isUnlocking && setShowUnlockConfirm(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="classic-unlock-confirm-title"
+            className="tp-modal-enter w-full max-w-xs rounded-2xl border border-slate-100 bg-white p-5 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-8 ring-amber-50/50">
+              <Unlock className="size-5" />
+            </div>
+            <h4
+              id="classic-unlock-confirm-title"
+              className="mt-3.5 text-sm font-bold text-slate-900"
+            >
+              Emin misiniz?
+            </h4>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              Planın kilidini açtığınızda plan tekrar düzenlenebilir taslak durumuna geçecektir.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                disabled={isUnlocking}
+                onClick={() => setShowUnlockConfirm(false)}
+                className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                Vazgeç
+              </button>
+              <button
+                type="button"
+                disabled={isUnlocking}
+                onClick={async () => {
+                  setIsUnlocking(true);
+                  try {
+                    const ok = await handleUnlockPlan();
+                    if (ok) setShowUnlockConfirm(false);
+                  } finally {
+                    setIsUnlocking(false);
+                  }
+                }}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-amber-600 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50"
+              >
+                {isUnlocking ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Unlock className="size-3.5" />
+                )}
+                <span>Kilidi Aç</span>
               </button>
             </div>
           </div>

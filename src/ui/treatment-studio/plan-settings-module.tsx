@@ -54,8 +54,8 @@ function getMediaUrl(key?: string | null): string | null {
 
 export interface PlanSettingsModuleProps {
   doctors: ClinicDoctor[];
-  selectedDoctor?: ClinicDoctor;
-  onDoctorChange: (doctor: ClinicDoctor) => void;
+  selectedDoctors: ClinicDoctor[];
+  onDoctorsChange: (doctors: ClinicDoctor[]) => void;
   locale: Locale;
   onLocaleChange: (locale: Locale) => void;
   templateId: TemplateId;
@@ -67,8 +67,8 @@ export interface PlanSettingsModuleProps {
 
 export function PlanSettingsModule({
   doctors,
-  selectedDoctor,
-  onDoctorChange,
+  selectedDoctors,
+  onDoctorsChange,
   locale,
   onLocaleChange,
   templateId,
@@ -77,6 +77,20 @@ export function PlanSettingsModule({
   onCurrencyChange,
   isLocked = false,
 }: PlanSettingsModuleProps) {
+  const toggleDoctor = (doc: ClinicDoctor) => {
+    const key = doc.name.trim().toLowerCase();
+    const exists = selectedDoctors.some(
+      (d) => d.name.trim().toLowerCase() === key
+    );
+    if (exists) {
+      onDoctorsChange(
+        selectedDoctors.filter((d) => d.name.trim().toLowerCase() !== key)
+      );
+    } else {
+      onDoctorsChange([...selectedDoctors, doc]);
+    }
+  };
+
   return (
     <aside className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
       {/* Header */}
@@ -99,11 +113,18 @@ export function PlanSettingsModule({
         </div>
       ) : null}
 
-      {/* 1. Sorumlu Hekim */}
+      {/* 1. Sorumlu Hekimler */}
       <div className="space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-          <UserCheck className="size-3.5 text-[#0b1f4d]" />
-          <span>Sorumlu Hekim</span>
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+          <div className="flex items-center gap-1.5">
+            <UserCheck className="size-3.5 text-[#0b1f4d]" />
+            <span>Sorumlu Hekimler</span>
+          </div>
+          {selectedDoctors.length > 0 ? (
+            <span className="rounded-full bg-[#0b1f4d]/8 px-2 py-0.5 text-[10px] font-bold text-[#0b1f4d]">
+              {selectedDoctors.length} seçili
+            </span>
+          ) : null}
         </div>
         {doctors.length === 0 ? (
           <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-400">
@@ -112,17 +133,18 @@ export function PlanSettingsModule({
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {doctors.map((doc, idx) => {
-              const active =
-                selectedDoctor?.name &&
-                selectedDoctor.name.trim().toLowerCase() ===
-                  doc.name.trim().toLowerCase();
+              const active = selectedDoctors.some(
+                (d) =>
+                  d.name.trim().toLowerCase() === doc.name.trim().toLowerCase()
+              );
               const photoUrl = getMediaUrl(doc.photoKey);
               return (
                 <button
                   key={`${doc.name}-${idx}`}
                   type="button"
                   disabled={isLocked}
-                  onClick={() => onDoctorChange(doc)}
+                  aria-pressed={active}
+                  onClick={() => toggleDoctor(doc)}
                   className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     active
                       ? "bg-[#0b1f4d] text-white shadow-xs"
@@ -147,6 +169,9 @@ export function PlanSettingsModule({
                     )}
                   </span>
                   <span className="truncate">{doc.name}</span>
+                  {active ? (
+                    <Check className="size-3 shrink-0 text-sky-300" strokeWidth={2.6} />
+                  ) : null}
                 </button>
               );
             })}

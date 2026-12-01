@@ -15,7 +15,6 @@ import {
   RotateCcw,
   Search,
   Trash2,
-  Unlock,
   X,
 } from "lucide-react";
 import { createTreatmentWithPriceAction } from "@/app/(clinic)/app/actions";
@@ -435,16 +434,6 @@ export function TreatmentsModule({
                 </span>
               </div>
               <div className="flex items-center gap-1">
-                {selectedTeeth.length > 0 && !isLocked ? (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTeeth([])}
-                    className="tp-icon-btn inline-flex size-8 items-center justify-center rounded-xl text-slate-400 hover:bg-white hover:text-slate-700"
-                    aria-label="Seçimi temizle"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                ) : null}
                 <button
                   type="button"
                   onClick={() => setShowQuickCreate((v) => !v)}
@@ -462,17 +451,6 @@ export function TreatmentsModule({
                 <Check className="size-3.5" strokeWidth={2.2} />
                 {quickFeedback}
               </div>
-            ) : null}
-
-            {isLocked && onUnlockPlan ? (
-              <button
-                type="button"
-                onClick={() => onUnlockPlan()}
-                className="tp-btn inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-amber-50 text-xs font-semibold text-amber-800"
-              >
-                <Unlock className="size-3.5" />
-                Kilidi Aç
-              </button>
             ) : null}
 
             {showQuickCreate ? (
@@ -527,11 +505,43 @@ export function TreatmentsModule({
             ) : null}
 
             {selectedTeeth.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-[#0b1f4d] px-3 py-2 text-white">
-                <Check className="size-3.5 shrink-0 text-sky-300" strokeWidth={2.4} />
-                <span className="font-mono text-xs font-bold">
-                  {selectedTeeth.map((t) => formatToothNo(t)).join(" · ")}
-                </span>
+              <div className="space-y-2 rounded-2xl bg-[#0b1f4d] p-3 text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-200">
+                    <Check className="size-3.5 shrink-0 text-sky-300" strokeWidth={2.4} />
+                    <span>{selectedTeeth.length} diş seçildi</span>
+                  </div>
+                  {!isLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTeeth([])}
+                      className="cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
+                    >
+                      Temizle
+                    </button>
+                  ) : null}
+                </div>
+                <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                  {[...selectedTeeth]
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map((tooth) => (
+                      <button
+                        key={tooth}
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() =>
+                          setSelectedTeeth((prev) => prev.filter((t) => t !== tooth))
+                        }
+                        title={`${tooth} no dişi seçimden çıkar`}
+                        className="group inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-white transition hover:bg-white/22 disabled:cursor-default disabled:hover:bg-white/12"
+                      >
+                        <span>{tooth}</span>
+                        {!isLocked ? (
+                          <X className="size-2.5 text-white/50 transition group-hover:text-white" />
+                        ) : null}
+                      </button>
+                    ))}
+                </div>
               </div>
             ) : (
               <div className="flex items-center gap-2 text-slate-400">

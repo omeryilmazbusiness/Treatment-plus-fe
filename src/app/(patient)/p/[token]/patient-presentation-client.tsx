@@ -128,7 +128,12 @@ export function PatientPresentationClient({ data, token }: Props) {
     return list;
   }, [visits, plan?.items]);
 
-  const doctor = clinic?.doctor || {};
+  const rawSituationDoctors = (plan?.situation as { doctors?: any[] } | undefined)?.doctors;
+  const planDoctors: any[] =
+    Array.isArray(rawSituationDoctors) && rawSituationDoctors.length > 0
+      ? rawSituationDoctors.filter((d: any) => d?.name?.trim())
+      : [];
+  const doctor = planDoctors[0] || clinic?.doctor || {};
   const doctorStats = Array.isArray(doctor?.stats) ? doctor.stats : [];
   const reviews = Array.isArray(clinic?.reviews) ? clinic.reviews : [];
   const beforeAfterCases = Array.isArray(data?.before_after) && data.before_after.length > 0
@@ -1113,33 +1118,75 @@ export function PatientPresentationClient({ data, token }: Props) {
 
         {/* 10. HEKİM & KLİNİK GÜVENCESİ (Doctor & Clinic Authority) */}
         <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pb-5 border-b border-slate-100">
-            {doctor?.photo_key ? (
-              <img
-                src={`/api/media/${doctor.photo_key}`}
-                alt={doctor.name || "Hekim"}
-                className="size-16 rounded-2xl object-cover border border-slate-200"
-              />
-            ) : (
-              <div className="size-16 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg">
-                <Stethoscope className="size-7 text-white" />
-              </div>
-            )}
-            <div className="space-y-1">
+          {planDoctors.length > 1 ? (
+            <div className="space-y-4 pb-5 border-b border-slate-100">
               <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
                 <ShieldCheck className="size-3 text-slate-900" />
-                Tedavi Sorumlusu & Başhekim
+                Sorumlu Hekimler ({planDoctors.length})
               </span>
-              <h4 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                {doctor?.name || clinic?.signer_name || clinicDisplayName}
-              </h4>
-              <p className="text-xs text-slate-500 font-medium">
-                {doctor?.title || clinic?.signer_title || "Diş Hekimi"} {doctor?.subtitle ? `• ${doctor.subtitle}` : ""}
-              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {planDoctors.map((doc: any, dIdx: number) => (
+                  <div
+                    key={`${doc.name}-${dIdx}`}
+                    className="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5"
+                  >
+                    {doc.photo_key || doc.photoKey ? (
+                      <img
+                        src={`/api/media/${doc.photo_key || doc.photoKey}`}
+                        alt={doc.name || "Hekim"}
+                        className="size-14 shrink-0 rounded-xl object-cover border border-slate-200"
+                      />
+                    ) : (
+                      <div className="size-14 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold">
+                        <Stethoscope className="size-6 text-white" />
+                      </div>
+                    )}
+                    <div className="min-w-0 space-y-0.5">
+                      <h4 className="text-sm font-bold text-slate-900 leading-snug truncate">
+                        {doc.name}
+                      </h4>
+                      <p className="text-xs text-slate-500 font-medium">
+                        {doc.title || "Diş Hekimi"} {doc.subtitle ? `• ${doc.subtitle}` : ""}
+                      </p>
+                      {doc.bio && (
+                        <p className="text-[11px] text-slate-500 line-clamp-2 pt-0.5">
+                          {doc.bio}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pb-5 border-b border-slate-100">
+              {doctor?.photo_key || doctor?.photoKey ? (
+                <img
+                  src={`/api/media/${doctor.photo_key || doctor.photoKey}`}
+                  alt={doctor.name || "Hekim"}
+                  className="size-16 rounded-2xl object-cover border border-slate-200"
+                />
+              ) : (
+                <div className="size-16 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg">
+                  <Stethoscope className="size-7 text-white" />
+                </div>
+              )}
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                  <ShieldCheck className="size-3 text-slate-900" />
+                  Tedavi Sorumlusu & Başhekim
+                </span>
+                <h4 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                  {doctor?.name || clinic?.signer_name || clinicDisplayName}
+                </h4>
+                <p className="text-xs text-slate-500 font-medium">
+                  {doctor?.title || clinic?.signer_title || "Diş Hekimi"} {doctor?.subtitle ? `• ${doctor.subtitle}` : ""}
+                </p>
+              </div>
+            </div>
+          )}
 
-          {doctor?.bio && (
+          {planDoctors.length <= 1 && doctor?.bio && (
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-light">
               {doctor.bio}
             </p>

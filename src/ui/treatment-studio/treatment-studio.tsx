@@ -127,12 +127,14 @@ export interface TreatmentStudioProps {
   initialPalette?: ClinicPalette;
   initialTemplateId?: TemplateId;
   initialDoctor?: ClinicDoctor;
+  initialDoctors?: ClinicDoctor[];
   availableDoctors?: ClinicDoctor[];
   onLocaleChange?: (locale: ClinicLocale) => void;
   onPaletteChange?: (palette: ClinicPalette) => void;
   onTemplateIdChange?: (templateId: TemplateId) => void;
   onCurrencyChange?: (currency: "EUR" | "USD" | "TRY") => void;
   onDoctorChange?: (doctor: ClinicDoctor) => void;
+  onDoctorsChange?: (doctors: ClinicDoctor[]) => void;
   planId?: string;
   planTitle?: string;
   onPlanTitleChange?: (title: string) => void;
@@ -152,6 +154,7 @@ export interface TreatmentStudioProps {
     templateId?: TemplateId;
     currency?: "EUR" | "USD" | "TRY";
     doctor?: ClinicDoctor;
+    doctors?: ClinicDoctor[];
   }) => Promise<void> | void;
   isSaving?: boolean;
   onItemsChange?: (items: StudioPlanItem[]) => void;
@@ -186,12 +189,14 @@ export function TreatmentStudio({
   initialPalette,
   initialTemplateId,
   initialDoctor,
+  initialDoctors,
   availableDoctors,
   onLocaleChange: onLocaleChangeProp,
   onPaletteChange: onPaletteChangeProp,
   onTemplateIdChange: onTemplateIdChangeProp,
   onCurrencyChange: onCurrencyChangeProp,
   onDoctorChange: onDoctorChangeProp,
+  onDoctorsChange: onDoctorsChangeProp,
   planId,
   planTitle,
   onPlanTitleChange,
@@ -319,6 +324,8 @@ export function TreatmentStudio({
 
   // Plan lock & status state
   const [localStatus, setLocalStatus] = useState<string | undefined>(planStatus);
+  const [showUnlockConfirm, setShowUnlockConfirm] = useState(false);
+  const [isUnlocking, setIsUnlocking] = useState(false);
   useEffect(() => {
     if (planStatus !== undefined) setLocalStatus(planStatus);
   }, [planStatus, isLockedProp]);
@@ -327,6 +334,20 @@ export function TreatmentStudio({
     isLockedProp ??
     ((localStatus || planStatus) && (localStatus || planStatus)?.toLowerCase() !== "draft")
   );
+
+  const handleConfirmUnlock = async () => {
+    if (!onUnlockPlan || isUnlocking) return;
+    setIsUnlocking(true);
+    try {
+      const ok = await onUnlockPlan();
+      if (ok) {
+        setLocalStatus("draft");
+        setShowUnlockConfirm(false);
+      }
+    } finally {
+      setIsUnlocking(false);
+    }
+  };
 
   // Ready/locked plans: all steps reachable for review
   useEffect(() => {
@@ -344,9 +365,13 @@ export function TreatmentStudio({
   const [templateId, setTemplateIdState] = useState<TemplateId>(() =>
     normalizeTemplateId(initialTemplateId || clinicSettings?.templateId)
   );
-  const [selectedDoctor, setSelectedDoctor] = useState<ClinicDoctor | undefined>(
-    initialDoctor || clinicSettings?.doctor
-  );
+  const [selectedDoctors, setSelectedDoctors] = useState<ClinicDoctor[]>(() => {
+    if (initialDoctors && initialDoctors.length > 0) return initialDoctors;
+    if (initialDoctor?.name?.trim()) return [initialDoctor];
+    if (clinicSettings?.doctor?.name?.trim()) return [clinicSettings.doctor];
+    return [];
+  });
+  const selectedDoctor = selectedDoctors[0];
 
   const handleTemplateIdChange = (next: TemplateId) => {
     setTemplateIdState(next);
@@ -369,10 +394,22 @@ export function TreatmentStudio({
     setCurrency(next);
     onCurrencyChangeProp?.(next);
   };
-  const handleDoctorChange = (next: ClinicDoctor) => {
-    setSelectedDoctor(next);
-    onDoctorChangeProp?.(next);
+  const handleDoctorsChange = (next: ClinicDoctor[]) => {
+    setSelectedDoctors(next);
+    onDoctorsChangeProp?.(next);
+    if (next[0]) {
+      onDoctorChangeProp?.(next[0]);
+    }
   };
+
+  const selectedDoctorNames = useMemo(
+    () =>
+      selectedDoctors
+        .map((d) => d.name.trim())
+        .filter(Boolean)
+        .join(", "),
+    [selectedDoctors]
+  );
 
   // Clinic settings scoped to this specific document
   const effectiveClinicSettings = useMemo<ClinicSettings | undefined>(() => {
@@ -386,12 +423,12 @@ export function TreatmentStudio({
       ...(selectedDoctor?.name?.trim()
         ? {
             doctor: selectedDoctor,
-            signerName: selectedDoctor.name,
+            signerName: selectedDoctorNames || selectedDoctor.name,
             signerTitle: selectedDoctor.title || clinicSettings.signerTitle,
           }
         : {}),
     };
-  }, [clinicSettings, locale, palette, currency, templateId, selectedDoctor]);
+  }, [clinicSettings, locale, palette, currency, templateId, selectedDoctor, selectedDoctorNames]);
 
   // Patient Info
   const [patient, setPatient] = useState<PatientInfo>(
@@ -422,9 +459,9 @@ export function TreatmentStudio({
   const clinic = useMemo<ClinicBrandInfo>(
     () => ({
       ...baseClinic,
-      doctorName: selectedDoctor?.name?.trim() || baseClinic.doctorName,
+      doctorName: selectedDoctorNames || baseClinic.doctorName,
     }),
-    [baseClinic, selectedDoctor]
+    [baseClinic, selectedDoctorNames]
   );
 
   // Conditions (Module 1)
@@ -538,7 +575,7 @@ export function TreatmentStudio({
       pal: palette,
       tmpl: templateId,
       cur: currency,
-      doc: selectedDoctor?.name || "",
+      docs: selectedDoctors.map((x) => x.name).join("|"),
     });
 
   // Baseline snapshot of saved state (server state)
@@ -549,7 +586,7 @@ export function TreatmentStudio({
   // Current state snapshot
   const currentSnapshot = useMemo(
     () => serializeState(conditions, items, visits, currentTitle, discounts),
-    [conditions, items, visits, currentTitle, discounts, locale, palette, templateId, currency, selectedDoctor]
+    [conditions, items, visits, currentTitle, discounts, locale, palette, templateId, currency, selectedDoctors]
   );
 
   // Dirty check: Are there any unsaved modifications?
@@ -638,6 +675,7 @@ export function TreatmentStudio({
         templateId,
         currency,
         doctor: selectedDoctor,
+        doctors: selectedDoctors,
       });
       setLastSavedSnapshot(snap);
       setSaveSuccessMsg(true);
@@ -661,6 +699,7 @@ export function TreatmentStudio({
     templateId,
     currency,
     selectedDoctor,
+    selectedDoctors,
   ]);
 
   // Keep handleSave accessible to tab switches
@@ -693,6 +732,7 @@ export function TreatmentStudio({
         templateId,
         currency,
         doctor: selectedDoctor,
+        doctors: selectedDoctors,
       });
       setLastSavedSnapshot(currentSnapshot);
     }
@@ -822,10 +862,7 @@ export function TreatmentStudio({
             onUnlockPlan ? (
               <button
                 type="button"
-                onClick={async () => {
-                  const ok = await onUnlockPlan();
-                  if (ok) setLocalStatus("draft");
-                }}
+                onClick={() => setShowUnlockConfirm(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-2xs transition cursor-pointer"
                 title="Planı düzenlemeye aç"
                 aria-label="Kilidi Aç"
@@ -1008,8 +1045,8 @@ export function TreatmentStudio({
               <div className="xl:col-span-5">
                 <PlanSettingsModule
                   doctors={doctorsList}
-                  selectedDoctor={selectedDoctor}
-                  onDoctorChange={handleDoctorChange}
+                  selectedDoctors={selectedDoctors}
+                  onDoctorsChange={handleDoctorsChange}
                   locale={locale}
                   onLocaleChange={handleLocaleChange}
                   templateId={templateId}
@@ -1062,6 +1099,58 @@ export function TreatmentStudio({
           />
         )}
       </div>
+
+      {/* Kilidi Aç Onay Modalı */}
+      {showUnlockConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+          onClick={() => !isUnlocking && setShowUnlockConfirm(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="unlock-confirm-title"
+            className="tp-modal-enter w-full max-w-xs rounded-2xl border border-slate-100 bg-white p-5 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-8 ring-amber-50/50">
+              <Unlock className="size-5" />
+            </div>
+            <h4
+              id="unlock-confirm-title"
+              className="mt-3.5 text-sm font-bold text-slate-900"
+            >
+              Emin misiniz?
+            </h4>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              Planın kilidini açtığınızda plan tekrar düzenlenebilir taslak durumuna geçecektir.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                disabled={isUnlocking}
+                onClick={() => setShowUnlockConfirm(false)}
+                className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                Vazgeç
+              </button>
+              <button
+                type="button"
+                disabled={isUnlocking}
+                onClick={handleConfirmUnlock}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-amber-600 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50"
+              >
+                {isUnlocking ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Unlock className="size-3.5" />
+                )}
+                <span>Kilidi Aç</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

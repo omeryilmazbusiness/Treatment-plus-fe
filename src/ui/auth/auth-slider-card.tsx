@@ -4,6 +4,7 @@ import React, {
   startTransition,
   useActionState,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import Link from "next/link";
@@ -46,6 +47,21 @@ type RegisterFieldErrors = Partial<
 >;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isInputAutofilled(input: HTMLInputElement | null): boolean {
+  if (!input) return false;
+  try {
+    if (input.matches(":-webkit-autofill")) return true;
+  } catch {
+    // Selector not supported in this browser
+  }
+  try {
+    if (input.matches(":autofill")) return true;
+  } catch {
+    // Selector not supported in this browser
+  }
+  return false;
+}
 
 function AuthAlertBanner({
   title,
@@ -204,14 +220,63 @@ export function AuthSliderCard({
     return () => window.cancelAnimationFrame(frameId);
   }, [routeIsRegister]);
 
+  const loginEmailRef = useRef<HTMLInputElement>(null);
+  const loginPasswordRef = useRef<HTMLInputElement>(null);
+
   const [loginFields, setLoginFields] = useState({
     email: "",
     password: "",
+  });
+  const [loginAutofilled, setLoginAutofilled] = useState({
+    email: false,
+    password: false,
   });
   const [loginFieldErrors, setLoginFieldErrors] = useState<LoginFieldErrors>({});
   const [loginBannerError, setLoginBannerError] = useState<string | undefined>(
     undefined
   );
+
+  useEffect(() => {
+    const syncLoginAutofill = () => {
+      const emailEl = loginEmailRef.current;
+      const passwordEl = loginPasswordRef.current;
+      const emailDom = emailEl?.value ?? "";
+      const passwordDom = passwordEl?.value ?? "";
+      const emailAuto = isInputAutofilled(emailEl);
+      const passwordAuto = isInputAutofilled(passwordEl);
+
+      if (emailDom || passwordDom) {
+        setLoginFields((prev) => {
+          const nextEmail = emailDom || prev.email;
+          const nextPassword = passwordDom || prev.password;
+          if (nextEmail === prev.email && nextPassword === prev.password) {
+            return prev;
+          }
+          return { email: nextEmail, password: nextPassword };
+        });
+      }
+
+      if (emailAuto || passwordAuto) {
+        setLoginAutofilled((prev) => {
+          const nextEmail = prev.email || emailAuto;
+          const nextPassword = prev.password || passwordAuto;
+          if (nextEmail === prev.email && nextPassword === prev.password) {
+            return prev;
+          }
+          return { email: nextEmail, password: nextPassword };
+        });
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(syncLoginAutofill);
+    const t1 = window.setTimeout(syncLoginAutofill, 150);
+    const t2 = window.setTimeout(syncLoginAutofill, 500);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, []);
 
   const [registerFields, setRegisterFields] = useState({
     name: "",
@@ -314,8 +379,15 @@ export function AuthSliderCard({
 
   const handleLoginSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const emailRaw = String(formData.get("email") ?? loginFields.email);
+    const passwordRaw = String(formData.get("password") ?? loginFields.password);
     const errors: LoginFieldErrors = {};
-    const emailTrim = loginFields.email.trim();
+    const emailTrim = emailRaw.trim();
+
+    if (emailRaw !== loginFields.email || passwordRaw !== loginFields.password) {
+      setLoginFields({ email: emailRaw, password: passwordRaw });
+    }
 
     if (!emailTrim) {
       errors.email = "E-posta adresi zorunludur.";
@@ -323,7 +395,7 @@ export function AuthSliderCard({
       errors.email = "Geçerli bir e-posta adresi giriniz.";
     }
 
-    if (!loginFields.password) {
+    if (!passwordRaw) {
       errors.password = "Lütfen şifrenizi giriniz.";
     }
 
@@ -335,7 +407,6 @@ export function AuthSliderCard({
 
     setLoginFieldErrors({});
     setLoginBannerError(undefined);
-    const formData = new FormData(e.currentTarget);
     startTransition(() => {
       loginFormAction(formData);
     });
@@ -354,7 +425,8 @@ export function AuthSliderCard({
   );
 
   const isLoginReady = Boolean(
-    loginFields.email.trim() && loginFields.password.length >= 8
+    (loginFields.email.trim() || loginAutofilled.email) &&
+      (loginFields.password.length >= 8 || loginAutofilled.password)
   );
 
   return (
@@ -697,13 +769,31 @@ export function AuthSliderCard({
                   className={iconClassName(Boolean(loginFieldErrors.email))}
                 />
                 <input
+                  ref={loginEmailRef}
                   name="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="E-posta (klinik@ornek.com)"
                   required
                   value={loginFields.email}
+                  onAnimationStart={(e) => {
+                    if (e.animationName === "tp-autofill-start") {
+                      const val = e.currentTarget.value;
+                      setLoginAutofilled((prev) =>
+                        prev.email ? prev : { ...prev, email: true }
+                      );
+                      if (val) {
+                        setLoginFields((prev) =>
+                          prev.email === val ? prev : { ...prev, email: val }
+                        );
+                      }
+                    }
+                  }}
                   onChange={(e) => {
                     const val = e.target.value;
+                    setLoginAutofilled((prev) =>
+                      prev.email ? { ...prev, email: false } : prev
+                    );
                     setLoginFields((prev) => ({
                       ...prev,
                       email: val,
@@ -732,13 +822,33 @@ export function AuthSliderCard({
                   className={iconClassName(Boolean(loginFieldErrors.password))}
                 />
                 <input
+                  ref={loginPasswordRef}
                   name="password"
                   type="password"
+                  autoComplete="current-password"
                   placeholder="Şifreniz"
                   required
                   value={loginFields.password}
+                  onAnimationStart={(e) => {
+                    if (e.animationName === "tp-autofill-start") {
+                      const val = e.currentTarget.value;
+                      setLoginAutofilled((prev) =>
+                        prev.password ? prev : { ...prev, password: true }
+                      );
+                      if (val) {
+                        setLoginFields((prev) =>
+                          prev.password === val
+                            ? prev
+                            : { ...prev, password: val }
+                        );
+                      }
+                    }
+                  }}
                   onChange={(e) => {
                     const val = e.target.value;
+                    setLoginAutofilled((prev) =>
+                      prev.password ? { ...prev, password: false } : prev
+                    );
                     setLoginFields((prev) => ({
                       ...prev,
                       password: val,

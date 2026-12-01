@@ -674,3 +674,19 @@ html:has(.setup-aurora) {
     opacity: 0.35;
   }
 }
+
+/* Tarayıcı otomatik doldurma (autofill) algılaması için görsel etkisi olmayan animasyon */
+@keyframes tp-autofill-start {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+input:-webkit-autofill,
+input:autofill {
+  animation-name: tp-autofill-start;
+  animation-duration: 0.01s;
+}

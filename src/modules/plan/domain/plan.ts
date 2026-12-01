@@ -33,6 +33,7 @@ export type Situation = {
   toothFindings?: ToothFinding[];
   generalDiagnoses?: string[];
   doctor?: ClinicDoctor;
+  doctors?: ClinicDoctor[];
   templateId?: string;
 };
 

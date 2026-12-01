@@ -311,10 +311,19 @@ export async function GET(
         ? SAMPLE_CLINIC_HIGHLIGHTS_EN
         : SAMPLE_CLINIC_HIGHLIGHTS;
 
+    const planDoctors: any[] =
+      Array.isArray(plan.situation?.doctors) && plan.situation.doctors.length > 0
+        ? plan.situation.doctors.filter((d: any) => d?.name?.trim())
+        : [];
     const activeDoctor =
-      plan.situation?.doctor?.name?.trim()
+      planDoctors[0] ||
+      (plan.situation?.doctor?.name?.trim()
         ? plan.situation.doctor
-        : clinicSettings?.doctor;
+        : clinicSettings?.doctor);
+    const activeDoctorNames =
+      planDoctors.length > 0
+        ? planDoctors.map((d: any) => String(d.name).trim()).filter(Boolean).join(", ")
+        : activeDoctor?.name;
 
     const doctorStats =
       activeDoctor?.stats && activeDoctor.stats.length >= 3
@@ -359,7 +368,7 @@ export async function GET(
       website: clinicSettings?.website || "www.klinik.com",
       address: clinicSettings?.address || (isEn ? "Bagdat Avenue, Istanbul" : "Bağdat Caddesi, Kadıköy, İstanbul"),
       doctorName:
-        activeDoctor?.name ||
+        activeDoctorNames ||
         clinicSettings?.signer_name ||
         clinicSettings?.signerName ||
         "Dr. Dt. Selin Arslan",

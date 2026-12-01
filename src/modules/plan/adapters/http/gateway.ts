@@ -1,3 +1,4 @@
+import type { ClinicDoctor } from "@/modules/clinic/domain/clinic";
 import type { BackendGateway } from "@/platform/http/types";
 import type { ID } from "@/shared/id";
 import type { Currency } from "@/shared/money";
@@ -38,6 +39,7 @@ type RawSituation = {
   toothFindings?: { tooth: string; status: string; note?: string }[];
   generalDiagnoses?: string[];
   doctor?: RawSituationDoctor;
+  doctors?: RawSituationDoctor[];
   template_id?: string;
   templateId?: string;
 };
@@ -375,8 +377,22 @@ function toDiscountDomain(raw: RawDiscount): Discount {
   };
 }
 
+function toSituationDoctorBody(doc: ClinicDoctor) {
+  return {
+    name: doc.name,
+    title: doc.title,
+    subtitle: doc.subtitle,
+    bio: doc.bio,
+    photo_key: doc.photoKey,
+    stats: doc.stats,
+  };
+}
+
 function toSituationBody(sit?: Situation): Record<string, unknown> | undefined {
   if (!sit) return undefined;
+  const doctors = (sit.doctors ?? []).filter((d) => d.name?.trim());
+  const primaryDoctor =
+    sit.doctor && sit.doctor.name?.trim() ? sit.doctor : doctors[0];
   return {
     xray_key: sit.xrayKey,
     chart_teeth: sit.chartTeeth,
@@ -386,19 +402,25 @@ function toSituationBody(sit?: Situation): Record<string, unknown> | undefined {
       note: tf.note,
     })),
     general_diagnoses: sit.generalDiagnoses,
-    ...(sit.doctor && sit.doctor.name?.trim()
-      ? {
-          doctor: {
-            name: sit.doctor.name,
-            title: sit.doctor.title,
-            subtitle: sit.doctor.subtitle,
-            bio: sit.doctor.bio,
-            photo_key: sit.doctor.photoKey,
-            stats: sit.doctor.stats,
-          },
-        }
+    ...(primaryDoctor ? { doctor: toSituationDoctorBody(primaryDoctor) } : {}),
+    ...(doctors.length > 0
+      ? { doctors: doctors.map(toSituationDoctorBody) }
       : {}),
     ...(sit.templateId?.trim() ? { template_id: sit.templateId.trim() } : {}),
+  };
+}
+
+function toSituationDoctorDomain(rawDoc: RawSituationDoctor): ClinicDoctor {
+  return {
+    name: rawDoc.name ?? "",
+    title: rawDoc.title ?? "",
+    subtitle: rawDoc.subtitle ?? "",
+    bio: rawDoc.bio ?? "",
+    photoKey: rawDoc.photo_key ?? rawDoc.photoKey ?? "",
+    stats: (rawDoc.stats ?? []).map((s) => ({
+      value: s.value ?? "",
+      label: s.label ?? "",
+    })),
   };
 }
 
@@ -411,25 +433,19 @@ function toSituationDomain(raw?: RawSituation): Situation | undefined {
   }));
   const rawDoc = raw.doctor;
   const doctor =
-    rawDoc && rawDoc.name?.trim()
-      ? {
-          name: rawDoc.name ?? "",
-          title: rawDoc.title ?? "",
-          subtitle: rawDoc.subtitle ?? "",
-          bio: rawDoc.bio ?? "",
-          photoKey: rawDoc.photo_key ?? rawDoc.photoKey ?? "",
-          stats: (rawDoc.stats ?? []).map((s) => ({
-            value: s.value ?? "",
-            label: s.label ?? "",
-          })),
-        }
-      : undefined;
+    rawDoc && rawDoc.name?.trim() ? toSituationDoctorDomain(rawDoc) : undefined;
+  const parsedDoctors = (raw.doctors ?? [])
+    .filter((d) => d && d.name?.trim())
+    .map(toSituationDoctorDomain);
+  const doctors =
+    parsedDoctors.length > 0 ? parsedDoctors : doctor ? [doctor] : undefined;
   return {
     xrayKey: raw.xray_key ?? raw.xrayKey,
     chartTeeth: raw.chart_teeth ?? raw.chartTeeth,
     toothFindings: findings,
     generalDiagnoses: raw.general_diagnoses ?? raw.generalDiagnoses,
-    doctor,
+    doctor: doctor ?? doctors?.[0],
+    doctors,
     templateId: raw.template_id ?? raw.templateId,
   };
 }
