@@ -610,6 +610,9 @@ export function ClassicPlanClient({
           situation: {
             xrayKey: xrayKeyRef.current ?? "",
             generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
+            doctor: planDoctors[0]?.name?.trim() ? planDoctors[0] : undefined,
+            doctors: planDoctors.length > 0 ? planDoctors : undefined,
+            templateId: planTemplateId || undefined,
             chartTeeth: Object.entries(conditions)
               .filter(([, cond]) => cond && cond !== "intact")
               .map(([tooth]) => tooth),
@@ -699,6 +702,9 @@ export function ClassicPlanClient({
           situation: {
             xrayKey: xrayKeyRef.current ?? "",
             generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
+            doctor: planDoctors[0]?.name?.trim() ? planDoctors[0] : undefined,
+            doctors: planDoctors.length > 0 ? planDoctors : undefined,
+            templateId: planTemplateId || undefined,
             chartTeeth: Object.entries(conditions)
               .filter(([, cond]) => cond && cond !== "intact")
               .map(([tooth]) => tooth),
@@ -748,25 +754,13 @@ export function ClassicPlanClient({
       // Trigger background PDF generation
       generatePdfAction(String(plan.id)).catch(() => {});
 
-      // Ensure patient presentation share link is created and token saved
-      try {
-        const shareRes = await createShareLinkAction(String(plan.id), 720);
-        if (shareRes.success && shareRes.data?.token) {
-          if (typeof window !== "undefined") {
-            localStorage.setItem(`tp_share_token_${plan.id}`, shareRes.data.token);
-          }
-        }
-      } catch (err) {
-        console.error("Error creating share link in classic ready:", err);
-      }
-
       setPlan(res.data);
       if (res.data.currency) {
         setCurrency(res.data.currency);
       }
       router.refresh();
       setMessage({
-        text: "Tedavi planı başarıyla onaylandı. Kurumsal PDF ve dijital hasta sunumu hazır.",
+        text: "Tedavi planı başarıyla onaylandı. Kurumsal PDF sunumu hazır.",
         type: "ok",
       });
     });
@@ -1026,21 +1020,10 @@ export function ClassicPlanClient({
 
     generatePdfAction(String(plan.id)).catch(() => {});
 
-    try {
-      const shareRes = await createShareLinkAction(String(plan.id), 720);
-      if (shareRes.success && shareRes.data?.token) {
-        if (typeof window !== "undefined") {
-          localStorage.setItem(`tp_share_token_${plan.id}`, shareRes.data.token);
-        }
-      }
-    } catch (err) {
-      console.error("Error creating share link from studio ready:", err);
-    }
-
     setPlan(res.data);
     router.refresh();
     setMessage({
-      text: "Plan başarıyla onaylandı ve hasta sunumuna hazırlandı! Düzenleme kilitlendi.",
+      text: "Plan başarıyla onaylandı ve PDF sunumu hazırlandı! Düzenleme kilitlendi.",
       type: "ok",
     });
   };
@@ -1108,6 +1091,9 @@ export function ClassicPlanClient({
           situation: {
             xrayKey: xrayKeyRef.current ?? "",
             generalDiagnoses: plan.situation?.generalDiagnoses || diagnoses,
+            doctor: planDoctors[0]?.name?.trim() ? planDoctors[0] : undefined,
+            doctors: planDoctors.length > 0 ? planDoctors : undefined,
+            templateId: planTemplateId || undefined,
             chartTeeth: Object.entries(conditions)
               .filter(([, cond]) => cond && cond !== "intact")
               .map(([tooth]) => tooth),

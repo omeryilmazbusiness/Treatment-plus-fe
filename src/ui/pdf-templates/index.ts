@@ -1,4 +1,5 @@
 export * from "./types";
+export * from "./doctor-resolver";
 export * from "./palettes";
 export * from "./motifs";
 export * from "./sample-data";

@@ -54,11 +54,12 @@ import type {
   StudioVisit,
   ToothCondition,
 } from "./types";
-import type { ClinicSettings } from "@/modules/clinic/domain/clinic";
+import type { ClinicDoctor, ClinicSettings } from "@/modules/clinic/domain/clinic";
 import {
   A4Document,
   exportPlanElementToPdf,
   normalizeTemplateId,
+  resolvePdfDoctors,
   type TemplateId,
   type PaletteKey,
   type TreatmentItem,
@@ -108,6 +109,7 @@ interface OverviewModuleProps {
   onLockReady?: () => Promise<void> | void;
   onPatientDobChange?: (dob: string) => void;
   clinicSettings?: ClinicSettings;
+  selectedDoctors?: ClinicDoctor[];
 }
 
 export function OverviewModule({
@@ -126,6 +128,7 @@ export function OverviewModule({
   isLocked: isLockedProp,
   onLockReady,
   clinicSettings,
+  selectedDoctors,
 }: OverviewModuleProps) {
   const isInitiallyLocked = Boolean(
     isLockedProp ?? (planStatus && planStatus.toLowerCase() !== "draft")
@@ -293,6 +296,21 @@ export function OverviewModule({
       });
     }
 
+    const resolvedDoctors = resolvePdfDoctors({
+      planDoctors:
+        selectedDoctors && selectedDoctors.length > 0
+          ? selectedDoctors
+          : undefined,
+      clinicTeam: clinicSettings?.team,
+      clinicDoctor: clinicSettings?.doctor,
+      resolveMediaUrl: getMediaUrl,
+    });
+    const primaryDoctor = resolvedDoctors[0];
+    const activeDoctorNames = resolvedDoctors
+      .map((d) => d.name)
+      .filter(Boolean)
+      .join(", ");
+
     return {
       templateId: activeTemplateId,
       paletteKey: (clinicSettings?.palette as PaletteKey) || "navy",
@@ -306,17 +324,19 @@ export function OverviewModule({
       address: clinicSettings?.address || clinic.address || "İstanbul",
       hours: clinicSettings?.hours,
       doctorName:
-        clinicSettings?.doctor?.name ||
+        activeDoctorNames ||
         clinicSettings?.signerName ||
         clinic.doctorName ||
         "Dr. Sorumlu Hekim",
       doctorTitle:
-        clinicSettings?.doctor?.title ||
+        primaryDoctor?.title ||
         clinicSettings?.signerTitle ||
         (isEn ? "Medical Director" : "Klinik Direktörü"),
-      doctorBio: clinicSettings?.doctor?.bio,
-      doctorPhotoUrl: getMediaUrl(clinicSettings?.doctor?.photoKey),
-      doctorStats: clinicSettings?.doctor?.stats,
+      doctorSubtitle: primaryDoctor?.subtitle,
+      doctorBio: primaryDoctor?.bio,
+      doctorPhotoUrl: primaryDoctor?.photoUrl ?? null,
+      doctorStats: primaryDoctor?.stats,
+      doctors: resolvedDoctors.length > 0 ? resolvedDoctors : undefined,
       aboutText: clinicSettings?.aboutText,
       highlights: clinicSettings?.highlights,
       labStats: clinicSettings?.lab?.stats,
@@ -364,6 +384,7 @@ export function OverviewModule({
   }, [
     activeTemplateId,
     clinicSettings,
+    selectedDoctors,
     clinic,
     items,
     visits,
@@ -435,29 +456,10 @@ export function OverviewModule({
               savedToken.startsWith(valid.token_prefix || "")
             ) {
               setActiveToken(savedToken);
-            } else if (effectivePlanId) {
-              // Tarayıcıda tam token yoksa karekodun çalışması için yeni tam token oluştur
-              createShareLinkAction(effectivePlanId, 720).then((res) => {
-                if (res.success && res.data && mounted) {
-                  setActiveLink(res.data.link);
-                  setActiveToken(res.data.token);
-                  if (typeof window !== "undefined") {
-                    localStorage.setItem(`tp_share_token_${effectivePlanId}`, res.data.token);
-                  }
-                }
-              });
             }
-          } else if (effectivePlanId) {
-            // Plan için aktif paylaşım linki yoksa karekod ve 3D simülasyon yönlendirmesi için otomatik oluştur
-            createShareLinkAction(effectivePlanId, 720).then((res) => {
-              if (res.success && res.data && mounted) {
-                setActiveLink(res.data.link);
-                setActiveToken(res.data.token);
-                if (typeof window !== "undefined") {
-                  localStorage.setItem(`tp_share_token_${effectivePlanId}`, res.data.token);
-                }
-              }
-            });
+          } else {
+            setActiveLink(null);
+            setActiveToken(null);
           }
         }
         if (analyticsRes.success && analyticsRes.data) {
@@ -553,25 +555,10 @@ export function OverviewModule({
         await generatePdfAction(effectivePlanId).catch(() => { });
       }
 
-      // Ensure active presentation share link is available
-      if (effectivePlanId) {
-        try {
-          const shareRes = await createShareLinkAction(effectivePlanId, 720);
-          if (shareRes.success && shareRes.data) {
-            setActiveLink(shareRes.data.link);
-            setActiveToken(shareRes.data.token);
-            if (typeof window !== "undefined") {
-              localStorage.setItem(`tp_share_token_${effectivePlanId}`, shareRes.data.token);
-            }
-          }
-        } catch {
-          // ignore
-        }
-      }
       setIsLocked(true);
       setShowConfirmLock(false);
       setPdfKey((prev) => prev + 1);
-      setPdfSuccessMsg("Plan başarıyla kilitlendi ve resmi sunumlar hazırlandı!");
+      setPdfSuccessMsg("Plan başarıyla kilitlendi ve PDF sunumu hazırlandı!");
       setTimeout(() => setPdfSuccessMsg(null), 4000);
     } catch (err: any) {
       setErrorMsg(err?.message || "Plan onaylanırken bir hata oluştu.");
@@ -698,6 +685,8 @@ export function OverviewModule({
     new Set(items.flatMap((it) => it.teeth || []))
   );
 
+  const isDarkPhoneScreen = isLocked && previewMode === "pdf";
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       {/* Sol Kolon: Cep Telefonu Simülatörü */}
@@ -706,22 +695,30 @@ export function OverviewModule({
         <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl mb-3 w-[340px] sm:w-[360px]">
           <button
             type="button"
+            disabled={!isLocked}
             onClick={() => setPreviewMode("pdf")}
-            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${previewMode === "pdf"
-                ? "bg-white text-slate-900 shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-900"
-              }`}
+            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+              !isLocked
+                ? "text-slate-400 cursor-not-allowed opacity-60"
+                : previewMode === "pdf"
+                ? "bg-white text-slate-900 shadow-2xs font-bold cursor-pointer"
+                : "text-slate-500 hover:text-slate-900 cursor-pointer"
+            }`}
           >
             <FileText className="size-3.5 text-slate-800" />
             <span>PDF Sunumu</span>
           </button>
           <button
             type="button"
+            disabled={!isLocked}
             onClick={() => setPreviewMode("web")}
-            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${previewMode === "web"
-                ? "bg-white text-slate-900 shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-900"
-              }`}
+            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+              !isLocked
+                ? "text-slate-400 cursor-not-allowed opacity-60"
+                : previewMode === "web"
+                ? "bg-white text-slate-900 shadow-2xs font-bold cursor-pointer"
+                : "text-slate-500 hover:text-slate-900 cursor-pointer"
+            }`}
           >
             <Globe className="size-3.5 text-blue-600" />
             <span>Web Sunumu</span>
@@ -738,7 +735,7 @@ export function OverviewModule({
 
           {/* Screen Display Container (Scrollable with NO scrollbar visible) */}
           <div
-            className={`relative w-full h-full rounded-[40px] select-none font-sans flex flex-col justify-between no-scrollbar transition-colors ${previewMode === "pdf" ? "bg-slate-950 overflow-hidden" : "bg-white overflow-y-auto scroll-smooth"
+            className={`relative w-full h-full rounded-[40px] select-none font-sans flex flex-col justify-between no-scrollbar transition-colors ${isDarkPhoneScreen ? "bg-slate-950 overflow-hidden" : "bg-white overflow-y-auto scroll-smooth"
               }`}
             style={{
               scrollbarWidth: "none",
@@ -747,7 +744,7 @@ export function OverviewModule({
           >
             {/* Top Status Bar */}
             <div
-              className={`sticky top-0 z-30 px-6 pt-3 pb-2 flex items-center justify-between text-[11px] font-bold border-b transition-colors ${previewMode === "pdf"
+              className={`sticky top-0 z-30 px-6 pt-3 pb-2 flex items-center justify-between text-[11px] font-bold border-b transition-colors ${isDarkPhoneScreen
                   ? "bg-slate-950 text-white border-white/10"
                   : "bg-white/90 backdrop-blur-md text-slate-800 border-slate-100/80"
                 }`}
@@ -755,16 +752,43 @@ export function OverviewModule({
               <span>09:41</span>
               <div className="flex items-center gap-1.5">
                 <span className="text-[9px]">5G</span>
-                <div className={`w-4 h-2 border rounded-xs p-0.5 flex items-center ${previewMode === "pdf" ? "border-slate-500" : "border-slate-700"}`}>
-                  <div className={`w-full h-full rounded-2xs ${previewMode === "pdf" ? "bg-white" : "bg-slate-900"}`}></div>
+                <div className={`w-4 h-2 border rounded-xs p-0.5 flex items-center ${isDarkPhoneScreen ? "border-slate-500" : "border-slate-700"}`}>
+                  <div className={`w-full h-full rounded-2xs ${isDarkPhoneScreen ? "bg-white" : "bg-slate-900"}`}></div>
                 </div>
               </div>
             </div>
 
             {/* ============================================================== */}
-            {/* 1. SEÇENEK: İNTERAKTİF WEB SUNUMU (BİREBİR HASTA SUNUMU)      */}
+            {/* TASLAK KİLİTLİ DEĞİLSE: TELEFONDA BASİT BİLGİLENDİRME         */}
             {/* ============================================================== */}
-            {previewMode === "web" ? (
+            {!isLocked ? (
+              <div className="flex-1 flex flex-col items-center justify-center px-8 text-center bg-slate-50/70">
+                <div className="size-12 rounded-2xl bg-slate-200/80 text-slate-500 flex items-center justify-center mb-4">
+                  <Lock className="size-5" />
+                </div>
+                <h4 className="text-sm font-bold text-slate-800 mb-1.5">
+                  Önizleme Kilitli
+                </h4>
+                <p className="text-xs text-slate-500 leading-relaxed max-w-[220px]">
+                  Sunumu görüntülemek için önce taslağı kilitleyin.
+                </p>
+              </div>
+            ) : previewMode === "web" && effectivePlanId && !activeLink ? (
+              /* ============================================================== */
+              /* KİLİTLİ AMA WEB SUNUMU HENÜZ OLUŞTURULMAMIŞSA                 */
+              /* ============================================================== */
+              <div className="flex-1 flex flex-col items-center justify-center px-8 text-center bg-slate-50/70">
+                <div className="size-12 rounded-2xl bg-slate-200/80 text-slate-500 flex items-center justify-center mb-4">
+                  <Globe className="size-5" />
+                </div>
+                <h4 className="text-sm font-bold text-slate-800 mb-1.5">
+                  Web Sunumu Oluşturulmadı
+                </h4>
+                <p className="text-xs text-slate-500 leading-relaxed max-w-[220px]">
+                  Web sunumu oluşturulduğunda burada görüntülenecektir.
+                </p>
+              </div>
+            ) : previewMode === "web" ? (
               <div className="flex-1 flex flex-col space-y-4 pb-6 no-scrollbar">
                 {/* 1. Header Şeridi (Birebir patient-presentation Header'ı) */}
                 <div className="px-5 pt-3 flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1072,11 +1096,11 @@ export function OverviewModule({
 
             {/* Bottom Home Indicator */}
             <div
-              className={`py-2 flex justify-center pointer-events-none transition-colors ${previewMode === "pdf" ? "bg-slate-950" : "bg-white"
+              className={`py-2 flex justify-center pointer-events-none transition-colors ${isDarkPhoneScreen ? "bg-slate-950" : "bg-white"
                 }`}
             >
               <div
-                className={`w-28 h-1 rounded-full ${previewMode === "pdf" ? "bg-slate-700" : "bg-slate-300"
+                className={`w-28 h-1 rounded-full ${isDarkPhoneScreen ? "bg-slate-700" : "bg-slate-300"
                   }`}
               ></div>
             </div>
@@ -1135,10 +1159,10 @@ export function OverviewModule({
               </div>
               <div className="space-y-1">
                 <h4 className="text-base font-bold text-slate-900">
-                  Taslağı Kilitle ve Sunumları Oluştur
+                  Taslağı Kilitle ve PDF Sunumunu Hazırla
                 </h4>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Tedavi planınızı onaylayarak resmi teklif aşamasına geçirin. Onaylama sonrasında hastaya özel kurumsal PDF teklif belgesi ve 3D interaktif web sunumu otomatik olarak derlenip kullanıma hazır hale gelecektir.
+                  Tedavi planınızı onaylayarak resmi teklif aşamasına geçirin. Onaylama sonrasında hastaya özel kurumsal PDF teklif belgesi hazırlanır ve önizlemeye açılır; isterseniz interaktif web sunumunu da ayrıca oluşturabilirsiniz.
                 </p>
               </div>
             </div>
@@ -1151,11 +1175,11 @@ export function OverviewModule({
               </div>
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                <span>3D tedavi simülasyonu ve mobil uyumlu hasta sunum bağlantısı aktifleşir.</span>
+                <span>Telefon önizleme alanında PDF sunumu görüntülenebilir hale gelir.</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                <span>WhatsApp, SMS ve QR kod hasta paylaşım kanalları açılır.</span>
+                <span>İhtiyaç halinde 3D interaktif web sunumu ve paylaşım linki manuel olarak oluşturulabilir.</span>
               </div>
             </div>
 
@@ -1175,7 +1199,7 @@ export function OverviewModule({
               className="w-full flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold py-3.5 px-4 text-xs shadow-xs transition active:scale-98 disabled:opacity-50"
             >
               <FileCheck2 className="size-4 text-emerald-400" />
-              <span>Taslağı Kilitle ve Sunumları Oluştur</span>
+              <span>Taslağı Kilitle ve PDF Sunumunu Oluştur</span>
             </button>
           </div>
         ) : (
@@ -1223,7 +1247,7 @@ export function OverviewModule({
 
             {/* 2. İnteraktif Web Sunumu Kartı */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3.5">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white shadow-xs">
                     <Globe className="size-5" />
@@ -1240,6 +1264,29 @@ export function OverviewModule({
                     </p>
                   </div>
                 </div>
+
+                {!loadingLinks && !activeLink && effectivePlanId && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={handleCreateLink}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
+                    >
+                      {isPending ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" />
+                          <span>Oluşturuluyor...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="size-3.5 text-cyan-400" />
+                          <span>Sunum Linki Oluştur</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {loadingLinks ? (
@@ -1317,31 +1364,7 @@ export function OverviewModule({
                     )}
                   </div>
                 </div>
-              ) : (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                  <span className="text-xs text-slate-500">
-                    Hastanın görüntüleyebileceği aktif bir web bağlantısı bulunmuyor.
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={handleCreateLink}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
-                  >
-                    {isPending ? (
-                      <>
-                        <Loader2 className="size-3.5 animate-spin" />
-                        <span>Oluşturuluyor...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="size-3.5 text-cyan-400" />
-                        <span>Sunum Linki Oluştur</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
+              ) : null}
             </div>
 
             {/* 3. Klinik & Sunum Bilgileri Özeti */}
@@ -1396,11 +1419,11 @@ export function OverviewModule({
             <div className="mt-3.5 space-y-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 text-xs text-slate-700">
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="size-4 shrink-0 text-emerald-600 mt-0.5" />
-                <span>Hastaya özel <strong>interaktif web sunumu</strong> ve <strong>kurumsal PDF teklif belgesi</strong> derlenir.</span>
+                <span>Hastaya özel <strong>kurumsal PDF teklif belgesi</strong> derlenir ve önizlemeye açılır.</span>
               </div>
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="size-4 shrink-0 text-emerald-600 mt-0.5" />
-                <span>WhatsApp, SMS ve QR kod ile hasta paylaşımı aktifleşir.</span>
+                <span>İsterseniz kilit sonrasında <strong>interaktif web sunumu</strong> bağlantısını manuel olarak oluşturabilirsiniz.</span>
               </div>
             </div>
 
@@ -1434,7 +1457,7 @@ export function OverviewModule({
                 ) : (
                   <>
                     <FileCheck2 className="size-3.5 text-emerald-400" />
-                    <span>Onayla ve Sunumları Oluştur</span>
+                    <span>Onayla ve PDF Oluştur</span>
                   </>
                 )}
               </button>

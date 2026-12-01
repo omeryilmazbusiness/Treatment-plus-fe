@@ -6,6 +6,7 @@ import { resolvePublicOrigin } from "@/platform/config/env";
 import {
   A4Document,
   TEMPLATE_META,
+  resolvePdfDoctors,
   type PaletteKey,
   type PdfPlanData,
   type PdfToothCondition,
@@ -18,10 +19,6 @@ import {
   SAMPLE_CLINIC_HIGHLIGHTS_EN,
   SAMPLE_CLINIC_HIGHLIGHTS_AR,
   SAMPLE_CLINIC_HIGHLIGHTS_RU,
-  SAMPLE_DOCTOR_STATS,
-  SAMPLE_DOCTOR_STATS_EN,
-  SAMPLE_DOCTOR_STATS_AR,
-  SAMPLE_DOCTOR_STATS_RU,
   SAMPLE_LAB_STATS,
   SAMPLE_LAB_STATS_EN,
   SAMPLE_LAB_STATS_AR,
@@ -263,16 +260,20 @@ export async function GET(
         ? SAMPLE_CLINIC_HIGHLIGHTS_EN
         : SAMPLE_CLINIC_HIGHLIGHTS;
 
-    const doctorStats =
-      clinic.doctor?.stats && clinic.doctor.stats.length >= 3
-        ? clinic.doctor.stats
-        : isAr
-        ? SAMPLE_DOCTOR_STATS_AR
-        : isRu
-        ? SAMPLE_DOCTOR_STATS_RU
-        : isEn
-        ? SAMPLE_DOCTOR_STATS_EN
-        : SAMPLE_DOCTOR_STATS;
+    const resolvedDoctors = resolvePdfDoctors({
+      planDoctors: Array.isArray(plan.situation?.doctors)
+        ? plan.situation.doctors
+        : undefined,
+      planDoctor: plan.situation?.doctor,
+      clinicTeam: Array.isArray(clinic.team) ? clinic.team : undefined,
+      clinicDoctor: clinic.doctor,
+      resolveMediaUrl: getMediaUrl,
+    });
+    const primaryDoctor = resolvedDoctors[0];
+    const activeDoctorNames = resolvedDoctors
+      .map((d) => d.name)
+      .filter(Boolean)
+      .join(", ");
 
     const labStats =
       clinic.lab?.stats && clinic.lab.stats.length >= 4
@@ -304,18 +305,20 @@ export async function GET(
       website: clinic.website || "www.klinik.com",
       address: clinic.address || (isEn ? "Bagdat Avenue, Istanbul" : "Bağdat Caddesi, Kadıköy, İstanbul"),
       doctorName:
-        clinic.doctor?.name ||
+        activeDoctorNames ||
         clinic.signer_name ||
         clinic.signerName ||
         "Dr. Dt. Selin Arslan",
       doctorTitle:
-        clinic.doctor?.title ||
+        primaryDoctor?.title ||
         clinic.signer_title ||
         clinic.signerTitle ||
         (isEn ? "Chief Oral Surgeon & Medical Director" : "Ağız ve Çene Cerrahisi Uzmanı"),
-      doctorBio: clinic.doctor?.bio,
-      doctorPhotoUrl: getMediaUrl(clinic.doctor?.photo_key || clinic.doctor?.photoKey),
-      doctorStats,
+      doctorSubtitle: primaryDoctor?.subtitle,
+      doctorBio: primaryDoctor?.bio,
+      doctorPhotoUrl: primaryDoctor?.photoUrl ?? null,
+      doctorStats: primaryDoctor?.stats,
+      doctors: resolvedDoctors.length > 0 ? resolvedDoctors : undefined,
       aboutText: clinic.about_text || clinic.aboutText,
       highlights,
       labStats,

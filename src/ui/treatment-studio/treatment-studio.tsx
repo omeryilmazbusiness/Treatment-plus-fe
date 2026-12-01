@@ -1096,6 +1096,7 @@ export function TreatmentStudio({
             onLockReady={handleStudioLockAndReady}
             onPatientDobChange={(dob) => setPatient({ ...patient, dob })}
             clinicSettings={effectiveClinicSettings}
+            selectedDoctors={selectedDoctors}
           />
         )}
       </div>

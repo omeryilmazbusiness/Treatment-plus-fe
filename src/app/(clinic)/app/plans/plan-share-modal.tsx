@@ -121,17 +121,6 @@ export function PlanShareModal({
             if (!savedToken && valid.token_prefix) {
               setActiveToken(valid.token_prefix);
             }
-          } else if (isReady) {
-            // Automatically generate share link if presentation is ready
-            createShareLinkAction(planId, 720).then((sRes) => {
-              if (sRes.success && sRes.data && mounted) {
-                setLinks([sRes.data.link]);
-                setActiveToken(sRes.data.token);
-                if (typeof window !== "undefined") {
-                  localStorage.setItem(`tp_share_token_${planId}`, sRes.data.token);
-                }
-              }
-            });
           }
         }
         if (analyticsRes.success && analyticsRes.data) {

@@ -204,6 +204,7 @@ export function TemplateView({
             : isEn
               ? "Chief Oral Surgeon"
               : "Klinik Direktörü"),
+      doctorSubtitle: settings.doctor?.subtitle,
       doctorBio: settings.doctor?.bio,
       doctorPhotoUrl: getMediaUrl(settings.doctor?.photoKey),
       doctorStats: settings.doctor?.stats,

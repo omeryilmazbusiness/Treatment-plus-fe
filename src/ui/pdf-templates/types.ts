@@ -104,6 +104,15 @@ export interface PdfDiscountItem {
   amount: number;
 }
 
+export interface PdfDoctorItem {
+  name: string;
+  title?: string;
+  subtitle?: string;
+  bio?: string;
+  photoUrl?: string | null;
+  stats?: StatItem[];
+}
+
 export interface PdfPlanData {
   clinicName: string;
   slogan?: string;
@@ -116,8 +125,11 @@ export interface PdfPlanData {
   logoUrl?: string;
   doctorName?: string;
   doctorTitle?: string;
+  doctorSubtitle?: string;
   doctorBio?: string;
   doctorPhotoUrl?: string | null;
+  /** Hastaya atanan sorumlu hekimler (her biri kendi profil bilgileriyle PDF'te gösterilir) */
+  doctors?: PdfDoctorItem[];
   coordinatorName?: string;
   coordinatorPhotoUrl?: string | null;
   patientPhotoUrl?: string | null;

@@ -7,6 +7,7 @@ import { resolvePublicOrigin } from "@/platform/config/env";
 import {
   A4Document,
   TEMPLATE_META,
+  resolvePdfDoctors,
   type PaletteKey,
   type PdfPlanData,
   type PdfToothCondition,
@@ -19,10 +20,6 @@ import {
   SAMPLE_CLINIC_HIGHLIGHTS_EN,
   SAMPLE_CLINIC_HIGHLIGHTS_AR,
   SAMPLE_CLINIC_HIGHLIGHTS_RU,
-  SAMPLE_DOCTOR_STATS,
-  SAMPLE_DOCTOR_STATS_EN,
-  SAMPLE_DOCTOR_STATS_AR,
-  SAMPLE_DOCTOR_STATS_RU,
   SAMPLE_LAB_STATS,
   SAMPLE_LAB_STATS_EN,
   SAMPLE_LAB_STATS_AR,
@@ -311,30 +308,22 @@ export async function GET(
         ? SAMPLE_CLINIC_HIGHLIGHTS_EN
         : SAMPLE_CLINIC_HIGHLIGHTS;
 
-    const planDoctors: any[] =
-      Array.isArray(plan.situation?.doctors) && plan.situation.doctors.length > 0
-        ? plan.situation.doctors.filter((d: any) => d?.name?.trim())
-        : [];
-    const activeDoctor =
-      planDoctors[0] ||
-      (plan.situation?.doctor?.name?.trim()
-        ? plan.situation.doctor
-        : clinicSettings?.doctor);
-    const activeDoctorNames =
-      planDoctors.length > 0
-        ? planDoctors.map((d: any) => String(d.name).trim()).filter(Boolean).join(", ")
-        : activeDoctor?.name;
-
-    const doctorStats =
-      activeDoctor?.stats && activeDoctor.stats.length >= 3
-        ? activeDoctor.stats
-        : isAr
-        ? SAMPLE_DOCTOR_STATS_AR
-        : isRu
-        ? SAMPLE_DOCTOR_STATS_RU
-        : isEn
-        ? SAMPLE_DOCTOR_STATS_EN
-        : SAMPLE_DOCTOR_STATS;
+    const resolvedDoctors = resolvePdfDoctors({
+      planDoctors: Array.isArray(plan.situation?.doctors)
+        ? plan.situation.doctors
+        : undefined,
+      planDoctor: plan.situation?.doctor,
+      clinicTeam: Array.isArray(clinicSettings?.team)
+        ? clinicSettings.team
+        : undefined,
+      clinicDoctor: clinicSettings?.doctor,
+      resolveMediaUrl: getMediaUrl,
+    });
+    const primaryDoctor = resolvedDoctors[0];
+    const activeDoctorNames = resolvedDoctors
+      .map((d) => d.name)
+      .filter(Boolean)
+      .join(", ");
 
     const labStats =
       clinicSettings?.lab?.stats && clinicSettings.lab.stats.length >= 4
@@ -373,13 +362,15 @@ export async function GET(
         clinicSettings?.signerName ||
         "Dr. Dt. Selin Arslan",
       doctorTitle:
-        activeDoctor?.title ||
+        primaryDoctor?.title ||
         clinicSettings?.signer_title ||
         clinicSettings?.signerTitle ||
         (isEn ? "Chief Oral Surgeon & Medical Director" : "Ağız ve Çene Cerrahisi Uzmanı"),
-      doctorBio: activeDoctor?.bio,
-      doctorPhotoUrl: getMediaUrl(activeDoctor?.photo_key || activeDoctor?.photoKey),
-      doctorStats,
+      doctorSubtitle: primaryDoctor?.subtitle,
+      doctorBio: primaryDoctor?.bio,
+      doctorPhotoUrl: primaryDoctor?.photoUrl ?? null,
+      doctorStats: primaryDoctor?.stats,
+      doctors: resolvedDoctors.length > 0 ? resolvedDoctors : undefined,
       aboutText: clinicSettings?.about_text || clinicSettings?.aboutText,
       highlights,
       labStats,

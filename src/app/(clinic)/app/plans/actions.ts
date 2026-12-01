@@ -532,7 +532,7 @@ export async function readyPlanAction(
       session.accessToken
     );
 
-    // Automatically trigger PDF generation & web share link so the presentation is 100% prepared
+    // Automatically trigger PDF generation (web share link is created manually by user)
     runtime.backend
       .request({
         path: `/v1/plans/${planId}/pdf`,
@@ -540,17 +540,6 @@ export async function readyPlanAction(
         accessToken: session.accessToken,
       })
       .catch(() => {});
-
-    try {
-      await runtime.backend.request<ShareResult>({
-        path: `/v1/plans/${planId}/share`,
-        method: "POST",
-        body: { ttl_hours: 720 },
-        accessToken: session.accessToken,
-      });
-    } catch {
-      // ignore if already shared
-    }
 
     revalidatePath("/app/plans");
     revalidatePath(`/app/plans/${planId}`);
