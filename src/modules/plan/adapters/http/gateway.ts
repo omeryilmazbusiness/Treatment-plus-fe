@@ -16,6 +16,7 @@ type RawPatient = {
   workspace_id?: string;
   name: string;
   contact?: string;
+  country?: string;
   created_at?: string;
 };
 
@@ -290,7 +291,7 @@ export class PlanHttpGateway
   }
 
   async createPatient(
-    input: { name: string; contact?: string },
+    input: { name: string; contact?: string; country?: string },
     accessToken?: string
   ): Promise<Patient> {
     const res = await this.http.request<RawPatient>({
@@ -309,6 +310,7 @@ function toPatientDomain(raw: RawPatient): Patient {
     workspaceId: raw.workspace_id ? (raw.workspace_id as ID) : undefined,
     name: raw.name ?? "",
     contact: raw.contact ?? "",
+    country: raw.country ?? "",
     createdAt: raw.created_at,
   };
 }

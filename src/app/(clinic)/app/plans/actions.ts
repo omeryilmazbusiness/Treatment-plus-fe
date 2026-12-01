@@ -564,7 +564,8 @@ export async function readyPlanAction(
 export async function createPatientAction(
   name: string,
   contact: string,
-  expectedWorkspaceId?: string
+  expectedWorkspaceId?: string,
+  country?: string
 ): Promise<ActionResult<Patient>> {
   try {
     const runtime = getRuntime();
@@ -586,7 +587,7 @@ export async function createPatientAction(
     }
 
     const patient = await runtime.plan.createPatient(
-      { name, contact },
+      { name, contact, country: country?.trim() || "" },
       session.accessToken
     );
     revalidatePath("/app/plans");

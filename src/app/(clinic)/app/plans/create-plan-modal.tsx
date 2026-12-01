@@ -15,6 +15,7 @@ import {
 
 import type { ClinicDoctor } from "@/modules/clinic/domain/clinic";
 import type { Patient } from "@/modules/plan/domain/plan";
+import { CountrySelect } from "@/ui/country-select";
 import { createPatientAction, createPlanAction } from "./actions";
 
 type Props = {
@@ -70,6 +71,7 @@ export function CreatePlanModal({
     patients.length === 0
   );
   const [patientPickerOpen, setPatientPickerOpen] = useState(false);
+  const [countryPickerOpen, setCountryPickerOpen] = useState(false);
   const patientPickerRef = useRef<HTMLDivElement>(null);
   const [selectedPatientId, setSelectedPatientId] = useState(
     initialPatientId || patients[0]?.id || ""
@@ -79,6 +81,7 @@ export function CreatePlanModal({
   );
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientContact, setNewPatientContact] = useState("");
+  const [newPatientCountry, setNewPatientCountry] = useState("");
   const [planTitle, setPlanTitle] = useState("");
   const [patientSearch, setPatientSearch] = useState("");
 
@@ -89,6 +92,7 @@ export function CreatePlanModal({
     setPatientSearch("");
     setNewPatientName("");
     setNewPatientContact("");
+    setNewPatientCountry("");
     setPatientPickerOpen(false);
     const nextId = initialPatientId || patients[0]?.id || "";
     setSelectedPatientId(nextId);
@@ -180,7 +184,8 @@ export function CreatePlanModal({
         const patRes = await createPatientAction(
           newPatientName.trim(),
           newPatientContact.trim(),
-          workspaceId
+          workspaceId,
+          newPatientCountry.trim()
         );
         if (!patRes.success || !patRes.data) {
           setError(patRes.error || "Hasta eklenemedi.");
@@ -252,7 +257,7 @@ export function CreatePlanModal({
         {/* Body */}
         <div
           className={`min-h-0 flex-1 space-y-5 px-6 py-4 [scrollbar-width:thin] ${
-            patientPickerOpen ? "overflow-visible" : "overflow-y-auto"
+            patientPickerOpen || countryPickerOpen ? "overflow-visible" : "overflow-y-auto"
           }`}
         >
           {error ? (
@@ -315,9 +320,9 @@ export function CreatePlanModal({
                         <span className="block truncate text-sm font-semibold text-[#0b1f4d]">
                           {selectedPatient.name}
                         </span>
-                        {selectedPatient.contact ? (
+                        {(selectedPatient.contact || selectedPatient.country) ? (
                           <span className="block truncate text-xs text-slate-400">
-                            {selectedPatient.contact}
+                            {[selectedPatient.contact, selectedPatient.country].filter(Boolean).join(" · ")}
                           </span>
                         ) : null}
                       </span>
@@ -389,9 +394,9 @@ export function CreatePlanModal({
                                 <span className="block truncate text-xs font-semibold">
                                   {pat.name}
                                 </span>
-                                {pat.contact ? (
+                                {(pat.contact || pat.country) ? (
                                   <span className="block truncate text-[11px] text-slate-400">
-                                    {pat.contact}
+                                    {[pat.contact, pat.country].filter(Boolean).join(" · ")}
                                   </span>
                                 ) : null}
                               </span>
@@ -425,6 +430,14 @@ export function CreatePlanModal({
                   onChange={(e) => setNewPatientContact(e.target.value)}
                   placeholder="Telefon"
                   className="h-11 w-full rounded-2xl bg-slate-50 px-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.06] transition focus:bg-white focus:ring-[#0b1f4d]/25"
+                />
+                <CountrySelect
+                  value={newPatientCountry}
+                  onChange={setNewPatientCountry}
+                  placeholder="Ülke seçin"
+                  variant="pill"
+                  className="sm:col-span-2"
+                  onOpenChange={setCountryPickerOpen}
                 />
               </div>
             )}

@@ -34,6 +34,7 @@ import { buildSetupOverview, needsSetup } from "@/modules/clinic/domain/setup";
 import type { Patient, Plan } from "@/modules/plan/domain/plan";
 import type { Subscription, UpgradeOffer } from "@/modules/subscription/domain/subscription";
 import { formatMoney, money } from "@/shared/money";
+import { CountrySelect } from "@/ui/country-select";
 
 import { PlansCard, SetupProgressChip } from "./dashboard-widgets";
 import { PageHeaderPortal } from "./header-context-slot";
@@ -228,6 +229,7 @@ export function DashboardClient({
   // Patient modal state
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientContact, setNewPatientContact] = useState("");
+  const [newPatientCountry, setNewPatientCountry] = useState("");
 
   // Check for missing clinic fields
   const missingFields = useMemo(() => {
@@ -308,7 +310,8 @@ export function DashboardClient({
       const res = await createPatientAction(
         newPatientName.trim(),
         newPatientContact.trim(),
-        workspaceId
+        workspaceId,
+        newPatientCountry.trim()
       );
       if (!res.success || !res.data) {
         setModalError(res.error || "Hasta kaydedilemedi.");
@@ -318,6 +321,7 @@ export function DashboardClient({
       setPatients((prev) => [res.data!, ...prev]);
       setNewPatientName("");
       setNewPatientContact("");
+      setNewPatientCountry("");
       setShowPatientModal(false);
       router.refresh();
     });
@@ -475,8 +479,10 @@ export function DashboardClient({
                             <p className="truncate text-base font-semibold text-[#0b1f4d]">
                               {pat.name}
                             </p>
-                            {pat.contact && (
-                              <p className="mt-0.5 truncate text-sm text-slate-400">{pat.contact}</p>
+                            {(pat.contact || pat.country) && (
+                              <p className="mt-0.5 truncate text-sm text-slate-400">
+                                {[pat.contact, pat.country].filter(Boolean).join(" · ")}
+                              </p>
                             )}
                           </div>
                         </div>
@@ -798,6 +804,19 @@ export function DashboardClient({
                     value={newPatientContact}
                     onChange={(e) => setNewPatientContact(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-hidden"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                  Ülke
+                </label>
+                <div className="mt-1.5">
+                  <CountrySelect
+                    value={newPatientCountry}
+                    onChange={setNewPatientCountry}
+                    placeholder="Ülke seçin"
                   />
                 </div>
               </div>

@@ -84,7 +84,7 @@ export interface PatientReader {
 
 export interface PatientWriter {
   createPatient(
-    input: { name: string; contact?: string },
+    input: { name: string; contact?: string; country?: string },
     accessToken?: string
   ): Promise<Patient>;
 }

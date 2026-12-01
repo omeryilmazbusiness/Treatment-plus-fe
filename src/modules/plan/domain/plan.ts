@@ -42,6 +42,7 @@ export type Patient = {
   workspaceId?: ID;
   name: string;
   contact: string;
+  country?: string;
   createdAt?: string;
 };
 
