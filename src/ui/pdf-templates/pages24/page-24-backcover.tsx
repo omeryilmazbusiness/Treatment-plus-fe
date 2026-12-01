@@ -210,8 +210,8 @@ export function Booklet24Page24BackCover({
         </div>
       </div>
 
-      {/* Alt: Diş Logosu ve Klinik Adı (wise_2.pdf orijinal konumunda) */}
-      <div className="flex flex-col items-center justify-center text-center pb-28 select-none z-10">
+      {/* Alt: Diş Logosu, Klinik Adı ve Slogan (çerçevenin içinde net görünür) */}
+      <div className="flex flex-col items-center justify-center text-center pb-36 px-12 select-none z-10">
         {data.logoUrl ? (
           <img
             src={data.logoUrl}
@@ -227,7 +227,7 @@ export function Booklet24Page24BackCover({
           </div>
         )}
         <h2
-          className="tracking-tight leading-none mb-1.5"
+          className="tracking-tight leading-none mb-2"
           style={{
             fontSize: clinicName.length > 18 ? "32px" : "40px",
             color: activeBackStyle ? activeBackStyle.brandPrimary : "#E6BC53",
@@ -248,7 +248,7 @@ export function Booklet24Page24BackCover({
           ) : null}
         </h2>
         <p
-          className="text-[10.5px] font-light tracking-[0.38em]"
+          className="text-[11px] font-medium tracking-[0.26em] max-w-[460px] leading-snug"
           style={{
             color: activeBackStyle ? activeBackStyle.sloganColor : "#E8D292",
           }}

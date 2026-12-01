@@ -53,9 +53,9 @@ export function Booklet24Page19LabStats({
       {/* Tek Sayfa Üst Diyagonal Takoz */}
       <WiseTopWedge themeColor={themeColor} />
 
-      {/* Laboratuvar Açıklamaları ve 3 Sarı Rozet (wise_2.pdf orijinal koordinatlarında) */}
-      <div className="flex-1 px-[82px] pt-[18px] pb-[72px] select-none z-10 flex flex-col justify-between">
-        <div className="space-y-5 text-[15px] leading-[1.58] text-[#222222] text-justify">
+      {/* Laboratuvar Açıklamaları ve 3 Sarı Rozet (alt diyagonal banda taşmayacak şekilde) */}
+      <div className="flex-1 px-[76px] pt-[12px] pb-[208px] select-none z-10 flex flex-col justify-between">
+        <div className="space-y-3.5 text-[14.5px] leading-[1.52] text-[#222222] text-justify">
           <p>
             {isAr ? (
               <>
@@ -158,49 +158,49 @@ export function Booklet24Page19LabStats({
           </p>
         </div>
 
-        {/* 3 Sarı Rozet (wise_2.pdf orijinal tasarımı) */}
-        <div className="grid grid-cols-3 gap-6 pt-6 select-none max-w-[600px] mx-auto w-full">
+        {/* 3 Sarı Rozet (alt diyagonal şeridin üzerinde konumlanır) */}
+        <div className="grid grid-cols-3 gap-5 pt-4 select-none max-w-[600px] mx-auto w-full">
           <div className="flex flex-col items-center text-center">
-            <div className="size-[86px] rounded-full bg-[#B8BCBE] flex items-center justify-center mb-3">
-              <svg className="size-12 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <div className="size-[74px] rounded-full bg-[#B8BCBE] flex items-center justify-center mb-2.5">
+              <svg className="size-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <circle cx="12" cy="7" r="4" />
                 <path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2" />
                 <path d="M10 14l2 4 2-4" />
               </svg>
             </div>
-            <span className="text-[44px] font-extrabold italic text-[#F5A623] leading-none mb-1.5">
+            <span className="text-[36px] font-extrabold italic text-[#F5A623] leading-none mb-1">
               {stat1.value}
             </span>
-            <span className="text-[14.5px] italic text-[#222222] leading-[1.25] whitespace-pre-line">
+            <span className="text-[13.5px] italic text-[#222222] leading-[1.25] whitespace-pre-line">
               {stat1.label}
             </span>
           </div>
 
           <div className="flex flex-col items-center text-center">
-            <div className="size-[86px] rounded-full bg-[#B8BCBE] flex items-center justify-center mb-3">
-              <svg className="size-12 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <div className="size-[74px] rounded-full bg-[#B8BCBE] flex items-center justify-center mb-2.5">
+              <svg className="size-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M12 3c-3.5 0-6 2.2-6 5.5 0 2.2 1.2 4.5 2 7 .5 1.5 1.2 4.5 2.3 4.5s1.5-2.5 1.7-3.5c.2 1 .7 3.5 1.7 3.5s1.8-3 2.3-4.5c.8-2.5 2-4.8 2-7C18 5.2 15.5 3 12 3Z" />
               </svg>
             </div>
-            <span className="text-[44px] font-extrabold italic text-[#F5A623] leading-none mb-1.5">
+            <span className="text-[36px] font-extrabold italic text-[#F5A623] leading-none mb-1">
               {stat2.value}
             </span>
-            <span className="text-[14.5px] italic text-[#222222] leading-[1.25] whitespace-pre-line">
+            <span className="text-[13.5px] italic text-[#222222] leading-[1.25] whitespace-pre-line">
               {stat2.label}
             </span>
           </div>
 
           <div className="flex flex-col items-center text-center">
-            <div className="size-[86px] rounded-full bg-[#B8BCBE] flex items-center justify-center mb-3">
-              <svg className="size-12 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <div className="size-[74px] rounded-full bg-[#B8BCBE] flex items-center justify-center mb-2.5">
+              <svg className="size-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <circle cx="12" cy="12" r="9" />
                 <polyline points="12 7 12 12 15.5 14" />
               </svg>
             </div>
-            <span className="text-[44px] font-extrabold italic text-[#F5A623] leading-none mb-1.5">
+            <span className="text-[36px] font-extrabold italic text-[#F5A623] leading-none mb-1">
               {stat3.value}
             </span>
-            <span className="text-[14.5px] italic text-[#222222] leading-[1.25] whitespace-pre-line">
+            <span className="text-[13.5px] italic text-[#222222] leading-[1.25] whitespace-pre-line">
               {stat3.label}
             </span>
           </div>

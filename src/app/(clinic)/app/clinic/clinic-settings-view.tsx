@@ -515,7 +515,17 @@ export function ClinicSettingsView({
 
           {/* 2. MEDYA */}
           {activeTab === "media" && (
-            <div className="tp-stagger mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mx-auto w-full max-w-6xl space-y-4">
+              <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-xs text-slate-600">
+                <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#0b1f4d]" />
+                <span>
+                  <strong className="font-semibold text-[#0b1f4d]">PDF Görünürlük Bilgisi:</strong>{" "}
+                  <strong>Laboratuvar</strong>, <strong>Ödül &amp; Sertifika</strong> ve{" "}
+                  <strong>Otel &amp; Konaklama</strong> bölümleri yalnızca fotoğraf yüklendiğinde PDF sunumuna dahil edilir; fotoğraf yüklenmeyen bölümler PDF&apos;te gösterilmez.
+                </span>
+              </div>
+
+              <div className="tp-stagger grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {(
                 [
                   {
@@ -566,7 +576,7 @@ export function ClinicSettingsView({
                   {
                     kind: "lab" as const,
                     title: "Laboratuvar",
-                    subtitle: "18. Sayfa · Laboratuvar",
+                    subtitle: "18. Sayfa · Yüklenmezse PDF'te gizlenir",
                     key: settings.lab?.imageKey || "",
                     inputId: labInputId,
                     clear: () =>
@@ -581,7 +591,7 @@ export function ClinicSettingsView({
                   {
                     kind: "award" as const,
                     title: "Ödül & Sertifika",
-                    subtitle: "21. Sayfa · Ödül Görseli",
+                    subtitle: "21. Sayfa · Yüklenmezse PDF'te gizlenir",
                     key: settings.awards?.badgeKeys?.[0] || "",
                     inputId: awardInputId,
                     clear: () =>
@@ -594,7 +604,7 @@ export function ClinicSettingsView({
                   {
                     kind: "hotel" as const,
                     title: "Otel & Konaklama",
-                    subtitle: "22. Sayfa · Oteliniz",
+                    subtitle: "22. Sayfa · Yüklenmezse PDF'te gizlenir",
                     key: settings.hotel?.imageKey || "",
                     inputId: hotelInputId,
                     clear: () =>
@@ -662,6 +672,7 @@ export function ClinicSettingsView({
                   </div>
                 </div>
               ))}
+              </div>
             </div>
           )}
         </div>

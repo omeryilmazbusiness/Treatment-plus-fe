@@ -25,8 +25,8 @@ export function Booklet24Page23Residence({
       {/* Gold Residence Crest Boşluğu (temizlenmiş page_23.jpg üzerinde y: 220..440 aralığında yer alır) */}
       <div className="h-[74mm] shrink-0" />
 
-      {/* Açıklama Metinleri (wise_2.pdf orijinal koordinatlarında) */}
-      <div className="flex-1 px-[86px] pt-2 pb-16 select-none z-10 space-y-5 text-[15px] leading-[1.58] text-[#222222] text-justify">
+      {/* Açıklama Metinleri (alt diyagonal banda taşmayacak şekilde) */}
+      <div className="flex-1 px-[86px] pt-2 pb-[195px] select-none z-10 space-y-4 text-[14.5px] leading-[1.54] text-[#222222] text-justify">
         {data.hotelDetails?.text ? (
           <p className="whitespace-pre-line">{data.hotelDetails.text}</p>
         ) : (

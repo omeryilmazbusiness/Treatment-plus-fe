@@ -84,8 +84,8 @@ export function Booklet24Page5ClinicStats({
       {/* Tek Sayfa Üst Diyagonal Takoz */}
       <WiseTopWedge themeColor={themeColor} />
 
-      {/* 2x3 Crosshair İstatistik Izgarası (wise_2.pdf orijinal oranlarında) */}
-      <div className="flex-1 flex items-center justify-center px-[74px] pb-12 select-none z-10">
+      {/* 2x3 Crosshair İstatistik Izgarası (alt diyagonal banda taşmayacak şekilde) */}
+      <div className="flex-1 flex items-center justify-center px-[74px] pb-[195px] select-none z-10">
         <div className="w-full grid grid-cols-2">
           {stats.map((s, idx) => {
             const isLeft = idx % 2 === 0;
@@ -93,11 +93,11 @@ export function Booklet24Page5ClinicStats({
             return (
               <div
                 key={idx}
-                className={`flex flex-col items-center justify-center py-10 px-6 text-center border-[#6D828E]/70 ${
+                className={`flex flex-col items-center justify-center py-7 px-6 text-center border-[#6D828E]/70 ${
                   isLeft ? "border-r-[1.5px]" : ""
                 } ${!isBottomRow ? "border-b-[1.5px]" : ""}`}
               >
-                <span className="text-[54px] font-bold tracking-tight leading-none mb-2.5 text-[#445C68]">
+                <span className="text-[48px] font-bold tracking-tight leading-none mb-2 text-[#445C68]">
                   {s.value}
                 </span>
                 <span className="text-[13px] font-medium tracking-[0.06em] uppercase text-[#445C68]">

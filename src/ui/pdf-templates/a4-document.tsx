@@ -1,5 +1,6 @@
 import React from "react";
 import type { PdfPlanData } from "./types";
+import { resolveBookletConfig } from "./booklet-pages";
 import { PALETTES } from "./palettes";
 import { normalizeTemplateId } from "./page-frame";
 import { getTemplateVisuals } from "./wise-frame";
@@ -26,6 +27,7 @@ import {
   Booklet24Page13PermanentBridge,
   Booklet24Page14SimulationIntro,
   Booklet24Page16Zirconia,
+  Booklet24PageTreatmentInfo,
   Booklet24Page17SmileResult,
   Booklet24Page18DentalLab,
   Booklet24Page19LabStats,
@@ -102,9 +104,10 @@ export function A4Document({
     }
   };
 
-  // Kapsamlı 22 Sayfalık Sunum Kitapçığı (wise_2.pdf yapısı & seçilen şablonun görsel kimliği)
+  // Dinamik Sunum Kitapçığı (tedaviye göre bilgilendirme & yüklenen klinik görsellerine göre bölümler)
   const renderBookletPages = () => {
-    const allPages = [
+    const booklet = resolveBookletConfig(normalizedData);
+    const allPages: React.ReactElement[] = [
       <Booklet24Page1Cover key="p24-1" data={normalizedData} palette={palette} />,
       <Booklet24Page2Welcome key="p24-2" data={normalizedData} palette={palette} />,
       <Booklet24Page3Coordinator key="p24-3" data={normalizedData} palette={palette} />,
@@ -114,18 +117,46 @@ export function A4Document({
       <Booklet24Page8Situation key="p24-8" data={normalizedData} palette={palette} />,
       <Booklet24Page9Diagnosis key="p24-9" data={normalizedData} palette={palette} />,
       <Booklet24Page10Visit1 key="p24-10" data={normalizedData} palette={palette} />,
-      <Booklet24Page11AllOn4 key="p24-11" data={normalizedData} palette={palette} />,
+      ...(booklet.showAllOn4
+        ? [<Booklet24Page11AllOn4 key="p24-11" data={normalizedData} palette={palette} />]
+        : []),
       <Booklet24Page12Visit2 key="p24-12" data={normalizedData} palette={palette} />,
-      <Booklet24Page13PermanentBridge key="p24-13" data={normalizedData} palette={palette} />,
+      ...(booklet.showPermanentBridge
+        ? [<Booklet24Page13PermanentBridge key="p24-13" data={normalizedData} palette={palette} />]
+        : []),
       <Booklet24Page14SimulationIntro key="p24-14" data={normalizedData} palette={palette} />,
-      <Booklet24Page16Zirconia key="p24-16" data={normalizedData} palette={palette} />,
+      ...(booklet.showZirconia
+        ? [<Booklet24Page16Zirconia key="p24-16" data={normalizedData} palette={palette} />]
+        : []),
+      ...(booklet.treatmentGuides.length > 0
+        ? [
+            <Booklet24PageTreatmentInfo
+              key="p24-treatment-info"
+              data={normalizedData}
+              palette={palette}
+              guides={booklet.treatmentGuides}
+            />,
+          ]
+        : []),
       <Booklet24Page17SmileResult key="p24-17" data={normalizedData} palette={palette} />,
-      <Booklet24Page18DentalLab key="p24-18" data={normalizedData} palette={palette} />,
-      <Booklet24Page19LabStats key="p24-19" data={normalizedData} palette={palette} />,
-      <Booklet24Page20Awards key="p24-20" data={normalizedData} palette={palette} />,
-      <Booklet24Page21Trophy key="p24-21" data={normalizedData} palette={palette} />,
-      <Booklet24Page22Hotel key="p24-22" data={normalizedData} palette={palette} />,
-      <Booklet24Page23Residence key="p24-23" data={normalizedData} palette={palette} />,
+      ...(booklet.showLab
+        ? [
+            <Booklet24Page18DentalLab key="p24-18" data={normalizedData} palette={palette} />,
+            <Booklet24Page19LabStats key="p24-19" data={normalizedData} palette={palette} />,
+          ]
+        : []),
+      ...(booklet.showAwards
+        ? [
+            <Booklet24Page20Awards key="p24-20" data={normalizedData} palette={palette} />,
+            <Booklet24Page21Trophy key="p24-21" data={normalizedData} palette={palette} />,
+          ]
+        : []),
+      ...(booklet.showHotel
+        ? [
+            <Booklet24Page22Hotel key="p24-22" data={normalizedData} palette={palette} />,
+            <Booklet24Page23Residence key="p24-23" data={normalizedData} palette={palette} />,
+          ]
+        : []),
       <Booklet24Page24BackCover key="p24-24" data={normalizedData} palette={palette} />,
     ];
 

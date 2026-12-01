@@ -59,6 +59,7 @@ import {
   A4Document,
   exportPlanElementToPdf,
   normalizeTemplateId,
+  resolveBookletConfig,
   resolvePdfDoctors,
   type TemplateId,
   type PaletteKey,
@@ -693,6 +694,10 @@ export function OverviewModule({
   );
 
   const isDarkPhoneScreen = isLocked && previewMode === "pdf";
+  const bookletPageCount = useMemo(
+    () => resolveBookletConfig(pdfPlanData).totalPages,
+    [pdfPlanData]
+  );
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -1077,7 +1082,7 @@ export function OverviewModule({
                   className="relative overflow-hidden shrink-0"
                   style={{
                     width: "calc(210mm * 0.38)",
-                    height: "calc((23 * 297mm + 22 * 32px) * 0.38)",
+                    height: `calc((${bookletPageCount} * 297mm + ${Math.max(0, bookletPageCount - 1)} * 32px) * 0.38)`,
                   }}
                 >
                   <div

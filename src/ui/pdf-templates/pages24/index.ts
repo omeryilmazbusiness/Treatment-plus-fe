@@ -13,6 +13,7 @@ export { Booklet24Page12Visit2 } from "./page-12-visit2";
 export { Booklet24Page13PermanentBridge } from "./page-13-permanent-bridge";
 export { Booklet24Page14SimulationIntro } from "./page-14-simulation-intro";
 export { Booklet24Page16Zirconia } from "./page-16-zirconia";
+export { Booklet24PageTreatmentInfo } from "./page-treatment-info";
 export { Booklet24Page17SmileResult } from "./page-17-smile-result";
 export { Booklet24Page18DentalLab } from "./page-18-dental-lab";
 export { Booklet24Page19LabStats } from "./page-19-lab-stats";

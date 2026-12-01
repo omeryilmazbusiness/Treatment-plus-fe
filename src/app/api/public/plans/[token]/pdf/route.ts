@@ -6,6 +6,7 @@ import { resolvePublicOrigin } from "@/platform/config/env";
 import {
   A4Document,
   TEMPLATE_META,
+  resolveBookletConfig,
   resolvePdfDoctors,
   type PaletteKey,
   type PdfPlanData,
@@ -368,6 +369,7 @@ export async function GET(
 
     const templateMeta =
       TEMPLATE_META.find((t) => t.id === pdfPlanData.templateId) || TEMPLATE_META[0];
+    const totalBookletPages = resolveBookletConfig(pdfPlanData).totalPages;
 
     const { renderToStaticMarkup } = await import("react-dom/server");
     const renderedDoc = renderToStaticMarkup(
@@ -477,7 +479,13 @@ export async function GET(
         ${
           wantsSummary
             ? isAr ? "ملخص صفحة واحدة" : isRu ? "1-страничный обзор" : isEn ? "1-Page Summary" : "1 Sayfa Özet"
-            : isAr ? "كتيب من 22 صفحة" : isRu ? "22-страничный буклет" : isEn ? "22-Page Booklet" : "22 Sayfa Kitapçık"
+            : isAr
+            ? `كتيب من ${totalBookletPages} صفحة`
+            : isRu
+            ? `${totalBookletPages}-страничный буклет`
+            : isEn
+            ? `${totalBookletPages}-Page Booklet`
+            : `${totalBookletPages} Sayfa Kitapçık`
         }
       </span>
     </div>
