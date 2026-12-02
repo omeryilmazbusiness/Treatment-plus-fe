@@ -97,7 +97,6 @@ export function StandaloneSimulationClient({
           visits={visits}
           conditions={{}}
           darkMode
-          autoPlay
         />
       </div>
     </main>

@@ -779,6 +779,8 @@ function formatTime(sec: number): string {
   return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 }
 
+const BASE_SPEED_MULTIPLIER = 2.25;
+
 export function SimulationModule({
   stages: customStages,
   planItems,
@@ -787,7 +789,6 @@ export function SimulationModule({
   treatmentsCatalog,
   darkMode = false,
   isActive = true,
-  autoPlay = false,
 }: SimulationModuleProps) {
   const [selectedShowcaseId, setSelectedShowcaseId] = useState<string>("plan");
   const [libraryOpen, setLibraryOpen] = useState(true);
@@ -860,8 +861,9 @@ export function SimulationModule({
   }, [stages]);
 
   const [currentTime, setCurrentTime] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(() => Boolean(autoPlay));
+  const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
+  const effectivePlaybackSpeed = playbackSpeed * BASE_SPEED_MULTIPLIER;
   const [resetSignal, setResetSignal] = useState(0);
 
   const {
@@ -897,18 +899,13 @@ export function SimulationModule({
     return Math.max(0, currentTime - item.start);
   }, [currentTime, currentStageIndex, stageTimeline]);
 
-  // 3D tab opens → reset, wait 1s, then autoplay
+  // 3D tab opens → reset to start (paused, no autoplay)
   useEffect(() => {
     if (!isActive) return;
     setSelectedShowcaseId("plan");
     setCurrentTime(0);
     setIsPlaying(false);
     setResetSignal((s) => s + 1);
-    const t = window.setTimeout(() => {
-      setIsPlaying(true);
-    }, 1000);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
   const activeStage: AnimationTimelineStage =
@@ -967,7 +964,7 @@ export function SimulationModule({
       lastTime = now;
 
       setCurrentTime((prev) => {
-        const next = prev + delta * playbackSpeed;
+        const next = prev + delta * effectivePlaybackSpeed;
         if (next >= stageTimeline.totalDuration) {
           setIsPlaying(false);
           if (isRecording) {
@@ -983,7 +980,7 @@ export function SimulationModule({
 
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, [isPlaying, playbackSpeed, stageTimeline.totalDuration, isRecording, stopRecording]);
+  }, [isPlaying, effectivePlaybackSpeed, stageTimeline.totalDuration, isRecording, stopRecording]);
 
   const handleRestart = () => {
     if (isRecording) stopRecording();
@@ -1178,7 +1175,7 @@ export function SimulationModule({
               stageIndex={currentStageIndex}
               conditions={conditions}
               isPlaying={isPlaying}
-              playbackSpeed={playbackSpeed}
+              playbackSpeed={effectivePlaybackSpeed}
               stageElapsedSeconds={stageElapsedSeconds}
               onStepComplete={handleNext}
               isActive={isActive}
