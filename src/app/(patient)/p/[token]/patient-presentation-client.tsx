@@ -2352,7 +2352,6 @@ export function PatientPresentationClient({ data, token }: Props) {
                   ])
                 )}
                 darkMode
-                autoPlay
               />
             </div>
           </div>
