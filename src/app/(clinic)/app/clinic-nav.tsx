@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import { logoutClinicAction } from "@/app/login/actions";
-import { clearTabs } from "./tabs-store";
+import { clearTabs, readLastPlanPath, writeLastPlanPath } from "./tabs-store";
 
 type NavLeaf = {
   href: string;
@@ -78,11 +78,15 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 function NavLink({
   item,
   pathname,
+  hrefOverride,
+  onClick,
   nested = false,
   className = "",
 }: {
   item: NavLeaf;
   pathname: string;
+  hrefOverride?: string;
+  onClick?: () => void;
   nested?: boolean;
   className?: string;
 }) {
@@ -91,7 +95,8 @@ function NavLink({
 
   return (
     <Link
-      href={item.href}
+      href={hrefOverride ?? item.href}
+      onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={`tp-nav-item group relative flex flex-col items-center gap-1 rounded-xl px-1.5 py-2 sm:px-2 lg:flex-row lg:gap-3.5 lg:py-3 ${
         nested ? "lg:ml-3 lg:px-3 lg:py-2.5" : "lg:px-4"
@@ -131,7 +136,20 @@ function ClinicNavContent() {
 
   const [desktopOpen, setDesktopOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [lastPlanPath, setLastPlanPath] = useState<string | null>(null);
   const settingsGroupRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (pathname.startsWith("/app/plans/") && pathname.length > "/app/plans/".length) {
+      writeLastPlanPath(pathname);
+      setLastPlanPath(pathname);
+    } else if (pathname === "/app/plans") {
+      writeLastPlanPath(null);
+      setLastPlanPath(null);
+    } else {
+      setLastPlanPath(readLastPlanPath());
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (isChildActive) {
@@ -157,14 +175,33 @@ function ClinicNavContent() {
 
   return (
     <nav aria-label="Ana menü" className="flex gap-0.5 lg:flex-1 lg:flex-col lg:gap-1.5">
-      {TOP_ITEMS.map((item) => (
-        <NavLink
-          key={item.href}
-          item={item}
-          pathname={pathname}
-          className="flex-1 lg:flex-none"
-        />
-      ))}
+      {TOP_ITEMS.map((item) => {
+        const isPlansNav = item.href === "/app/plans";
+        const onPlanDetail =
+          pathname.startsWith("/app/plans/") && pathname.length > "/app/plans/".length;
+        // Başka sekmedeyken Tedavi Planları'na tıklayınca açık kalan hasta belgesine dön;
+        // zaten o belgedeyken tıklanırsa plan listesine dön.
+        const hrefOverride =
+          isPlansNav && !onPlanDetail && lastPlanPath ? lastPlanPath : undefined;
+
+        return (
+          <NavLink
+            key={item.href}
+            item={item}
+            pathname={pathname}
+            hrefOverride={hrefOverride}
+            onClick={
+              isPlansNav && onPlanDetail
+                ? () => {
+                    writeLastPlanPath(null);
+                    setLastPlanPath(null);
+                  }
+                : undefined
+            }
+            className="flex-1 lg:flex-none"
+          />
+        );
+      })}
 
       {/* Ayarlar açılır/kapanır grubu: Klinik, Şablon, Fiyatlar */}
       <div ref={settingsGroupRef} className="relative flex-1 lg:flex lg:flex-none lg:flex-col">

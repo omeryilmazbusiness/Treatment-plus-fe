@@ -54,6 +54,7 @@ export type PlanCatalogItem = {
   priceMinor: number;
   currency: string;
   quota: number;
+  webQuota: number;
   has3dViz: boolean;
   hasPatientPortal: boolean;
   hasDigitalSignature: boolean;
@@ -70,6 +71,9 @@ export type Subscription = {
   plansUsed: number;
   quota: number;
   remaining: number;
+  webUsed: number;
+  webQuota: number;
+  webRemaining: number;
   /** Aylık PDF hakkı penceresinin bitişi (ISO). */
   usagePeriodEnd: string;
   usageDaysRemaining: number;
@@ -112,6 +116,17 @@ export function tierPdfAllowanceLabel(tier: Tier): string {
     case Tier.ULTIMATE:
     case Tier.ENTERPRISE:
       return "80+ PDF / ay";
+  }
+}
+
+export function tierWebAllowanceLabel(tier: Tier): string | null {
+  switch (tier) {
+    case Tier.CLASSIC:
+      return null;
+    case Tier.ULTIMATE:
+      return "20 Web Sunumu / ay";
+    case Tier.ENTERPRISE:
+      return "Sınırsız Web Sunumu";
   }
 }
 
@@ -167,6 +182,24 @@ export function usageOf(sub: Pick<Subscription, "plansUsed" | "quota">): Usage {
   const ratio = sub.quota > 0 ? Math.min(1, sub.plansUsed / sub.quota) : 1;
   const level: UsageLevel = remaining === 0 ? "full" : ratio >= 0.8 ? "warn" : "ok";
   return { used: sub.plansUsed, quota: sub.quota, remaining, unlimited: false, ratio, level };
+}
+
+export function webUsageOf(sub: Pick<Subscription, "webUsed" | "webQuota">): Usage {
+  const unlimited = isUnlimited(sub.webQuota);
+  if (unlimited) {
+    return {
+      used: sub.webUsed,
+      quota: UNLIMITED,
+      remaining: UNLIMITED,
+      unlimited: true,
+      ratio: 0,
+      level: "ok",
+    };
+  }
+  const remaining = Math.max(0, sub.webQuota - sub.webUsed);
+  const ratio = sub.webQuota > 0 ? Math.min(1, sub.webUsed / sub.webQuota) : 1;
+  const level: UsageLevel = remaining === 0 ? "full" : ratio >= 0.8 ? "warn" : "ok";
+  return { used: sub.webUsed, quota: sub.webQuota, remaining, unlimited: false, ratio, level };
 }
 
 export function discountedPrice(priceMinor: number, percent: number): number {

@@ -18,7 +18,9 @@ import {
   statusLabel,
   tierLabel,
   tierPdfAllowanceLabel,
+  tierWebAllowanceLabel,
   usageOf,
+  webUsageOf,
   type Subscription,
   type UpgradeOffer,
   type UsageLevel,
@@ -405,8 +407,14 @@ export function PlansCard({
   }
 
   const usage = usageOf(subscription);
+  const webUsage = webUsageOf(subscription);
   const pro = isProfessionalTier(subscription.tier);
+  const showWebQuota = pro || subscription.webQuota !== 0;
+  const webAllowance = tierWebAllowanceLabel(subscription.tier);
   const fill = usage.unlimited ? 100 : Math.max(usage.ratio * 100, usage.used > 0 ? 4 : 0);
+  const webFill = webUsage.unlimited
+    ? 100
+    : Math.max(webUsage.ratio * 100, webUsage.used > 0 ? 4 : 0);
   const strong = pro ? "text-[#6b4e12]" : "text-[#0b1f4d]";
   const muted = pro ? "text-[#8a6a28]/80" : "text-slate-400";
 
@@ -439,6 +447,7 @@ export function PlansCard({
               }`}
             >
               {tierPdfAllowanceLabel(subscription.tier)}
+              {webAllowance ? ` · ${webAllowance}` : ""}
             </p>
             <span
               data-testid="plan-status"
@@ -456,69 +465,148 @@ export function PlansCard({
           </div>
         </div>
 
-        <div className="relative my-auto flex flex-col py-6">
-          <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${muted}`}>
-            Kalan PDF hakkı
-          </p>
-
-          <div className="mt-2 flex items-end justify-between gap-3">
-            <span
-              data-testid="plan-remaining"
-              className={`text-[4.75rem] font-black leading-none tracking-tighter tabular-nums ${strong}`}
-              title="Kalan PDF hakkı"
-            >
-              {usage.unlimited ? (
-                <>
-                  <InfinityIcon className="inline size-16" strokeWidth={2.4} />
-                  <span className="sr-only">Sınırsız</span>
-                </>
-              ) : (
-                usage.remaining
-              )}
-            </span>
-            <span
-              data-testid="plan-usage"
-              className={`pb-1.5 text-2xl font-extrabold tabular-nums ${strong}`}
-              title="Kullanılan / kota"
-            >
-              {usage.unlimited ? usage.used : `${usage.used}/${usage.quota}`}
-            </span>
-          </div>
-
-          <div
-            role="progressbar"
-            aria-label="Aylık PDF hakkı kullanımı"
-            aria-valuemin={0}
-            aria-valuemax={usage.unlimited ? undefined : usage.quota}
-            aria-valuenow={usage.used}
-            className={`relative mt-4 h-3 overflow-hidden rounded-full ${
-              pro ? "bg-white/55" : "bg-slate-100"
-            }`}
-          >
-            <div
-              className={`h-full rounded-full ${
-                pro
-                  ? "bg-gradient-to-r from-white via-[#ffe9b0] to-[#f0c56a] shadow-[0_0_16px_rgba(255,233,176,0.9)]"
-                  : `bg-gradient-to-r ${usage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[usage.level]}`
-              }`}
-              style={{ width: `${fill}%` }}
-            />
-          </div>
-
-          <div className={`mt-2.5 flex items-center justify-between text-xs font-semibold ${muted}`}>
-            <span>
-              {usage.unlimited ? `${usage.used} PDF oluşturuldu` : `${usage.used} kullanıldı`}
-            </span>
-            <span className="tabular-nums">
-              <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>{" "}
-              kaldı
-            </span>
-          </div>
-
-          {usage.level === "full" && (
-            <p role="alert" className="relative mt-3 text-sm font-bold text-rose-600">
-              PDF hakkınız doldu.
+        <div className={`relative my-auto flex flex-col ${showWebQuota ? "gap-5 py-4" : "py-6"}`}>
+          {/* PDF Hakkı */}
+          <div>
+            <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${muted}`}>
+              Kalan PDF hakkı
             </p>
+
+            <div className="mt-1.5 flex items-end justify-between gap-3">
+              <span
+                data-testid="plan-remaining"
+                className={`${showWebQuota ? "text-[3.5rem]" : "text-[4.75rem]"} font-black leading-none tracking-tighter tabular-nums ${strong}`}
+                title="Kalan PDF hakkı"
+              >
+                {usage.unlimited ? (
+                  <>
+                    <InfinityIcon className={`inline ${showWebQuota ? "size-12" : "size-16"}`} strokeWidth={2.4} />
+                    <span className="sr-only">Sınırsız</span>
+                  </>
+                ) : (
+                  usage.remaining
+                )}
+              </span>
+              <span
+                data-testid="plan-usage"
+                className={`pb-1 ${showWebQuota ? "text-xl" : "text-2xl"} font-extrabold tabular-nums ${strong}`}
+                title="Kullanılan / kota"
+              >
+                {usage.unlimited ? usage.used : `${usage.used}/${usage.quota}`}
+              </span>
+            </div>
+
+            <div
+              role="progressbar"
+              aria-label="Aylık PDF hakkı kullanımı"
+              aria-valuemin={0}
+              aria-valuemax={usage.unlimited ? undefined : usage.quota}
+              aria-valuenow={usage.used}
+              className={`relative mt-3 h-2.5 overflow-hidden rounded-full ${
+                pro ? "bg-white/55" : "bg-slate-100"
+              }`}
+            >
+              <div
+                className={`h-full rounded-full ${
+                  pro
+                    ? "bg-gradient-to-r from-white via-[#ffe9b0] to-[#f0c56a] shadow-[0_0_16px_rgba(255,233,176,0.9)]"
+                    : `bg-gradient-to-r ${usage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[usage.level]}`
+                }`}
+                style={{ width: `${fill}%` }}
+              />
+            </div>
+
+            <div className={`mt-2 flex items-center justify-between text-xs font-semibold ${muted}`}>
+              <span>
+                {usage.unlimited ? `${usage.used} PDF oluşturuldu` : `${usage.used} kullanıldı`}
+              </span>
+              {!showWebQuota && (
+                <span className="tabular-nums">
+                  <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>{" "}
+                  kaldı
+                </span>
+              )}
+            </div>
+
+            {usage.level === "full" && (
+              <p role="alert" className="relative mt-2 text-xs font-bold text-rose-700">
+                PDF hakkınız doldu.
+              </p>
+            )}
+          </div>
+
+          {/* Web Sunumu Hakkı (Professional / Enterprise) */}
+          {showWebQuota && (
+            <div
+              data-testid="web-quota-section"
+              className={`border-t pt-4 ${pro ? "border-[#b58a2d]/20" : "border-slate-100"}`}
+            >
+              <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${muted}`}>
+                Kalan Web Sunumu hakkı
+              </p>
+
+              <div className="mt-1.5 flex items-end justify-between gap-3">
+                <span
+                  data-testid="web-remaining"
+                  className={`text-[3.5rem] font-black leading-none tracking-tighter tabular-nums ${strong}`}
+                  title="Kalan Web Sunumu hakkı"
+                >
+                  {webUsage.unlimited ? (
+                    <>
+                      <InfinityIcon className="inline size-12" strokeWidth={2.4} />
+                      <span className="sr-only">Sınırsız</span>
+                    </>
+                  ) : (
+                    webUsage.remaining
+                  )}
+                </span>
+                <span
+                  data-testid="web-usage"
+                  className={`pb-1 text-xl font-extrabold tabular-nums ${strong}`}
+                  title="Kullanılan / web sunumu kotası"
+                >
+                  {webUsage.unlimited ? webUsage.used : `${webUsage.used}/${webUsage.quota}`}
+                </span>
+              </div>
+
+              <div
+                role="progressbar"
+                aria-label="Aylık Web Sunumu hakkı kullanımı"
+                aria-valuemin={0}
+                aria-valuemax={webUsage.unlimited ? undefined : webUsage.quota}
+                aria-valuenow={webUsage.used}
+                className={`relative mt-3 h-2.5 overflow-hidden rounded-full ${
+                  pro ? "bg-white/55" : "bg-slate-100"
+                }`}
+              >
+                <div
+                  className={`h-full rounded-full ${
+                    pro
+                      ? "bg-gradient-to-r from-[#fff8e1] via-[#f6d379] to-[#d4a024] shadow-[0_0_14px_rgba(246,211,121,0.85)]"
+                      : `bg-gradient-to-r ${webUsage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[webUsage.level]}`
+                  }`}
+                  style={{ width: `${webFill}%` }}
+                />
+              </div>
+
+              <div className={`mt-2 flex items-center justify-between text-xs font-semibold ${muted}`}>
+                <span>
+                  {webUsage.unlimited
+                    ? `${webUsage.used} sunum oluşturuldu`
+                    : `${webUsage.used} kullanıldı`}
+                </span>
+                <span className="tabular-nums">
+                  <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>{" "}
+                  kaldı
+                </span>
+              </div>
+
+              {webUsage.level === "full" && (
+                <p role="alert" className="relative mt-2 text-xs font-bold text-rose-700">
+                  Web sunumu hakkınız doldu.
+                </p>
+              )}
+            </div>
           )}
         </div>
 

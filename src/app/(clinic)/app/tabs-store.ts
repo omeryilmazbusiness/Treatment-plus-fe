@@ -7,6 +7,7 @@ export const MAX_TABS = 3;
 
 const TABS_KEY = "tp.app.tabs.v1";
 const PREFS_KEY = "tp.app.prefs.v1";
+const LAST_PLAN_PATH_KEY = "tp.app.lastPlanPath.v1";
 
 export type Tab = { id: string; href: string };
 export type TabsState = { tabs: Tab[]; active: string };
@@ -113,11 +114,36 @@ export function setRememberTabs(remember: boolean): void {
   notify();
 }
 
+export function readLastPlanPath(): string | null {
+  try {
+    const val = sessionStorage.getItem(LAST_PLAN_PATH_KEY);
+    if (val && val.startsWith("/app/plans/") && val.length > "/app/plans/".length && !val.includes("//")) {
+      return val;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLastPlanPath(pathname: string | null): void {
+  try {
+    if (pathname && pathname.startsWith("/app/plans/") && pathname.length > "/app/plans/".length) {
+      sessionStorage.setItem(LAST_PLAN_PATH_KEY, pathname);
+    } else {
+      sessionStorage.removeItem(LAST_PLAN_PATH_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 /** Called on logout so the next account never inherits another user's tabs. */
 export function clearTabs(): void {
   try {
     localStorage.removeItem(TABS_KEY);
     sessionStorage.removeItem(TABS_KEY);
+    sessionStorage.removeItem(LAST_PLAN_PATH_KEY);
   } catch {
     // ignore
   }

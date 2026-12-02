@@ -21,6 +21,7 @@ type RawPlan = {
   price_cents?: number;
   currency?: string;
   plan_quota?: number;
+  web_presentation_quota?: number;
   has_3d_viz?: boolean;
   has_patient_portal?: boolean;
   has_digital_signature?: boolean;
@@ -35,8 +36,11 @@ type RawSubscription = {
   days_remaining?: number;
   cancel_at_period_end?: boolean;
   plans_created_count?: number;
+  web_presentations_created_count?: number;
   plan_quota?: number;
   quota_remaining?: number;
+  web_presentation_quota?: number;
+  web_quota_remaining?: number;
   usage_period_end?: string;
   usage_days_remaining?: number;
   plan?: RawPlan;
@@ -71,6 +75,7 @@ function toPlan(raw: RawPlan): PlanCatalogItem {
     priceMinor: raw.price_cents ?? 0,
     currency: raw.currency ?? "USD",
     quota: raw.plan_quota ?? -1,
+    webQuota: raw.web_presentation_quota ?? 0,
     has3dViz: Boolean(raw.has_3d_viz),
     hasPatientPortal: Boolean(raw.has_patient_portal),
     hasDigitalSignature: Boolean(raw.has_digital_signature),
@@ -97,6 +102,9 @@ export class SubscriptionHttpGateway implements SubscriptionReader, Subscription
       plansUsed: raw.plans_created_count ?? 0,
       quota: raw.plan_quota ?? -1,
       remaining: raw.quota_remaining ?? -1,
+      webUsed: raw.web_presentations_created_count ?? 0,
+      webQuota: raw.web_presentation_quota ?? raw.plan?.web_presentation_quota ?? 0,
+      webRemaining: raw.web_quota_remaining ?? 0,
       usagePeriodEnd: raw.usage_period_end ?? raw.current_period_end,
       usageDaysRemaining: raw.usage_days_remaining ?? raw.days_remaining ?? 0,
       priceMinor: raw.plan?.price_cents ?? 0,

@@ -798,6 +798,7 @@ export async function createShareLinkAction(
     const frontendPublicUrl = `${appBase.replace(/\/$/, "")}/p/${res.token}`;
 
     revalidatePath(`/app/plans/${planId}`);
+    revalidatePath("/app");
     return {
       success: true,
       data: {
@@ -861,6 +862,7 @@ export async function revokeShareLinkAction(
     });
 
     revalidatePath(`/app/plans/${planId}`);
+    revalidatePath("/app");
     return { success: true, data: { success: true } };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Paylaşım linki iptal edilemedi";
