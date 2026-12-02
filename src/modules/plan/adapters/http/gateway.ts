@@ -61,6 +61,8 @@ type RawPlan = {
   totals_discount: number;
   totals_grand: number;
   snapshot_json?: unknown;
+  pdf_quota_charged_at?: string | null;
+  free_edits_used?: number;
   created_at?: string;
   updated_at?: string;
   patient?: RawPatient;
@@ -332,6 +334,8 @@ function toPlanDomain(raw: RawPlan): Plan {
     totalsDiscount: raw.totals_discount ?? 0,
     totalsGrand: raw.totals_grand ?? 0,
     snapshotJson: raw.snapshot_json,
+    pdfQuotaChargedAt: raw.pdf_quota_charged_at ?? undefined,
+    freeEditsUsed: raw.free_edits_used ?? 0,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
     patient: raw.patient ? toPatientDomain(raw.patient) : undefined,

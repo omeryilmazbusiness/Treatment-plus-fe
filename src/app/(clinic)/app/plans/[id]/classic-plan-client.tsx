@@ -529,6 +529,8 @@ export function ClassicPlanClient({
         onPlanTitleChange={(newTitle) => setTitle(newTitle)}
         planStatus={plan.status}
         isLocked={isLocked}
+        pdfQuotaChargedAt={plan.pdfQuotaChargedAt}
+        freeEditsUsed={plan.freeEditsUsed ?? 0}
         onUnlockPlan={handleUnlockPlan}
         onLockReady={handleStudioLockReady}
         treatmentsCatalog={treatmentsCatalog}

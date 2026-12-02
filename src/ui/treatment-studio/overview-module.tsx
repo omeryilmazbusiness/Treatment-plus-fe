@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   Clock,
+  Coins,
   Copy,
   Download,
   ExternalLink,
@@ -28,6 +29,7 @@ import {
   Sparkles,
   Stethoscope,
   Trash2,
+  UserCheck,
   X,
 } from "lucide-react";
 
@@ -46,6 +48,7 @@ function InstagramIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+import { CONDITION_CONFIG } from "./diagnosis-module";
 import type {
   ClinicBrandInfo,
   PatientInfo,
@@ -61,6 +64,7 @@ import {
   normalizeTemplateId,
   resolveBookletConfig,
   resolvePdfDoctors,
+  TEMPLATE_META,
   type TemplateId,
   type PaletteKey,
   type TreatmentItem,
@@ -107,6 +111,8 @@ interface OverviewModuleProps {
   planTitle?: string;
   planStatus?: string;
   isLocked?: boolean;
+  pdfQuotaChargedAt?: string;
+  freeEditsUsed?: number;
   onLockReady?: () => Promise<void> | void;
   onPatientDobChange?: (dob: string) => void;
   clinicSettings?: ClinicSettings;
@@ -127,6 +133,8 @@ export function OverviewModule({
   planTitle,
   planStatus,
   isLocked: isLockedProp,
+  pdfQuotaChargedAt,
+  freeEditsUsed = 0,
   onLockReady,
   clinicSettings,
   selectedDoctors,
@@ -701,57 +709,147 @@ export function OverviewModule({
     [pdfPlanData]
   );
 
+  const groupedDiagnoses = useMemo(() => {
+    const groups = new Map<ToothCondition, string[]>();
+    Object.entries(conditions || {}).forEach(([tooth, cond]) => {
+      if (!cond || cond === "intact") return;
+      const list = groups.get(cond) ?? [];
+      list.push(tooth);
+      groups.set(cond, list);
+    });
+    return Array.from(groups.entries()).map(([cond, teeth]) => ({
+      cond,
+      config: CONDITION_CONFIG[cond],
+      teeth: teeth.sort((a, b) => Number(a) - Number(b)),
+    }));
+  }, [conditions]);
+
+  const totalDiagnosedTeeth = groupedDiagnoses.reduce(
+    (sum, g) => sum + g.teeth.length,
+    0
+  );
+
+  const summaryDoctors = useMemo(() => {
+    if (selectedDoctors && selectedDoctors.length > 0) return selectedDoctors;
+    if (clinicSettings?.doctor?.name?.trim()) return [clinicSettings.doctor];
+    return [];
+  }, [selectedDoctors, clinicSettings?.doctor]);
+
+  const summaryLocaleLabel = useMemo(() => {
+    const loc = clinicSettings?.locale || "tr";
+    if (loc === "en") return "English";
+    if (loc === "ar") return "Arabic";
+    if (loc === "ru") return "Русский";
+    return "Türkçe";
+  }, [clinicSettings?.locale]);
+
+  const summaryTemplateName = useMemo(
+    () =>
+      TEMPLATE_META.find((t) => t.id === activeTemplateId)?.name ??
+      activeTemplateId,
+    [activeTemplateId]
+  );
+
+  const summaryDiscountTotal = useMemo(
+    () =>
+      (discounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0) / 100, 0),
+    [discounts]
+  );
+
+  const summaryGrandTotal = Math.max(0, subtotal - summaryDiscountTotal);
+
+  const creditInfo = useMemo(() => {
+    const MAX_FREE_EDITS = 3;
+    const FREE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+    const hasBeenCharged = Boolean(pdfQuotaChargedAt);
+    const used = Math.max(0, Number(freeEditsUsed) || 0);
+    const remainingEdits = Math.max(0, MAX_FREE_EDITS - used);
+    const chargedMs = pdfQuotaChargedAt ? Date.parse(pdfQuotaChargedAt) : NaN;
+    const remainingMs =
+      hasBeenCharged && Number.isFinite(chargedMs)
+        ? Math.max(0, chargedMs + FREE_WINDOW_MS - Date.now())
+        : 0;
+
+    let remainingTimeLabel = "Süre doldu";
+    if (remainingMs > 0) {
+      const totalMinutes = Math.ceil(remainingMs / (60 * 1000));
+      const days = Math.floor(totalMinutes / (60 * 24));
+      const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+      const mins = totalMinutes % 60;
+      if (days > 0) {
+        remainingTimeLabel = hours > 0 ? `${days} gün ${hours} saat` : `${days} gün`;
+      } else if (hours > 0) {
+        remainingTimeLabel = `${hours} saat`;
+      } else {
+        remainingTimeLabel = `${Math.max(1, mins)} dk`;
+      }
+    }
+
+    const editsExhausted = hasBeenCharged && remainingEdits <= 0;
+    const timeExhausted = hasBeenCharged && remainingMs <= 0;
+    const needsCredit = !hasBeenCharged || editsExhausted || timeExhausted;
+    const expiredReason =
+      editsExhausted && timeExhausted
+        ? "3 düzenleme hakkı ve 3 günlük süre doldu"
+        : editsExhausted
+          ? "3 düzenleme hakkı doldu"
+          : "3 günlük süre doldu";
+
+    return {
+      maxFreeEdits: MAX_FREE_EDITS,
+      hasBeenCharged,
+      remainingEdits,
+      remainingMs,
+      remainingTimeLabel,
+      needsCredit,
+      expiredReason,
+    };
+  }, [pdfQuotaChargedAt, freeEditsUsed, showConfirmLock]);
+
+  const summaryVisitGroups = useMemo(() => {
+    const sortedVisits = [...visits].sort(
+      (a, b) => (a.orderNum || 0) - (b.orderNum || 0)
+    );
+    const matchedIds = new Set<string>();
+    const groups: {
+      id: string;
+      title: string;
+      phaseLabel?: string;
+      items: StudioPlanItem[];
+    }[] = sortedVisits
+      .map((v, idx) => {
+        const vItems = items.filter((it) => it.visitId === v.id);
+        vItems.forEach((it) => matchedIds.add(it.id));
+        return {
+          id: v.id,
+          title: v.title?.trim() || `${idx + 1}. Seans`,
+          phaseLabel: v.phaseLabel,
+          items: vItems,
+        };
+      })
+      .filter((g) => g.items.length > 0);
+
+    const unassigned = items.filter((it) => !matchedIds.has(it.id));
+    if (unassigned.length > 0) {
+      if (groups.length === 1) {
+        groups[0]!.items = [...groups[0]!.items, ...unassigned];
+      } else {
+        groups.push({
+          id: "unassigned",
+          title: sortedVisits.length > 0 ? "Diğer İşlemler" : "1. Seans",
+          items: unassigned,
+        });
+      }
+    }
+    return groups;
+  }, [visits, items]);
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       {/* Sol Kolon: Cep Telefonu Simülatörü */}
       <div className="lg:col-span-5 2xl:col-span-5 flex flex-col items-center">
-        {/* PDF Sunumu & Web Sunumu Seçici Butonları */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl mb-3 w-[340px] sm:w-[360px]">
-          <button
-            type="button"
-            disabled={!isLocked}
-            onClick={() => setPreviewMode("pdf")}
-            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
-              !isLocked
-                ? "text-slate-400 cursor-not-allowed opacity-60"
-                : previewMode === "pdf"
-                ? "bg-white text-slate-900 shadow-2xs font-bold cursor-pointer"
-                : "text-slate-500 hover:text-slate-900 cursor-pointer"
-            }`}
-          >
-            <FileText className="size-3.5 text-slate-800" />
-            <span>PDF Sunumu</span>
-          </button>
-          <button
-            type="button"
-            disabled={!isLocked}
-            onClick={() => {
-              if (previewMode !== "web") {
-                setWebFrameLoaded(false);
-                setPreviewMode("web");
-              }
-            }}
-            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
-              !isLocked
-                ? "text-slate-400 cursor-not-allowed opacity-60"
-                : previewMode === "web"
-                ? "bg-white text-slate-900 shadow-2xs font-bold cursor-pointer"
-                : "text-slate-500 hover:text-slate-900 cursor-pointer"
-            }`}
-          >
-            <Globe className="size-3.5 text-blue-600" />
-            <span>Web Sunumu</span>
-          </button>
-        </div>
-
         {/* iPhone Frame */}
         <div className="relative w-[340px] sm:w-[360px] h-[720px] rounded-[52px] bg-slate-950 p-3.5 shadow-2xl ring-1 ring-white/20 border-4 border-slate-800">
-          {/* Dynamic Island / Notch */}
-          <div className="absolute top-6 left-1/2 -translate-x-1/2 w-28 h-5 bg-black rounded-full z-40 flex items-center justify-center pointer-events-none">
-            <div className="size-2 rounded-full bg-slate-900 border border-slate-800 mr-3"></div>
-            <div className="size-2.5 rounded-full bg-slate-900 border border-slate-800"></div>
-          </div>
-
           {/* Screen Display Container (Scrollable with NO scrollbar visible) */}
           <div
             className={`relative w-full h-full rounded-[40px] select-none font-sans flex flex-col justify-between no-scrollbar overflow-hidden transition-colors ${isDarkPhoneScreen ? "bg-slate-950" : "bg-white"
@@ -761,15 +859,62 @@ export function OverviewModule({
               msOverflowStyle: "none",
             }}
           >
-            {/* Top Status Bar */}
+            {/* Top Status Bar + PDF/Web Switcher (kamera yerinde) */}
             <div
-              className={`sticky top-0 z-30 px-6 pt-3 pb-2 flex items-center justify-between text-[11px] font-bold border-b transition-colors ${isDarkPhoneScreen
+              className={`sticky top-0 z-30 px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 text-[11px] font-bold border-b transition-colors ${isDarkPhoneScreen
                   ? "bg-slate-950 text-white border-white/10"
-                  : "bg-white/90 backdrop-blur-md text-slate-800 border-slate-100/80"
+                  : "bg-white/95 backdrop-blur-md text-slate-800 border-slate-100/80"
                 }`}
             >
-              <span>09:41</span>
-              <div className="flex items-center gap-1.5">
+              <span className="shrink-0">09:41</span>
+
+              <div
+                className={`flex items-center gap-0.5 rounded-full p-0.5 ${
+                  isDarkPhoneScreen ? "bg-white/10" : "bg-slate-100"
+                }`}
+              >
+                <button
+                  type="button"
+                  disabled={!isLocked}
+                  onClick={() => setPreviewMode("pdf")}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${
+                    !isLocked
+                      ? "text-slate-400 cursor-not-allowed opacity-60"
+                      : previewMode === "pdf"
+                        ? "bg-white text-slate-900 shadow-2xs font-bold cursor-pointer"
+                        : isDarkPhoneScreen
+                          ? "text-slate-300 hover:text-white cursor-pointer"
+                          : "text-slate-500 hover:text-slate-900 cursor-pointer"
+                  }`}
+                >
+                  <FileText className="size-3 text-slate-800" />
+                  <span>PDF</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!isLocked}
+                  onClick={() => {
+                    if (previewMode !== "web") {
+                      setWebFrameLoaded(false);
+                      setPreviewMode("web");
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${
+                    !isLocked
+                      ? "text-slate-400 cursor-not-allowed opacity-60"
+                      : previewMode === "web"
+                        ? "bg-white text-slate-900 shadow-2xs font-bold cursor-pointer"
+                        : isDarkPhoneScreen
+                          ? "text-slate-300 hover:text-white cursor-pointer"
+                          : "text-slate-500 hover:text-slate-900 cursor-pointer"
+                  }`}
+                >
+                  <Globe className="size-3 text-blue-600" />
+                  <span>Web</span>
+                </button>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
                 <span className="text-[9px]">5G</span>
                 <div className={`w-4 h-2 border rounded-xs p-0.5 flex items-center ${isDarkPhoneScreen ? "border-slate-500" : "border-slate-700"}`}>
                   <div className={`w-full h-full rounded-2xs ${isDarkPhoneScreen ? "bg-white" : "bg-slate-900"}`}></div>
@@ -895,31 +1040,6 @@ export function OverviewModule({
 
       {/* Sağ Kolon: Dokümanlar ve Sunum Dağıtım Merkezi */}
       <div className="lg:col-span-7 2xl:col-span-7 space-y-5">
-        {/* Başlık Alanı */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-slate-100 gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-slate-900">
-                Plan Sunumu &amp; Dokümanlar
-              </h3>
-              {isLocked ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                  <CheckCircle2 className="size-3 text-emerald-600" />
-                  Paylaşıma Hazır
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                  <Clock className="size-3 text-amber-600" />
-                  Taslak Aşaması (Kilit Bekliyor)
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500 font-medium">
-              {patientDisplayName} {planTitle ? `• ${planTitle}` : ""}
-            </p>
-          </div>
-        </div>
-
         {errorMsg && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
             {errorMsg}
@@ -935,45 +1055,217 @@ export function OverviewModule({
 
         {!isLocked ? (
           /* ============================================================== */
-          /* İLK ÖNCE: TASLAĞI KİLİTLE VE SUNUMLARI OLUŞTUR BÖLÜMÜ          */
+          /* İLK ÖNCE: TÜM DOSYANIN ÖZETİ + TASLAĞI KİLİTLE BUTONU          */
           /* ============================================================== */
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5 animate-in fade-in duration-200">
-            <div className="flex items-start gap-4">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-xs">
-                <FileCheck2 className="size-6 text-emerald-400" />
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-5 animate-in fade-in duration-200">
+            {/* Başlık */}
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#0b1f4d] text-white shadow-xs">
+                  <FileCheck2 className="size-4" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-[#0b1f4d]">Plan Özeti</h4>
+                  <p className="truncate text-xs text-slate-400">
+                    {patient?.name || "Hasta"} · {visits.length} seans · {items.length} işlem
+                  </p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h4 className="text-base font-bold text-slate-900">
-                  Taslağı Kilitle ve PDF Sunumunu Hazırla
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Tedavi planınızı onaylayarak resmi teklif aşamasına geçirin. Onaylama sonrasında hastaya özel kurumsal PDF teklif belgesi hazırlanır ve önizlemeye açılır; isterseniz interaktif web sunumunu da ayrıca oluşturabilirsiniz.
+            </div>
+
+            {/* Belge Ayarları Özeti (Hekimler, Dil, Para Birimi, Tema) */}
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="rounded-xl bg-slate-50/80 px-3 py-2.5 ring-1 ring-slate-900/[0.04]">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+                  <UserCheck className="size-3 text-[#0b1f4d]" />
+                  <span>Hekimler</span>
+                </div>
+                <p className="mt-1 truncate text-xs font-bold text-[#0b1f4d]" title={summaryDoctors.map((d) => d.name).join(", ")}>
+                  {summaryDoctors.length > 0
+                    ? summaryDoctors.map((d) => d.name).join(", ")
+                    : "Belirtilmedi"}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-slate-50/80 px-3 py-2.5 ring-1 ring-slate-900/[0.04]">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+                  <Globe className="size-3 text-[#0b1f4d]" />
+                  <span>Belge Dili</span>
+                </div>
+                <p className="mt-1 truncate text-xs font-bold text-[#0b1f4d]">
+                  {summaryLocaleLabel}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-slate-50/80 px-3 py-2.5 ring-1 ring-slate-900/[0.04]">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+                  <Coins className="size-3 text-[#0b1f4d]" />
+                  <span>Para Birimi</span>
+                </div>
+                <p className="mt-1 truncate text-xs font-bold text-[#0b1f4d]">
+                  {currSymbol} {currency}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-slate-50/80 px-3 py-2.5 ring-1 ring-slate-900/[0.04]">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+                  <Layers className="size-3 text-[#0b1f4d]" />
+                  <span>Tema</span>
+                </div>
+                <p className="mt-1 truncate text-xs font-bold text-[#0b1f4d]">
+                  {summaryTemplateName}
                 </p>
               </div>
             </div>
 
-            {/* Bilgi Maddeleri */}
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 space-y-2.5 text-xs text-slate-700">
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                <span>Resmi kurumsal teklif PDF dosyası ve fiyat dökümü derlenir.</span>
+            {/* Teşhisler */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                  <Stethoscope className="size-3.5 text-[#0b1f4d]" />
+                  <span>Teşhisler</span>
+                </div>
+                {totalDiagnosedTeeth > 0 ? (
+                  <span className="text-[11px] font-medium text-slate-400">
+                    {totalDiagnosedTeeth} diş
+                  </span>
+                ) : null}
               </div>
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                <span>Telefon önizleme alanında PDF sunumu görüntülenebilir hale gelir.</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                <span>İhtiyaç halinde 3D interaktif web sunumu ve paylaşım linki manuel olarak oluşturulabilir.</span>
-              </div>
+
+              {groupedDiagnoses.length === 0 && generalDiagnoses.length === 0 ? (
+                <p className="rounded-xl bg-slate-50/70 px-3 py-2 text-xs text-slate-400">
+                  Henüz teşhis eklenmedi.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {groupedDiagnoses.map(({ cond, config, teeth }) => (
+                    <div
+                      key={cond}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-50 px-2.5 py-1 text-xs ring-1 ring-slate-900/[0.05]"
+                    >
+                      <span
+                        className={`size-2 shrink-0 rounded-full ${config?.dotColor || "bg-slate-400"}`}
+                      />
+                      <span className="font-semibold text-[#0b1f4d]">
+                        {config?.labelTr || cond}
+                      </span>
+                      <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 ring-1 ring-slate-900/[0.05]">
+                        {teeth.join(", ")}
+                      </span>
+                    </div>
+                  ))}
+                  {generalDiagnoses.map((diag, idx) => (
+                    <span
+                      key={`${diag}-${idx}`}
+                      className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600"
+                    >
+                      {diag}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* Bilgi / Kilit Uyarısı */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/80 p-3 text-xs text-amber-900 leading-relaxed">
-              <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
-              <span>
-                <strong>Bilgi:</strong> Hastaya sunulacak teklifin tutarlılığı ve resmiyeti için, onay sonrasında tedavi kalemleri düzenlemeye kapatılır.
-              </span>
+            {/* Tedaviler */}
+            <div className="space-y-2 border-t border-slate-100 pt-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                  <Layers className="size-3.5 text-[#0b1f4d]" />
+                  <span>Tedaviler</span>
+                </div>
+                {items.length > 0 ? (
+                  <span className="text-[11px] font-medium text-slate-400">
+                    {items.length} işlem
+                  </span>
+                ) : null}
+              </div>
+
+              {items.length === 0 ? (
+                <p className="rounded-xl bg-slate-50/70 px-3 py-2 text-xs text-slate-400">
+                  Henüz tedavi eklenmedi.
+                </p>
+              ) : (
+                <div className="overflow-hidden rounded-2xl bg-slate-50/70 ring-1 ring-slate-900/[0.05]">
+                  <div className="max-h-72 divide-y divide-slate-200/70 overflow-y-auto tp-scrollbar">
+                    {summaryVisitGroups.map((group) => (
+                      <div key={group.id}>
+                        <div className="flex items-center justify-between gap-2 bg-slate-100/75 px-3.5 py-1.5">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <Calendar className="size-3 shrink-0 text-[#0b1f4d]" />
+                            <span className="truncate text-[11px] font-bold text-[#0b1f4d]">
+                              {group.title}
+                            </span>
+                            {group.phaseLabel ? (
+                              <span className="shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                                {group.phaseLabel}
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="shrink-0 text-[10px] font-semibold text-slate-400">
+                            {group.items.length} işlem
+                          </span>
+                        </div>
+                        <div className="divide-y divide-slate-200/50">
+                          {group.items.map((it) => {
+                            const lineTotal = it.isPackage
+                              ? 0
+                              : (it.unitPrice || 0) * (it.quantity || 1);
+                            return (
+                              <div
+                                key={it.id}
+                                className="flex items-center justify-between gap-3 px-3.5 py-2 text-xs"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-semibold text-[#0b1f4d]">
+                                      {it.treatmentName}
+                                    </span>
+                                    {it.teeth && it.teeth.length > 0 ? (
+                                      <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 ring-1 ring-slate-900/[0.06]">
+                                        {it.teeth.join(", ")}
+                                      </span>
+                                    ) : null}
+                                    {it.quantity > 1 ? (
+                                      <span className="text-[11px] font-semibold text-slate-400">
+                                        ×{it.quantity}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </div>
+                                <span className="shrink-0 font-semibold tabular-nums text-[#0b1f4d]">
+                                  {it.isPackage
+                                    ? "Paket İçi"
+                                    : lineTotal > 0
+                                      ? `${currSymbol}${Math.round(lineTotal).toLocaleString("tr-TR")}`
+                                      : "—"}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {summaryDiscountTotal > 0 ? (
+                    <div className="flex items-center justify-between border-t border-slate-200/60 bg-emerald-50/50 px-3.5 py-2 text-xs">
+                      <span className="font-semibold text-emerald-700">İndirim</span>
+                      <span className="font-bold tabular-nums text-emerald-700">
+                        -{currSymbol}{Math.round(summaryDiscountTotal).toLocaleString("tr-TR")}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  <div className="flex items-center justify-between border-t border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-xs">
+                    <span className="font-semibold text-slate-500">Toplam</span>
+                    <span className="text-sm font-bold tabular-nums text-[#0b1f4d]">
+                      {summaryGrandTotal > 0
+                        ? `${currSymbol}${Math.round(summaryGrandTotal).toLocaleString("tr-TR")}`
+                        : "—"}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Buton */}
@@ -1198,26 +1490,54 @@ export function OverviewModule({
               Tedavi Planını Onaylamak İstiyor musunuz?
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Bu işlem planı taslak aşamasından çıkarıp resmi teklif haline getirir:
+              Plan kilitlendiğinde hem <strong>PDF</strong> hem <strong>Web sunumu</strong> tek kredi kapsamında hazırlanır.
             </p>
 
+            {/* Genel Kredi & Düzenleme Kuralı */}
             <div className="mt-3.5 space-y-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 text-xs text-slate-700">
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="size-4 shrink-0 text-emerald-600 mt-0.5" />
-                <span>Hastaya özel <strong>kurumsal PDF teklif belgesi</strong> derlenir ve önizlemeye açılır.</span>
+                <span>Belge başına <strong>1 kredi</strong> kullanılır; PDF ve Web sunumu için ayrı limit düşmez.</span>
               </div>
               <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="size-4 shrink-0 text-emerald-600 mt-0.5" />
-                <span>İsterseniz kilit sonrasında <strong>interaktif web sunumu</strong> bağlantısını manuel olarak oluşturabilirsiniz.</span>
+                <Clock className="size-4 shrink-0 text-[#0b1f4d] mt-0.5" />
+                <span>Kilitledikten sonra <strong>3 kez veya 3 gün</strong> içinde ücretsiz düzenleme yapabilirsiniz; hangisi önce dolarsa sonraki düzenlemede <strong>1 kredi daha</strong> düşer.</span>
               </div>
             </div>
 
-            <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200/80 bg-amber-50/80 p-2.5 text-[11px] text-amber-900 leading-relaxed">
-              <AlertCircle className="size-4 shrink-0 text-amber-600 mt-0.5" />
-              <span>
-                <strong>Bilgi:</strong> Onay sonrasında tedavi kalemleri ve seanslar düzenlemeye kapatılır.
-              </span>
-            </div>
+            {/* Bu Belge İçin Kalan Hak / Kredi Bilgisi */}
+            {!creditInfo.hasBeenCharged ? (
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200/80 bg-amber-50/80 p-3 text-xs text-amber-950 leading-relaxed">
+                <Coins className="size-4 shrink-0 text-amber-600 mt-0.5" />
+                <div>
+                  <p className="font-bold">Bu işlemde 1 kredi düşecek</p>
+                  <p className="mt-0.5 text-[11px] text-amber-900/90">
+                    Onay sonrasında bu belge için <strong>3 düzenleme hakkı</strong> ve <strong>3 gün</strong> ücretsiz güncelleme süresi başlar.
+                  </p>
+                </div>
+              </div>
+            ) : !creditInfo.needsCredit ? (
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/80 p-3 text-xs text-emerald-950 leading-relaxed">
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-600 mt-0.5" />
+                <div>
+                  <p className="font-bold">Ek kredi düşmez (Ücretsiz güncelleme)</p>
+                  <p className="mt-0.5 text-[11px] text-emerald-900/90">
+                    Kalan hak: <strong>{creditInfo.remainingEdits} / {creditInfo.maxFreeEdits} düzenleme</strong> · Kalan süre: <strong>{creditInfo.remainingTimeLabel}</strong>
+                    {" "}(Bu onay sonrası {Math.max(0, creditInfo.remainingEdits - 1)} hak kalır).
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200/80 bg-rose-50/80 p-3 text-xs text-rose-950 leading-relaxed">
+                <AlertCircle className="size-4 shrink-0 text-rose-600 mt-0.5" />
+                <div>
+                  <p className="font-bold">Ücretsiz haklarınız doldu — 1 kredi düşecek</p>
+                  <p className="mt-0.5 text-[11px] text-rose-900/90">
+                    Bu belge için <strong>{creditInfo.expiredReason}</strong>. Yeniden onayladığınızda <strong>1 kredi daha</strong> kullanılır ve yeni <strong>3 hak / 3 gün</strong> süresi başlar.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="mt-5 flex items-center justify-end gap-2.5">
               <button
@@ -1242,7 +1562,11 @@ export function OverviewModule({
                 ) : (
                   <>
                     <FileCheck2 className="size-3.5 text-emerald-400" />
-                    <span>Onayla ve PDF Oluştur</span>
+                    <span>
+                      {creditInfo.needsCredit
+                        ? "Onayla ve 1 Kredi Kullan"
+                        : "Onayla ve Güncelle"}
+                    </span>
                   </>
                 )}
               </button>

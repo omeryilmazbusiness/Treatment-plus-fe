@@ -103,6 +103,8 @@ export type Plan = {
   totalsDiscount: number;
   totalsGrand: number;
   snapshotJson?: unknown;
+  pdfQuotaChargedAt?: string;
+  freeEditsUsed?: number;
   createdAt?: string;
   updatedAt?: string;
   patient?: Patient;

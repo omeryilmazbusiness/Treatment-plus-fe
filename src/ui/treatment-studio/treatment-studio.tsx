@@ -141,6 +141,8 @@ export interface TreatmentStudioProps {
   onPlanTitleChange?: (title: string) => void;
   planStatus?: string;
   isLocked?: boolean;
+  pdfQuotaChargedAt?: string;
+  freeEditsUsed?: number;
   onUnlockPlan?: () => Promise<boolean> | boolean;
   onLockReady?: () => Promise<void> | void;
   onSave?: (data: {
@@ -201,6 +203,8 @@ export function TreatmentStudio({
   onPlanTitleChange,
   planStatus,
   isLocked: isLockedProp,
+  pdfQuotaChargedAt,
+  freeEditsUsed = 0,
   onUnlockPlan,
   onLockReady,
   onSave,
@@ -1065,6 +1069,8 @@ export function TreatmentStudio({
             planTitle={currentTitle}
             planStatus={localStatus || planStatus}
             isLocked={isPlanLocked}
+            pdfQuotaChargedAt={pdfQuotaChargedAt}
+            freeEditsUsed={freeEditsUsed}
             onLockReady={handleStudioLockAndReady}
             onPatientDobChange={(dob) => setPatient({ ...patient, dob })}
             clinicSettings={effectiveClinicSettings}
@@ -1076,52 +1082,130 @@ export function TreatmentStudio({
       {/* Kilidi Aç Onay Modalı */}
       {showUnlockConfirm && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-md transition-all duration-300"
           onClick={() => !isUnlocking && setShowUnlockConfirm(false)}
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="unlock-confirm-title"
-            className="tp-modal-enter w-full max-w-xs rounded-2xl border border-slate-100 bg-white p-5 text-center shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-8 ring-amber-50/50">
-              <Unlock className="size-5" />
-            </div>
-            <h4
-              id="unlock-confirm-title"
-              className="mt-3.5 text-sm font-bold text-slate-900"
-            >
-              Emin misiniz?
-            </h4>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-              Planın kilidini açtığınızda plan tekrar düzenlenebilir taslak durumuna geçecektir.
-            </p>
-            <div className="mt-5 flex items-center justify-center gap-2.5">
-              <button
-                type="button"
-                disabled={isUnlocking}
-                onClick={() => setShowUnlockConfirm(false)}
-                className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          {(() => {
+            const MAX_EDITS = 3;
+            const WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+            const hasBeenCharged = Boolean(pdfQuotaChargedAt);
+            const remEdits = Math.max(0, MAX_EDITS - (freeEditsUsed || 0));
+            const chargedMs = pdfQuotaChargedAt ? Date.parse(pdfQuotaChargedAt) : NaN;
+            const remMs =
+              hasBeenCharged && Number.isFinite(chargedMs)
+                ? Math.max(0, chargedMs + WINDOW_MS - Date.now())
+                : 0;
+            const editsExhausted = hasBeenCharged && remEdits <= 0;
+            const timeExhausted = hasBeenCharged && remMs <= 0;
+            const needsCredit = hasBeenCharged && (editsExhausted || timeExhausted);
+            const expiredReason =
+              editsExhausted && timeExhausted
+                ? "3 düzenleme hakkı ve 3 günlük süre doldu"
+                : editsExhausted
+                  ? "3 düzenleme hakkı doldu"
+                  : "3 günlük süre doldu";
+
+            let timeStr = "Süre doldu";
+            if (remMs > 0) {
+              const totalMins = Math.ceil(remMs / 60000);
+              const days = Math.floor(totalMins / (60 * 24));
+              const hours = Math.floor((totalMins % (60 * 24)) / 60);
+              const mins = totalMins % 60;
+              if (days > 0) {
+                timeStr = hours > 0 ? `${days} gün ${hours} saat` : `${days} gün`;
+              } else if (hours > 0) {
+                timeStr = `${hours} saat`;
+              } else {
+                timeStr = `${Math.max(1, mins)} dk`;
+              }
+            }
+
+            return (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="unlock-confirm-title"
+                className="tp-modal-enter w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
               >
-                Vazgeç
-              </button>
-              <button
-                type="button"
-                disabled={isUnlocking}
-                onClick={handleConfirmUnlock}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-amber-600 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50"
-              >
-                {isUnlocking ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Unlock className="size-3.5" />
-                )}
-                <span>Kilidi Aç</span>
-              </button>
-            </div>
-          </div>
+                <div className="mb-4 flex size-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-8 ring-amber-50/60">
+                  <Unlock className="size-5" />
+                </div>
+
+                <h4
+                  id="unlock-confirm-title"
+                  className="text-base font-bold text-slate-900"
+                >
+                  Planın Kilidini Açmak İstiyor musunuz?
+                </h4>
+
+                {/* Genel Kredi & Düzenleme Kuralı */}
+                <div className="mt-3.5 space-y-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 text-xs text-slate-700">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                    <span>
+                      Belge başına <strong>1 kredi</strong> kullanılır; PDF ve Web sunumu tek krediye dahildir.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Clock className="mt-0.5 size-4 shrink-0 text-[#0b1f4d]" />
+                    <span>
+                      Kilitledikten sonra <strong>3 kez veya 3 gün</strong> içinde ücretsiz düzenleme yapabilirsiniz; hangisi önce dolarsa sonraki kilitlemede <strong>1 kredi daha</strong> düşer.
+                    </span>
+                  </div>
+                </div>
+
+                {/* Bu Belge İçin Kalan Hak / Kredi Bilgisi */}
+                {hasBeenCharged ? (
+                  !needsCredit ? (
+                    <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/80 p-3 text-xs leading-relaxed text-emerald-950">
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                      <div>
+                        <p className="font-bold">Ücretsiz düzenleme hakkınız devam ediyor</p>
+                        <p className="mt-0.5 text-[11px] text-emerald-900/90">
+                          Kalan hak: <strong>{remEdits} / {MAX_EDITS} düzenleme</strong> · Kalan süre: <strong>{timeStr}</strong>
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200/80 bg-rose-50/80 p-3 text-xs leading-relaxed text-rose-950">
+                      <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-600" />
+                      <div>
+                        <p className="font-bold">Ücretsiz haklarınız doldu — yeniden kilitlemede 1 kredi düşer</p>
+                        <p className="mt-0.5 text-[11px] text-rose-900/90">
+                          Bu belge için <strong>{expiredReason}</strong>. Planı düzenleyip tekrar onayladığınızda <strong>1 kredi daha</strong> kullanılır ve yeni <strong>3 hak / 3 gün</strong> süresi başlar.
+                        </p>
+                      </div>
+                    </div>
+                  )
+                ) : null}
+
+                <div className="mt-5 flex items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    disabled={isUnlocking}
+                    onClick={() => setShowUnlockConfirm(false)}
+                    className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+                  >
+                    Vazgeç
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isUnlocking}
+                    onClick={handleConfirmUnlock}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    {isUnlocking ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Unlock className="size-3.5" />
+                    )}
+                    <span>Kilidi Aç</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>
