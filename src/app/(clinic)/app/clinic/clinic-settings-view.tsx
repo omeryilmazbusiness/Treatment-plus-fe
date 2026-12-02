@@ -7,6 +7,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  FileCheck2,
   ImageIcon,
   Loader2,
   Mail,
@@ -30,13 +31,16 @@ import {
   validateImageFile,
 } from "@/shared/media";
 import { AlertPopup } from "@/ui/alert-popup";
+import { normalizeTemplateId } from "@/ui/pdf-templates";
+import { TemplatePanel } from "../template/template-view";
 
 interface ClinicSettingsViewProps {
   initialSettings: ClinicSettings;
   initialTab?: TabType;
+  userEmail?: string;
 }
 
-type TabType = "general" | "media";
+type TabType = "general" | "media" | "template";
 
 function isDeepEqual(obj1: unknown, obj2: unknown): boolean {
   if (obj1 === obj2) return true;
@@ -83,9 +87,10 @@ function getMediaUrl(key?: string | null): string | null {
 export function ClinicSettingsView({
   initialSettings,
   initialTab = "general",
+  userEmail = "",
 }: ClinicSettingsViewProps) {
   const [activeTab, setActiveTab] = useState<TabType>(() =>
-    initialTab && ["general", "media"].includes(initialTab)
+    initialTab && ["general", "media", "template"].includes(initialTab)
       ? initialTab
       : "general"
   );
@@ -107,7 +112,7 @@ export function ClinicSettingsView({
 
     const onPopState = () => {
       const next = new URLSearchParams(window.location.search).get("tab") as TabType | null;
-      if (next && ["general", "media"].includes(next)) {
+      if (next && ["general", "media", "template"].includes(next)) {
         setActiveTab(next);
       }
     };
@@ -115,8 +120,16 @@ export function ClinicSettingsView({
     return () => window.removeEventListener("popstate", onPopState);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [settings, setSettings] = useState<ClinicSettings>(initialSettings);
-  const [savedSettings, setSavedSettings] = useState<ClinicSettings>(initialSettings);
+  const [settings, setSettings] = useState<ClinicSettings>(() => ({
+    ...initialSettings,
+    templateId: normalizeTemplateId(initialSettings.templateId),
+    showMotifs: initialSettings.showMotifs !== false,
+  }));
+  const [savedSettings, setSavedSettings] = useState<ClinicSettings>(() => ({
+    ...initialSettings,
+    templateId: normalizeTemplateId(initialSettings.templateId),
+    showMotifs: initialSettings.showMotifs !== false,
+  }));
   const [isPending, startTransition] = useTransition();
   const [saveStatus, setSaveStatus] = useState<"idle" | "success" | "error">("idle");
   const [statusMessage, setStatusMessage] = useState("");
@@ -304,6 +317,7 @@ export function ClinicSettingsView({
 
   const STEPS: { id: TabType; label: string; icon: typeof Building2 }[] = [
     { id: "general", label: "Profil", icon: Building2 },
+    { id: "template", label: "Şablon", icon: FileCheck2 },
     { id: "media", label: "Medya", icon: ImageIcon },
   ];
   const stepIndex = Math.max(0, STEPS.findIndex((s) => s.id === activeTab));
@@ -674,6 +688,15 @@ export function ClinicSettingsView({
               ))}
               </div>
             </div>
+          )}
+
+          {/* 3. ŞABLON */}
+          {activeTab === "template" && (
+            <TemplatePanel
+              settings={settings}
+              onFieldChange={handleFieldChange}
+              userEmail={userEmail}
+            />
           )}
         </div>
       </section>

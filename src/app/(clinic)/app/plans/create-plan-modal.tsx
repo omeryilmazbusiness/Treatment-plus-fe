@@ -38,21 +38,6 @@ function getInitials(name: string): string {
   return (first.charAt(0) + last.charAt(0)).toUpperCase();
 }
 
-function getMediaUrl(key?: string | null): string | null {
-  if (!key || !key.trim()) return null;
-  const trimmed = key.trim();
-  if (
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("data:") ||
-    trimmed.startsWith("blob:")
-  ) {
-    return trimmed;
-  }
-  const cleanKey = trimmed.replace(/\\/g, "/").replace(/^\/+/, "");
-  return `/api/media/${cleanKey}`;
-}
-
 export function CreatePlanModal({
   open,
   onClose,
@@ -76,9 +61,6 @@ export function CreatePlanModal({
   const [selectedPatientId, setSelectedPatientId] = useState(
     initialPatientId || patients[0]?.id || ""
   );
-  const [selectedDoctorIndices, setSelectedDoctorIndices] = useState<number[]>(
-    doctors.length > 0 ? [0] : []
-  );
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientContact, setNewPatientContact] = useState("");
   const [newPatientCountry, setNewPatientCountry] = useState("");
@@ -97,8 +79,7 @@ export function CreatePlanModal({
     const nextId = initialPatientId || patients[0]?.id || "";
     setSelectedPatientId(nextId);
     setIsCreatingPatient(patients.length === 0 || !nextId);
-    setSelectedDoctorIndices(doctors.length > 0 ? [0] : []);
-  }, [open, initialPatientId, patients, doctors.length]);
+  }, [open, initialPatientId, patients]);
 
   useEffect(() => {
     if (!open) return;
@@ -146,19 +127,10 @@ export function CreatePlanModal({
     [patients, selectedPatientId]
   );
 
-  const selectedDoctors = useMemo(
-    () =>
-      selectedDoctorIndices
-        .filter((idx) => idx >= 0 && idx < doctors.length)
-        .map((idx) => doctors[idx]!),
-    [doctors, selectedDoctorIndices]
+  const defaultDoctors = useMemo(
+    () => (doctors.length > 0 ? [doctors[0]!] : []),
+    [doctors]
   );
-
-  const toggleDoctor = (idx: number) => {
-    setSelectedDoctorIndices((prev) =>
-      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
-    );
-  };
 
   const patientReady = isCreatingPatient
     ? newPatientName.trim().length > 1
@@ -206,7 +178,7 @@ export function CreatePlanModal({
         [],
         workspaceId,
         currency,
-        selectedDoctors
+        defaultDoctors
       );
 
       if (!planRes.success || !planRes.data) {
@@ -443,71 +415,7 @@ export function CreatePlanModal({
             )}
           </div>
 
-          {/* 2. Hekim */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-slate-500">
-                {doctors.length > 1 ? "Hekimler" : "Hekim"}
-              </label>
-              {doctors.length > 1 ? (
-                <span className="text-[11px] font-medium text-slate-400">
-                  {selectedDoctors.length > 0
-                    ? `${selectedDoctors.length} seçili`
-                    : "Birden fazla seçebilirsiniz"}
-                </span>
-              ) : null}
-            </div>
-
-            {doctors.length === 0 ? (
-              <p className="rounded-2xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-400">
-                Kayıtlı hekim bulunmuyor
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {doctors.map((doc, idx) => {
-                  const active = selectedDoctorIndices.includes(idx);
-                  const photoUrl = getMediaUrl(doc.photoKey);
-                  return (
-                    <button
-                      key={`${doc.name}-${idx}`}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleDoctor(idx)}
-                      className={`inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-semibold transition ${
-                        active
-                          ? "bg-[#0b1f4d] text-white shadow-sm shadow-[#0b1f4d]/20"
-                          : "bg-slate-50 text-slate-700 ring-1 ring-slate-900/[0.06] hover:bg-slate-100"
-                      }`}
-                    >
-                      <span
-                        className={`flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[10px] font-bold ${
-                          active
-                            ? "bg-white/20 text-white"
-                            : "bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.06]"
-                        }`}
-                      >
-                        {photoUrl ? (
-                          <img
-                            src={photoUrl}
-                            alt={doc.name}
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          getInitials(doc.name)
-                        )}
-                      </span>
-                      <span className="truncate">{doc.name}</span>
-                      {active ? (
-                        <Check className="size-3.5 shrink-0 text-white/90" strokeWidth={2.5} />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* 3. Plan Başlığı */}
+          {/* 2. Plan Başlığı */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-slate-500">
               Plan Başlığı

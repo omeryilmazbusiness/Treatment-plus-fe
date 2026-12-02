@@ -7,7 +7,6 @@ import {
   Building2,
   ChevronDown,
   Coins,
-  FileCheck2,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -55,12 +54,6 @@ const SETTINGS_CHILDREN: NavLeaf[] = [
     label: "Hekimler",
     short: "Hekimler",
     icon: UserCheck,
-  },
-  {
-    href: "/app/template",
-    label: "Şablon",
-    short: "Şablon",
-    icon: FileCheck2,
   },
   {
     href: "/app/pricing",

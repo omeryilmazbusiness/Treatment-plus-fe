@@ -13,19 +13,17 @@ async function ClinicSettingsContent({ searchParams }: PageProps) {
   await connection();
   const sp = searchParams ? await searchParams : {};
   const rawTab = sp.tab;
-  if (rawTab === "pdf") {
-    redirect("/app/template");
-  }
   if (rawTab === "pricing") {
     redirect("/app/pricing");
   }
   if (rawTab === "doctor") {
     redirect("/app/doctors");
   }
-  const allowed = ["general", "media"] as const;
+  const normalizedTab = rawTab === "pdf" ? "template" : rawTab;
+  const allowed = ["general", "media", "template"] as const;
   const initialTab =
-    rawTab && (allowed as readonly string[]).includes(rawTab)
-      ? (rawTab as (typeof allowed)[number])
+    normalizedTab && (allowed as readonly string[]).includes(normalizedTab)
+      ? (normalizedTab as (typeof allowed)[number])
       : "general";
 
   const result = await fetchClinicSettingsDataAction();
@@ -52,6 +50,7 @@ async function ClinicSettingsContent({ searchParams }: PageProps) {
       key={result.data.workspaceId}
       initialSettings={result.data.settings}
       initialTab={initialTab}
+      userEmail={result.data.userEmail}
     />
   );
 }
