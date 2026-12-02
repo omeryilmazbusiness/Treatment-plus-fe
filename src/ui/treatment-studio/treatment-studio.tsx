@@ -7,7 +7,6 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Bot,
   CalendarDays,
   CalendarPlus,
   Check,
@@ -27,6 +26,7 @@ import {
   Redo2,
   Save,
   Share2,
+  SlidersHorizontal,
   Sparkles,
   Stethoscope,
   Undo2,
@@ -60,7 +60,6 @@ import { SessionsModule } from "./sessions-module";
 import { SimulationModule, DEFAULT_ANIMATION_STAGES } from "./simulation-module";
 import { PlanSettingsModule } from "./plan-settings-module";
 import { OverviewModule } from "./overview-module";
-import { AiSummaryModule } from "./ai-summary-module";
 
 export type StudioTab = "diagnosis" | "treatments" | "sessions" | "animation" | "ai_summary" | "overview";
 const VALID_TABS: StudioTab[] = ["diagnosis", "treatments", "sessions", "animation", "ai_summary", "overview"];
@@ -74,8 +73,8 @@ const STUDIO_STEPS: {
     { id: "diagnosis", title: "Teşhis", icon: Stethoscope, continueTo: "Continue to Tedavi Planı" },
     { id: "treatments", title: "Tedavi", icon: Layers, continueTo: "Continue to Seanslar" },
     { id: "sessions", title: "Seanslar", icon: CalendarDays, continueTo: "Continue to 3D Simülasyon" },
-    { id: "animation", title: "3D", icon: Sparkles, continueTo: "Continue to Akıllı Özet" },
-    { id: "ai_summary", title: "Özet", icon: Bot, continueTo: "Continue to Hasta Sunumu" },
+    { id: "animation", title: "3D", icon: Sparkles, continueTo: "Continue to Belge Ayarları" },
+    { id: "ai_summary", title: "Belge Ayarları", icon: SlidersHorizontal, continueTo: "Continue to Hasta Sunumu" },
     { id: "overview", title: "Sunum", icon: Eye },
   ];
 
@@ -1019,7 +1018,7 @@ export function TreatmentStudio({
             />
             {activeTab === "animation" ? (
               <ContinueToBar
-                label="Continue to Akıllı Özet"
+                label="Continue to Belge Ayarları"
                 enabled={animationReady}
                 onClick={() => goContinue("animation")}
               />
@@ -1027,37 +1026,21 @@ export function TreatmentStudio({
           </div>
         ) : null}
 
-        {/* Özet Tab: Sol (Belgeye Özel Ayarlar & Plan Süreci) + Sağ (AI Analizi) */}
+        {/* Belge Ayarları Tab */}
         {activeTab === "ai_summary" && (
           <>
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-start">
-              <div className="xl:col-span-5">
-                <PlanSettingsModule
-                  doctors={doctorsList}
-                  selectedDoctors={selectedDoctors}
-                  onDoctorsChange={handleDoctorsChange}
-                  locale={locale}
-                  onLocaleChange={handleLocaleChange}
-                  templateId={templateId}
-                  onTemplateIdChange={handleTemplateIdChange}
-                  currency={currency}
-                  onCurrencyChange={handleCurrencyChange}
-                  isLocked={isPlanLocked}
-                />
-              </div>
-              <div className="xl:col-span-7">
-                <AiSummaryModule
-                  patient={patient}
-                  clinic={clinic}
-                  items={items}
-                  conditions={conditions}
-                  generalDiagnoses={generalDiagnoses}
-                  visits={visits}
-                  currency={currency}
-                  onNavigateToOverview={() => goContinue("ai_summary")}
-                />
-              </div>
-            </div>
+            <PlanSettingsModule
+              doctors={doctorsList}
+              selectedDoctors={selectedDoctors}
+              onDoctorsChange={handleDoctorsChange}
+              locale={locale}
+              onLocaleChange={handleLocaleChange}
+              templateId={templateId}
+              onTemplateIdChange={handleTemplateIdChange}
+              currency={currency}
+              onCurrencyChange={handleCurrencyChange}
+              isLocked={isPlanLocked}
+            />
             <ContinueToBar
               label="Continue to Hasta Sunumu"
               enabled={summaryReady}

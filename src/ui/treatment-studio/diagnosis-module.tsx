@@ -298,9 +298,6 @@ export function DiagnosisModule({
   const handleContinueToNotes = () => {
     setNotesOpen(true);
     setNotesScrollTick((n) => n + 1);
-    // Open with current tooth statuses filled in
-    const next = buildNotesFromConditions(conditions, upperFindings, lowerFindings);
-    if (next) setGeneralNotes(next);
   };
 
   const handleGenerateSoftSummary = () => {
@@ -332,43 +329,36 @@ export function DiagnosisModule({
             </div>
 
             {selectedTeeth.length > 0 ? (
-              <div className="space-y-2 rounded-2xl bg-[#0b1f4d] p-3 text-white">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-200">
-                    <Check className="size-3.5 shrink-0 text-sky-300" strokeWidth={2.4} />
-                    <span>{selectedTeeth.length} diş seçildi</span>
-                  </div>
-                  {!isLocked ? (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
+                  <Layers className="size-4 shrink-0 text-[#0b1f4d]" strokeWidth={1.8} />
+                  <span>Dişler:</span>
+                </span>
+                {[...selectedTeeth]
+                  .sort((a, b) => Number(a) - Number(b))
+                  .map((tooth) => (
                     <button
+                      key={tooth}
                       type="button"
-                      onClick={() => setSelectedTeeth([])}
-                      className="cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
+                      disabled={isLocked}
+                      onClick={() =>
+                        setSelectedTeeth((prev) => prev.filter((t) => t !== tooth))
+                      }
+                      title={`${tooth} dişini seçimden çıkar`}
+                      className="group inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#0b1f4d] px-2 py-0.5 font-mono text-[11px] font-semibold text-white transition hover:bg-[#142e6b] disabled:cursor-default"
                     >
-                      Temizle
+                      <span>{tooth}</span>
                     </button>
-                  ) : null}
-                </div>
-                <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
-                  {[...selectedTeeth]
-                    .sort((a, b) => Number(a) - Number(b))
-                    .map((tooth) => (
-                      <button
-                        key={tooth}
-                        type="button"
-                        disabled={isLocked}
-                        onClick={() =>
-                          setSelectedTeeth((prev) => prev.filter((t) => t !== tooth))
-                        }
-                        title={`${tooth} no dişi seçimden çıkar`}
-                        className="group inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-white transition hover:bg-white/22 disabled:cursor-default disabled:hover:bg-white/12"
-                      >
-                        <span>{tooth}</span>
-                        {!isLocked ? (
-                          <X className="size-2.5 text-white/50 transition group-hover:text-white" />
-                        ) : null}
-                      </button>
-                    ))}
-                </div>
+                  ))}
+                {!isLocked ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTeeth([])}
+                    className="ml-auto cursor-pointer text-[11px] font-medium text-slate-400 transition hover:text-rose-500"
+                  >
+                    Temizle
+                  </button>
+                ) : null}
               </div>
             ) : (
               <div className="flex items-center gap-2 text-slate-400">
@@ -417,20 +407,6 @@ export function DiagnosisModule({
           </div>
 
           <div className="space-y-2">
-            {!isLocked ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onConditionsChange({});
-                  setSelectedTeeth([]);
-                }}
-                className="tp-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white text-xs font-semibold text-rose-600 ring-1 ring-rose-100 hover:bg-rose-50"
-              >
-                <RotateCcw className="size-3.5" strokeWidth={2} />
-                Sıfırla
-              </button>
-            ) : null}
-
             <button
               type="button"
               onClick={handleConfirmTeeth}
@@ -563,13 +539,29 @@ export function DiagnosisModule({
               ] as const
             ).map((jaw) => (
               <div key={jaw.key} className="space-y-2.5">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-sm font-semibold tracking-tight text-[#0b1f4d]">
-                    {jaw.title}
-                  </span>
-                  <span className="text-xs font-medium tabular-nums text-slate-300">
-                    {jaw.findings.length}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-sm font-semibold tracking-tight text-[#0b1f4d]">
+                      {jaw.title}
+                    </span>
+                    <span className="text-xs font-medium tabular-nums text-slate-300">
+                      {jaw.findings.length}
+                    </span>
+                  </div>
+                  {jaw.key === "upper" && !isLocked && findingCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onConditionsChange({});
+                        setSelectedTeeth([]);
+                      }}
+                      className="tp-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-50"
+                      title="Tüm teşhisleri sıfırla"
+                    >
+                      <RotateCcw className="size-3.5" strokeWidth={2} />
+                      Sıfırla
+                    </button>
+                  ) : null}
                 </div>
 
                 {jaw.findings.length === 0 ? (

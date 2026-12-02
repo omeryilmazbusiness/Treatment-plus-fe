@@ -771,6 +771,8 @@ interface SimulationModuleProps {
   darkMode?: boolean;
   isActive?: boolean;
   autoPlay?: boolean;
+  minimal?: boolean;
+  loop?: boolean;
 }
 
 function formatTime(sec: number): string {
@@ -789,6 +791,9 @@ export function SimulationModule({
   treatmentsCatalog,
   darkMode = false,
   isActive = true,
+  autoPlay = false,
+  minimal = false,
+  loop = false,
 }: SimulationModuleProps) {
   const [selectedShowcaseId, setSelectedShowcaseId] = useState<string>("plan");
   const [libraryOpen, setLibraryOpen] = useState(true);
@@ -899,14 +904,17 @@ export function SimulationModule({
     return Math.max(0, currentTime - item.start);
   }, [currentTime, currentStageIndex, stageTimeline]);
 
-  // 3D tab opens → reset to start (paused, no autoplay)
+  // 3D tab opens → reset to start (autoPlay when requested)
   useEffect(() => {
-    if (!isActive) return;
+    if (!isActive) {
+      if (autoPlay) setIsPlaying(false);
+      return;
+    }
     setSelectedShowcaseId("plan");
     setCurrentTime(0);
-    setIsPlaying(false);
+    setIsPlaying(Boolean(autoPlay));
     setResetSignal((s) => s + 1);
-  }, [isActive]);
+  }, [isActive, autoPlay]);
 
   const activeStage: AnimationTimelineStage =
     stages[currentStageIndex] || stages[0] || DEFAULT_ANIMATION_STAGES[0]!;
@@ -966,6 +974,10 @@ export function SimulationModule({
       setCurrentTime((prev) => {
         const next = prev + delta * effectivePlaybackSpeed;
         if (next >= stageTimeline.totalDuration) {
+          if (loop && !isRecording) {
+            setResetSignal((s) => s + 1);
+            return 0;
+          }
           setIsPlaying(false);
           if (isRecording) {
             stopRecording();
@@ -980,7 +992,7 @@ export function SimulationModule({
 
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, [isPlaying, effectivePlaybackSpeed, stageTimeline.totalDuration, isRecording, stopRecording]);
+  }, [isPlaying, effectivePlaybackSpeed, stageTimeline.totalDuration, isRecording, stopRecording, loop]);
 
   const handleRestart = () => {
     if (isRecording) stopRecording();
@@ -1092,6 +1104,27 @@ export function SimulationModule({
       icon: actionIconForStage(st.actionType),
     })),
   ];
+
+  if (minimal) {
+    return (
+      <div className="overflow-hidden rounded-[2rem] bg-[#0a0f1d]">
+        <ThreeMouthCanvas
+          currentStage={activeStage}
+          allStages={stages}
+          stageIndex={currentStageIndex}
+          conditions={conditions}
+          isPlaying={isPlaying}
+          playbackSpeed={effectivePlaybackSpeed}
+          stageElapsedSeconds={stageElapsedSeconds}
+          onStepComplete={handleNext}
+          isActive={isActive}
+          resetSignal={resetSignal}
+          isRecording={isRecording}
+          onAfterRender={handleAfterRender}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="relative space-y-4">

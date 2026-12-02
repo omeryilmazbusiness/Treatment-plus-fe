@@ -8,16 +8,13 @@ import {
   ChevronDown,
   FileText,
   Layers,
-  Loader2,
   Pencil,
-  Plus,
   Receipt,
   RotateCcw,
   Search,
   Trash2,
   X,
 } from "lucide-react";
-import { createTreatmentWithPriceAction } from "@/app/(clinic)/app/actions";
 import { FdiOdontogram, TOOTH_METADATA } from "./fdi-odontogram";
 import {
   inferTreatmentType,
@@ -29,7 +26,6 @@ import {
   type TreatmentType,
 } from "./types";
 import type { Treatment } from "@/modules/catalog/domain/catalog";
-import { PriceInput } from "@/ui/price-input";
 import { formatMoney, money, type Currency } from "@/shared/money";
 
 function generateStudioItemId(): string {
@@ -167,14 +163,6 @@ export function TreatmentsModule({
   const [planOpen, setPlanOpen] = useState(() => items.length > 0);
   const [planScrollTick, setPlanScrollTick] = useState(0);
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
-  const [extraTreatments, setExtraTreatments] = useState<
-    { id: string; code: string; name: string; price: number; type: TreatmentType }[]
-  >([]);
-  const [showQuickCreate, setShowQuickCreate] = useState(false);
-  const [quickName, setQuickName] = useState("");
-  const [quickPriceMinor, setQuickPriceMinor] = useState(0);
-  const [isQuickCreating, setIsQuickCreating] = useState(false);
-  const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
 
   const handleToggleTooth = async (toothNumber: string) => {
     if (isLocked) {
@@ -202,6 +190,50 @@ export function TreatmentsModule({
     });
     return map;
   }, [items]);
+
+  const selectedTeethWithTreatments = useMemo(
+    () => selectedTeeth.filter((t) => (activeTreatmentsMap[t]?.length ?? 0) > 0),
+    [selectedTeeth, activeTreatmentsMap]
+  );
+
+  const handleCancelSelectedTeethTreatments = async () => {
+    if (selectedTeethWithTreatments.length === 0) return;
+    if (isLocked) {
+      if (onUnlockPlan) {
+        const unlocked = await onUnlockPlan();
+        if (!unlocked) return;
+      } else {
+        return;
+      }
+    }
+
+    const targetSet = new Set(selectedTeethWithTreatments);
+    const nextItems: StudioPlanItem[] = [];
+
+    for (const item of items) {
+      if (!item.teeth?.length || !item.teeth.some((t) => targetSet.has(t))) {
+        nextItems.push(item);
+        continue;
+      }
+      const remainingTeeth = item.teeth.filter((t) => !targetSet.has(t));
+      if (remainingTeeth.length === 0) {
+        continue;
+      }
+      const removedCount = item.teeth.length - remainingTeeth.length;
+      const nextQuantity = Math.max(
+        1,
+        (item.quantity || item.teeth.length) - removedCount
+      );
+      nextItems.push({
+        ...item,
+        teeth: remainingTeeth,
+        quantity: nextQuantity,
+      });
+    }
+
+    onItemsChange(nextItems);
+    setSelectedTeeth([]);
+  };
 
   // Strictly active treatments registered in Clinic Settings + Quick Created
   // (Demo fallbacks are only used when no clinic catalog is passed.)
@@ -236,18 +268,8 @@ export function TreatmentsModule({
           { id: "demo-tr13", code: "TR13", name: "Sinüs Lifting & Kemik Grefti", price: 8500, type: "sinus_graft" as const },
         ];
 
-    const merged = [...baseList];
-    const seenNames = new Set(merged.map((m) => normalizeTurkishText(m.name)));
-
-    for (const ext of extraTreatments) {
-      if (!seenNames.has(normalizeTurkishText(ext.name))) {
-        merged.push(ext);
-        seenNames.add(normalizeTurkishText(ext.name));
-      }
-    }
-
-    return merged;
-  }, [treatmentsCatalog, priceMap, extraTreatments]);
+    return baseList;
+  }, [treatmentsCatalog, priceMap]);
 
   // Filtered clinic treatments
   const filteredClinicTreatments = useMemo(() => {
@@ -294,47 +316,6 @@ export function TreatmentsModule({
 
     onItemsChange([...items, newItem]);
     setSelectedTeeth([]);
-  };
-
-  const handleQuickCreateTreatment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = quickName.trim();
-    if (!trimmed) return;
-    setIsQuickCreating(true);
-    setQuickFeedback(null);
-    try {
-      const res = await createTreatmentWithPriceAction({
-        name: trimmed,
-        priceMinor: quickPriceMinor,
-      });
-      const priceMajor = quickPriceMinor > 0 ? quickPriceMinor / 100 : 0;
-      const createdObj =
-        res.success && res.data
-          ? {
-              id: String(res.data.treatment.id),
-              code: res.data.treatment.code || "",
-              name: res.data.treatment.name,
-              price: res.data.amount > 0 ? res.data.amount / 100 : priceMajor,
-              type: inferTreatmentType(res.data.treatment.name, res.data.treatment.code),
-            }
-          : {
-              id: `demo-custom-${Date.now()}`,
-              code: `TR${clinicCatalog.length + 1}`,
-              name: trimmed,
-              price: priceMajor,
-              type: inferTreatmentType(trimmed),
-            };
-
-      setExtraTreatments((prev) => [...prev, createdObj]);
-      await handleAddTreatmentItem(createdObj);
-      setQuickName("");
-      setQuickPriceMinor(0);
-      setShowQuickCreate(false);
-      setQuickFeedback(`"${createdObj.name}" eklendi`);
-      setTimeout(() => setQuickFeedback(null), 3000);
-    } finally {
-      setIsQuickCreating(false);
-    }
   };
 
   const handleRemoveItem = (id: string) => {
@@ -444,79 +425,23 @@ export function TreatmentsModule({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setShowQuickCreate((v) => !v)}
-                  className="tp-icon-btn inline-flex size-8 items-center justify-center rounded-xl bg-[#0b1f4d] text-white"
-                  title="İşlem ekle"
-                  aria-label="İşlem ekle"
+                  disabled={isLocked || selectedTeethWithTreatments.length === 0}
+                  onClick={() => void handleCancelSelectedTeethTreatments()}
+                  className="tp-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-white px-2.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white"
+                  title="Seçili dişin tedavisini temizle"
+                  aria-label="Tedavi Temizle"
                 >
-                  <Plus className="size-3.5" strokeWidth={2.2} />
+                  <Trash2 className="size-3.5" strokeWidth={2} />
+                  <span>Tedavi Temizle</span>
                 </button>
               </div>
             </div>
-
-            {quickFeedback ? (
-              <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-                <Check className="size-3.5" strokeWidth={2.2} />
-                {quickFeedback}
-              </div>
-            ) : null}
-
-            {showQuickCreate ? (
-              <form
-                onSubmit={handleQuickCreateTreatment}
-                className="space-y-2 rounded-2xl bg-white p-3 ring-1 ring-slate-900/[0.04]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#0b1f4d]">Yeni</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowQuickCreate(false)}
-                    className="tp-icon-btn text-slate-400 hover:text-slate-700"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={quickName}
-                  onChange={(e) => setQuickName(e.target.value)}
-                  placeholder="İşlem adı"
-                  autoFocus
-                  className="h-10 w-full rounded-xl bg-slate-50 px-3 text-sm text-[#0b1f4d] outline-hidden placeholder:text-slate-300 focus:bg-white focus:ring-1 focus:ring-[#0b1f4d]/15"
-                />
-                <div className="flex gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <PriceInput
-                      value={quickPriceMinor}
-                      onChange={(val) => setQuickPriceMinor(val)}
-                      placeholder="Fiyat"
-                      className="h-10 w-full rounded-xl bg-slate-50 px-3 pr-7 text-right text-sm text-[#0b1f4d] outline-hidden focus:bg-white focus:ring-1 focus:ring-[#0b1f4d]/15"
-                    />
-                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-                      {currSymbol}
-                    </span>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={isQuickCreating || !quickName.trim()}
-                    className="tp-btn inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0b1f4d] px-3 text-xs font-semibold text-white disabled:opacity-40"
-                  >
-                    {isQuickCreating ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Plus className="size-3.5" />
-                    )}
-                    Ekle
-                  </button>
-                </div>
-              </form>
-            ) : null}
 
             {selectedTeeth.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
                   <Layers className="size-4 shrink-0 text-[#0b1f4d]" strokeWidth={1.8} />
-                  <span>Seçilen dişler:</span>
+                  <span>Dişler:</span>
                 </span>
                 {[...selectedTeeth]
                   .sort((a, b) => Number(a) - Number(b))
@@ -532,9 +457,6 @@ export function TreatmentsModule({
                       className="group inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#0b1f4d] px-2 py-0.5 font-mono text-[11px] font-semibold text-white transition hover:bg-[#142e6b] disabled:cursor-default"
                     >
                       <span>{tooth}</span>
-                      {!isLocked ? (
-                        <X className="size-2.5 text-white/60 transition group-hover:text-white" />
-                      ) : null}
                     </button>
                   ))}
                 {!isLocked ? (
@@ -558,7 +480,7 @@ export function TreatmentsModule({
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="search"
+                  type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   disabled={isLocked}
