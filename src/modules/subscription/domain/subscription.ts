@@ -37,12 +37,31 @@ export const EXTRA_PDF_PACKS: readonly ExtraPdfPack[] = [
   { pdfs: 25, listPriceMinor: 4000, discountPercent: 50, currency: "USD" },
 ];
 
-export function extraPackPriceMinor(pack: ExtraPdfPack): number {
+export type ExtraWebPack = {
+  count: number;
+  /** Liste fiyatı (cent). */
+  listPriceMinor: number;
+  /** Kampanya indirim yüzdesi. */
+  discountPercent: number;
+  currency: string;
+};
+
+export const EXTRA_WEB_PACKS: readonly ExtraWebPack[] = [
+  // %25 → $15 (liste $20); %50 → $30 (liste $60)
+  { count: 10, listPriceMinor: 2000, discountPercent: 25, currency: "USD" },
+  { count: 25, listPriceMinor: 6000, discountPercent: 50, currency: "USD" },
+];
+
+export function extraPackPriceMinor(pack: Pick<ExtraPdfPack, "listPriceMinor" | "discountPercent">): number {
   return Math.round((pack.listPriceMinor * (100 - pack.discountPercent)) / 100);
 }
 
 export function findExtraPdfPack(pdfs: number): ExtraPdfPack | undefined {
   return EXTRA_PDF_PACKS.find((p) => p.pdfs === pdfs);
+}
+
+export function findExtraWebPack(count: number): ExtraWebPack | undefined {
+  return EXTRA_WEB_PACKS.find((p) => p.count === count);
 }
 
 export type PlanCatalogItem = {
@@ -108,14 +127,14 @@ export function tierLabel(tier: Tier): string {
   }
 }
 
-/** Paket vitrin metni: Communication 40+ / Professional 80+ PDF aylık. */
+/** Paket vitrin metni: Communication 40 / Professional 80 PDF aylık. */
 export function tierPdfAllowanceLabel(tier: Tier): string {
   switch (tier) {
     case Tier.CLASSIC:
-      return "40+ PDF / ay";
+      return "40 PDF / ay";
     case Tier.ULTIMATE:
     case Tier.ENTERPRISE:
-      return "80+ PDF / ay";
+      return "80 PDF / ay";
   }
 }
 
@@ -124,9 +143,21 @@ export function tierWebAllowanceLabel(tier: Tier): string | null {
     case Tier.CLASSIC:
       return null;
     case Tier.ULTIMATE:
-      return "20 Web Sunumu / ay";
+      return "20 Web";
     case Tier.ENTERPRISE:
-      return "Sınırsız Web Sunumu";
+      return "Sınırsız Web";
+  }
+}
+
+/** Kart başlığı için tek satır, tekrarsız özet (ör. "80 PDF · 20 Web / ay"). */
+export function tierSummaryAllowanceLabel(tier: Tier): string {
+  switch (tier) {
+    case Tier.CLASSIC:
+      return "40 PDF / ay";
+    case Tier.ULTIMATE:
+      return "80 PDF · 20 Web / ay";
+    case Tier.ENTERPRISE:
+      return "Sınırsız PDF & Web";
   }
 }
 

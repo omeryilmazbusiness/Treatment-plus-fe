@@ -9,6 +9,7 @@ import type { Patient, Plan } from "@/modules/plan/domain/plan";
 import {
   UPGRADE_DISCOUNT_PERCENT,
   findExtraPdfPack,
+  findExtraWebPack,
   extraPackPriceMinor,
   discountedPrice,
   isProfessionalTier,
@@ -622,10 +623,11 @@ const recentLeads = new Map<string, number>();
 
 type LeadKind =
   | { kind: "upgrade" }
-  | { kind: "extra_pdf"; pdfs: number; priceMinor: number; currency: string };
+  | { kind: "extra_pdf"; pdfs: number; priceMinor: number; currency: string }
+  | { kind: "extra_web"; count: number; priceMinor: number; currency: string };
 
 /**
- * Satış talebi (paket yükseltme / ek PDF paketi). Ödeme ya da paket değişikliği
+ * Satış talebi (paket yükseltme / ek PDF veya Web Sunumu paketi). Ödeme ya da paket değişikliği
  * YAPMAZ; mevcut satış kuyruğuna (demo-requests) kampanya bilgisiyle kayıt düşer.
  */
 async function submitLead(lead: LeadKind): Promise<ActionResult<{ alreadyRequested: boolean }>> {
@@ -636,7 +638,13 @@ async function submitLead(lead: LeadKind): Promise<ActionResult<{ alreadyRequest
       return { success: false, unauthenticated: true, error: "Oturum bulunamadı." };
     }
 
-    const dedupeKey = `${session.clinicId}:${lead.kind === "extra_pdf" ? `pdf${lead.pdfs}` : "upgrade"}`;
+    const dedupeKey = `${session.clinicId}:${
+      lead.kind === "extra_pdf"
+        ? `pdf${lead.pdfs}`
+        : lead.kind === "extra_web"
+          ? `web${lead.count}`
+          : "upgrade"
+    }`;
     const last = recentLeads.get(dedupeKey);
     if (last && Date.now() - last < LEAD_DEDUPE_MS) {
       return { success: true, data: { alreadyRequested: true } };
@@ -660,6 +668,15 @@ async function submitLead(lead: LeadKind): Promise<ActionResult<{ alreadyRequest
         `hedef=${target ? target.id : "ultimate"}`,
         `kampanya=%${UPGRADE_DISCOUNT_PERCENT}`,
       ];
+    } else if (lead.kind === "extra_web") {
+      const pack = findExtraWebPack(lead.count);
+      summary = [
+        "[EXTRA_WEB] Ek Web Sunumu paketi talebi (aylık)",
+        `adet=${lead.count}`,
+        `fiyat=${lead.priceMinor / 100} ${lead.currency}/ay`,
+        pack ? `liste=${pack.listPriceMinor / 100} ${pack.currency}` : "",
+        pack ? `indirim=%${pack.discountPercent}` : "",
+      ].filter(Boolean);
     } else {
       const pack = findExtraPdfPack(lead.pdfs);
       summary = [
@@ -707,6 +724,19 @@ export async function requestExtraPdfPackAction(
   return submitLead({
     kind: "extra_pdf",
     pdfs: pack.pdfs,
+    priceMinor: extraPackPriceMinor(pack),
+    currency: pack.currency,
+  });
+}
+
+export async function requestExtraWebPackAction(
+  count: number
+): Promise<ActionResult<{ alreadyRequested: boolean }>> {
+  const pack = findExtraWebPack(count);
+  if (!pack) return { success: false, error: "Geçersiz paket." };
+  return submitLead({
+    kind: "extra_web",
+    count: pack.count,
     priceMinor: extraPackPriceMinor(pack),
     currency: pack.currency,
   });

@@ -5,20 +5,24 @@ import Link from "next/link";
 import {
   ArrowRight,
   Check,
+  Clock,
   Crown,
+  FileText,
+  Globe,
   Infinity as InfinityIcon,
   Plus,
 } from "lucide-react";
 
 import {
   EXTRA_PDF_PACKS,
+  EXTRA_WEB_PACKS,
   extraPackPriceMinor,
   intervalLabel,
   isProfessionalTier,
   statusLabel,
   tierLabel,
   tierPdfAllowanceLabel,
-  tierWebAllowanceLabel,
+  tierSummaryAllowanceLabel,
   usageOf,
   webUsageOf,
   type Subscription,
@@ -26,7 +30,11 @@ import {
   type UsageLevel,
 } from "@/modules/subscription/domain/subscription";
 
-import { requestExtraPdfPackAction, requestUpgradeAction } from "./actions";
+import {
+  requestExtraPdfPackAction,
+  requestExtraWebPackAction,
+  requestUpgradeAction,
+} from "./actions";
 
 function formatMinor(minor: number, currency: string): string {
   try {
@@ -127,17 +135,18 @@ const PRO_SURFACE =
   "tp-gold-card relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 sm:p-6 text-[#6b4e12]";
 
 function ExtraPdfPacks({ pro }: { pro: boolean }) {
-  const [pendingPdf, setPendingPdf] = useState<number | null>(null);
-  const [sentPdf, setSentPdf] = useState<number | null>(null);
+  const [packTab, setPackTab] = useState<"pdf" | "web">("pdf");
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const [sentLabel, setSentLabel] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
-  const buy = (pdfs: number) => {
+  const buyPdf = (pdfs: number) => {
     setError("");
-    setPendingPdf(pdfs);
+    setPendingKey(`pdf-${pdfs}`);
     startTransition(async () => {
       const res = await requestExtraPdfPackAction(pdfs);
-      setPendingPdf(null);
+      setPendingKey(null);
       if (res.unauthenticated) {
         window.location.replace("/login");
         return;
@@ -146,68 +155,193 @@ function ExtraPdfPacks({ pro }: { pro: boolean }) {
         setError(res.error ?? "Talep gönderilemedi.");
         return;
       }
-      setSentPdf(pdfs);
+      setSentLabel(`+${pdfs} PDF`);
+    });
+  };
+
+  const buyWeb = (count: number) => {
+    setError("");
+    setPendingKey(`web-${count}`);
+    startTransition(async () => {
+      const res = await requestExtraWebPackAction(count);
+      setPendingKey(null);
+      if (res.unauthenticated) {
+        window.location.replace("/login");
+        return;
+      }
+      if (!res.success) {
+        setError(res.error ?? "Talep gönderilemedi.");
+        return;
+      }
+      setSentLabel(`+${count} Web Sunumu`);
     });
   };
 
   if (pro) {
     return (
-      <div data-testid="extra-pdf" className="relative pt-2">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#8a6a28]/80">
-          Hemen ek paket al
-        </p>
-        {sentPdf !== null ? (
-          <p
+      <div data-testid="extra-pdf" className="relative pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#7c5d1a]/80">
+            Ek Paketler
+          </p>
+          <div
+            role="tablist"
+            aria-label="Ek paket türü"
+            className="inline-flex rounded-full bg-white/55 p-0.5 ring-1 ring-white/80 backdrop-blur-sm"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={packTab === "pdf"}
+              onClick={() => {
+                setPackTab("pdf");
+                setSentLabel(null);
+                setError("");
+              }}
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                packTab === "pdf"
+                  ? "bg-[#6b4e12] text-white shadow-xs"
+                  : "text-[#7c5d1a]/75 hover:text-[#6b4e12]"
+              }`}
+            >
+              PDF
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={packTab === "web"}
+              onClick={() => {
+                setPackTab("web");
+                setSentLabel(null);
+                setError("");
+              }}
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                packTab === "web"
+                  ? "bg-[#6b4e12] text-white shadow-xs"
+                  : "text-[#7c5d1a]/75 hover:text-[#6b4e12]"
+              }`}
+            >
+              Web Sunumu
+            </button>
+          </div>
+        </div>
+
+        {sentLabel !== null ? (
+          <div
             role="status"
             data-testid="extra-pdf-sent"
-            className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-white/75 px-3 py-3 text-sm font-semibold text-emerald-700"
+            className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-white/85 px-3.5 py-3 text-xs font-semibold text-emerald-700 ring-1 ring-white/90"
           >
-            <Check className="size-4 shrink-0" strokeWidth={2.6} />
-            +{sentPdf} PDF talebiniz alındı.
-          </p>
-        ) : (
+            <span className="flex items-center gap-1.5">
+              <Check className="size-4 shrink-0" strokeWidth={2.6} />
+              {sentLabel} talebiniz alındı.
+            </span>
+            <button
+              type="button"
+              onClick={() => setSentLabel(null)}
+              className="cursor-pointer text-[11px] font-bold text-[#8a6a28] hover:underline"
+            >
+              Yeni
+            </button>
+          </div>
+        ) : packTab === "pdf" ? (
           <div className="mt-2.5 grid grid-cols-2 gap-2.5">
             {EXTRA_PDF_PACKS.map((pack) => {
               const price = extraPackPriceMinor(pack);
-              const loading = pending && pendingPdf === pack.pdfs;
+              const loading = pending && pendingKey === `pdf-${pack.pdfs}`;
               return (
                 <button
                   key={pack.pdfs}
                   type="button"
                   data-testid={`extra-pack-${pack.pdfs}`}
                   disabled={pending}
-                  onClick={() => buy(pack.pdfs)}
-                  className="tp-btn group relative flex cursor-pointer flex-col items-start overflow-hidden rounded-2xl bg-white/80 px-3.5 py-3 text-left shadow-[0_10px_28px_-14px_rgba(212,175,55,0.4)] ring-1 ring-white/70 backdrop-blur-sm disabled:cursor-wait disabled:opacity-70"
+                  onClick={() => buyPdf(pack.pdfs)}
+                  className="tp-btn group flex cursor-pointer flex-col justify-between rounded-2xl bg-white/85 p-3 text-left shadow-[0_8px_20px_-14px_rgba(160,120,32,0.45)] ring-1 ring-white/90 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_12px_24px_-14px_rgba(160,120,32,0.55)] disabled:cursor-wait disabled:opacity-70"
                 >
-                  <span
-                    data-testid={`extra-discount-${pack.pdfs}`}
-                    className="absolute right-2 top-2 rounded-full bg-gradient-to-r from-[#f0c56a] to-[#ffe19a] px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-[#6b4e12] shadow-sm ring-1 ring-white/70"
-                  >
-                    %{pack.discountPercent}
-                  </span>
-                  <span className="flex items-center gap-1 text-[15px] font-black leading-none text-[#6b4e12]">
-                    <Plus className="size-3.5 text-[#c9a227]" strokeWidth={2.8} />
-                    {pack.pdfs} PDF
-                  </span>
-                  <span className="mt-2 flex items-baseline gap-1.5">
+                  <div className="flex w-full items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-0.5 text-[14px] font-black tracking-tight text-[#5a400e]">
+                      <Plus className="size-3.5 text-[#c9a227]" strokeWidth={3} />
+                      {pack.pdfs} PDF
+                    </span>
                     <span
-                      data-testid={`extra-price-${pack.pdfs}`}
-                      className="text-base font-extrabold tabular-nums text-[#6b4e12]"
+                      data-testid={`extra-discount-${pack.pdfs}`}
+                      className="rounded-full bg-[#fef0c7] px-2 py-0.5 text-[10px] font-extrabold text-[#8a6214]"
                     >
-                      {formatMinor(price, pack.currency)}
+                      %{pack.discountPercent}
                     </span>
-                    <span className="text-[11px] tabular-nums text-[#8a6a28]/50 line-through">
-                      {formatMinor(pack.listPriceMinor, pack.currency)}
+                  </div>
+
+                  <div className="mt-2.5 flex w-full items-end justify-between gap-1">
+                    <div className="flex items-baseline gap-1.5">
+                      <span
+                        data-testid={`extra-price-${pack.pdfs}`}
+                        className="text-lg font-black leading-none tabular-nums text-[#5a400e]"
+                      >
+                        {formatMinor(price, pack.currency)}
+                      </span>
+                      <span className="text-[11px] tabular-nums text-[#8a6a28]/45 line-through">
+                        {formatMinor(pack.listPriceMinor, pack.currency)}
+                      </span>
+                    </div>
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#6b4e12]/10 text-[#6b4e12] transition group-hover:bg-[#6b4e12] group-hover:text-white">
+                      {loading ? (
+                        <span className="text-[10px] font-bold">…</span>
+                      ) : (
+                        <ArrowRight className="size-3.5" strokeWidth={2.4} />
+                      )}
                     </span>
-                  </span>
-                  <span className="mt-2 text-[11px] font-bold text-[#a07820]">
-                    {loading ? "Gönderiliyor…" : "Satın al"}
-                  </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+            {EXTRA_WEB_PACKS.map((pack) => {
+              const price = extraPackPriceMinor(pack);
+              const loading = pending && pendingKey === `web-${pack.count}`;
+              return (
+                <button
+                  key={pack.count}
+                  type="button"
+                  data-testid={`extra-web-pack-${pack.count}`}
+                  disabled={pending}
+                  onClick={() => buyWeb(pack.count)}
+                  className="tp-btn group flex cursor-pointer flex-col justify-between rounded-2xl bg-white/85 p-3 text-left shadow-[0_8px_20px_-14px_rgba(160,120,32,0.45)] ring-1 ring-white/90 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_12px_24px_-14px_rgba(160,120,32,0.55)] disabled:cursor-wait disabled:opacity-70"
+                >
+                  <div className="flex w-full items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-0.5 text-[14px] font-black tracking-tight text-[#5a400e]">
+                      <Plus className="size-3.5 text-[#c9a227]" strokeWidth={3} />
+                      {pack.count} Web
+                    </span>
+                    <span className="rounded-full bg-[#fef0c7] px-2 py-0.5 text-[10px] font-extrabold text-[#8a6214]">
+                      %{pack.discountPercent}
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 flex w-full items-end justify-between gap-1">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-lg font-black leading-none tabular-nums text-[#5a400e]">
+                        {formatMinor(price, pack.currency)}
+                      </span>
+                      <span className="text-[11px] tabular-nums text-[#8a6a28]/45 line-through">
+                        {formatMinor(pack.listPriceMinor, pack.currency)}
+                      </span>
+                    </div>
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#6b4e12]/10 text-[#6b4e12] transition group-hover:bg-[#6b4e12] group-hover:text-white">
+                      {loading ? (
+                        <span className="text-[10px] font-bold">…</span>
+                      ) : (
+                        <ArrowRight className="size-3.5" strokeWidth={2.4} />
+                      )}
+                    </span>
+                  </div>
                 </button>
               );
             })}
           </div>
         )}
+
         {error && (
           <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700">
             {error}
@@ -227,27 +361,27 @@ function ExtraPdfPacks({ pro }: { pro: boolean }) {
       <p className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
         Hemen ek paket al
       </p>
-      {sentPdf !== null ? (
+      {sentLabel !== null ? (
         <p
           role="status"
           data-testid="extra-pdf-sent"
           className="mt-2 flex items-center gap-1.5 px-1 py-1.5 text-sm font-semibold text-emerald-700"
         >
           <Check className="size-4 shrink-0" strokeWidth={2.6} />
-          +{sentPdf} PDF talebiniz alındı.
+          {sentLabel} talebiniz alındı.
         </p>
       ) : (
         <div className="mt-2 grid grid-cols-2 gap-2">
           {EXTRA_PDF_PACKS.map((pack) => {
             const price = extraPackPriceMinor(pack);
-            const loading = pending && pendingPdf === pack.pdfs;
+            const loading = pending && pendingKey === `pdf-${pack.pdfs}`;
             return (
               <button
                 key={pack.pdfs}
                 type="button"
                 data-testid={`extra-pack-${pack.pdfs}`}
                 disabled={pending}
-                onClick={() => buy(pack.pdfs)}
+                onClick={() => buyPdf(pack.pdfs)}
                 className="tp-btn relative flex cursor-pointer flex-col items-start rounded-xl bg-white px-3 py-2 text-left ring-1 ring-slate-900/[0.06] disabled:cursor-wait disabled:opacity-70"
               >
                 <span
@@ -410,7 +544,6 @@ export function PlansCard({
   const webUsage = webUsageOf(subscription);
   const pro = isProfessionalTier(subscription.tier);
   const showWebQuota = pro || subscription.webQuota !== 0;
-  const webAllowance = tierWebAllowanceLabel(subscription.tier);
   const fill = usage.unlimited ? 100 : Math.max(usage.ratio * 100, usage.used > 0 ? 4 : 0);
   const webFill = webUsage.unlimited
     ? 100
@@ -423,64 +556,218 @@ export function PlansCard({
       <div className={pro ? PRO_SURFACE : SOFT_SURFACE} data-theme={pro ? "pro" : "soft"}>
         {pro && <div className="tp-gold-sheen" aria-hidden />}
 
-        <div className="relative flex items-center gap-3.5">
+        {/* Üst Başlık: Modern, sade üyelik başlığı */}
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className={`flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-md ${
+                pro
+                  ? "bg-gradient-to-br from-white via-[#fff7dc] to-[#ffe6a3] text-[#c49720] shadow-[0_8px_20px_-8px_rgba(201,162,39,0.55)] ring-1 ring-white/90"
+                  : "bg-[#0b1f4d] text-white shadow-[#0b1f4d]/25"
+              }`}
+            >
+              <Crown className="size-6" strokeWidth={2.1} />
+            </span>
+            <div className="min-w-0">
+              <p
+                data-testid="plan-name"
+                className={`truncate text-xl font-black leading-tight tracking-tight ${strong}`}
+              >
+                {tierLabel(subscription.tier)}
+              </p>
+              <p
+                data-testid="plan-allowance"
+                className={`mt-0.5 truncate text-xs font-semibold tabular-nums ${
+                  pro ? "text-[#8a6a28]/85" : "text-[#0b1f4d]/65"
+                }`}
+              >
+                {tierSummaryAllowanceLabel(subscription.tier)}
+              </p>
+            </div>
+          </div>
+
           <span
-            className={`flex size-16 shrink-0 items-center justify-center rounded-[1.15rem] shadow-lg ${
+            data-testid="plan-status"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
               pro
-                ? "bg-gradient-to-br from-white to-[#ffe9b0] text-[#c9a227] shadow-[0_10px_24px_-10px_rgba(240,197,106,0.7)] ring-1 ring-white/80"
-                : "bg-[#0b1f4d] text-white shadow-[#0b1f4d]/25"
+                ? "bg-white/75 text-[#7a5a14] ring-1 ring-white/85 backdrop-blur-sm"
+                : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70"
             }`}
           >
-            <Crown className="size-8" strokeWidth={pro ? 2.1 : 1.9} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p
-              data-testid="plan-name"
-              className={`truncate text-[1.65rem] font-black leading-none tracking-tight ${strong}`}
-            >
-              {tierLabel(subscription.tier)}
-            </p>
-            <p
-              data-testid="plan-allowance"
-              className={`mt-1.5 text-sm font-bold tabular-nums ${
-                pro ? "text-[#8a6a28]/90" : "text-[#0b1f4d]/70"
-              }`}
-            >
-              {tierPdfAllowanceLabel(subscription.tier)}
-              {webAllowance ? ` · ${webAllowance}` : ""}
-            </p>
             <span
-              data-testid="plan-status"
-              className={`mt-1.5 inline-flex items-center gap-1.5 text-sm font-bold ${
-                pro ? "text-[#8a6a28]" : "text-emerald-700"
+              className={`size-1.5 rounded-full ${
+                pro ? "bg-[#c9a227]" : STATUS_DOT[subscription.status] ?? STATUS_DOT.active
               }`}
-            >
-              <span
-                className={`size-2 rounded-full ${
-                  pro ? "bg-[#c9a227]" : STATUS_DOT[subscription.status] ?? STATUS_DOT.active
-                }`}
-              />
-              {statusLabel(subscription.status)}
-            </span>
-          </div>
+            />
+            {statusLabel(subscription.status)}
+          </span>
         </div>
 
-        <div className={`relative my-auto flex flex-col ${showWebQuota ? "gap-5 py-4" : "py-6"}`}>
-          {/* PDF Hakkı */}
-          <div>
+        {/* Orta Alan: Haklar */}
+        {showWebQuota ? (
+          <div className="relative my-auto flex flex-col gap-2.5 py-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              {/* PDF Hakkı Kartı */}
+              <div className="flex flex-col justify-between rounded-2xl bg-white/70 p-3.5 shadow-[0_8px_24px_-16px_rgba(160,120,32,0.35)] ring-1 ring-white/85 backdrop-blur-md">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#8a6a28]">
+                    <FileText className="size-3.5 text-[#c49720]" strokeWidth={2.2} />
+                    PDF Hakkı
+                  </span>
+                  <span
+                    data-testid="plan-usage"
+                    className="text-[11px] font-bold tabular-nums text-[#8a6a28]/80"
+                    title="Kullanılan / kota"
+                  >
+                    {usage.unlimited ? usage.used : `${usage.used}/${usage.quota}`}
+                  </span>
+                </div>
+
+                <div className="mt-2.5 flex items-baseline gap-1.5">
+                  <span
+                    data-testid="plan-remaining"
+                    className={`text-[2.5rem] font-black leading-none tracking-tight tabular-nums ${strong}`}
+                    title="Kalan PDF hakkı"
+                  >
+                    {usage.unlimited ? (
+                      <>
+                        <InfinityIcon className="inline size-9" strokeWidth={2.4} />
+                        <span className="sr-only">Sınırsız</span>
+                      </>
+                    ) : (
+                      usage.remaining
+                    )}
+                  </span>
+                  {!usage.unlimited && (
+                    <span className="text-[11px] font-semibold text-[#8a6a28]/70">kalan</span>
+                  )}
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-label="Aylık PDF hakkı kullanımı"
+                  aria-valuemin={0}
+                  aria-valuemax={usage.unlimited ? undefined : usage.quota}
+                  aria-valuenow={usage.used}
+                  className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#b58a2d]/15"
+                >
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      usage.level === "full"
+                        ? "bg-rose-500"
+                        : "bg-gradient-to-r from-[#d4a024] to-[#f0c56a]"
+                    }`}
+                    style={{ width: `${fill}%` }}
+                  />
+                </div>
+
+                <p className="mt-1.5 text-[11px] font-medium text-[#8a6a28]/75">
+                  {usage.level === "full" ? (
+                    <span role="alert" className="font-bold text-rose-700">
+                      Hakkınız doldu
+                    </span>
+                  ) : (
+                    `${usage.used} kullanıldı`
+                  )}
+                </p>
+              </div>
+
+              {/* Web Sunumu Hakkı Kartı */}
+              <div
+                data-testid="web-quota-section"
+                className="flex flex-col justify-between rounded-2xl bg-white/70 p-3.5 shadow-[0_8px_24px_-16px_rgba(160,120,32,0.35)] ring-1 ring-white/85 backdrop-blur-md"
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#8a6a28]">
+                    <Globe className="size-3.5 text-[#c49720]" strokeWidth={2.2} />
+                    Web Sunum
+                  </span>
+                  <span
+                    data-testid="web-usage"
+                    className="text-[11px] font-bold tabular-nums text-[#8a6a28]/80"
+                    title="Kullanılan / web sunumu kotası"
+                  >
+                    {webUsage.unlimited ? webUsage.used : `${webUsage.used}/${webUsage.quota}`}
+                  </span>
+                </div>
+
+                <div className="mt-2.5 flex items-baseline gap-1.5">
+                  <span
+                    data-testid="web-remaining"
+                    className={`text-[2.5rem] font-black leading-none tracking-tight tabular-nums ${strong}`}
+                    title="Kalan Web Sunumu hakkı"
+                  >
+                    {webUsage.unlimited ? (
+                      <>
+                        <InfinityIcon className="inline size-9" strokeWidth={2.4} />
+                        <span className="sr-only">Sınırsız</span>
+                      </>
+                    ) : (
+                      webUsage.remaining
+                    )}
+                  </span>
+                  {!webUsage.unlimited && (
+                    <span className="text-[11px] font-semibold text-[#8a6a28]/70">kalan</span>
+                  )}
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-label="Aylık Web Sunumu hakkı kullanımı"
+                  aria-valuemin={0}
+                  aria-valuemax={webUsage.unlimited ? undefined : webUsage.quota}
+                  aria-valuenow={webUsage.used}
+                  className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#b58a2d]/15"
+                >
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      webUsage.level === "full"
+                        ? "bg-rose-500"
+                        : "bg-gradient-to-r from-[#b8861b] to-[#e5b84b]"
+                    }`}
+                    style={{ width: `${webFill}%` }}
+                  />
+                </div>
+
+                <p className="mt-1.5 text-[11px] font-medium text-[#8a6a28]/75">
+                  {webUsage.level === "full" ? (
+                    <span role="alert" className="font-bold text-rose-700">
+                      Hakkınız doldu
+                    </span>
+                  ) : (
+                    `${webUsage.used} kullanıldı`
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {/* Dönem Yenileme Şeridi */}
+            <div className="flex items-center justify-between rounded-xl bg-white/45 px-3 py-2 text-[11px] font-semibold text-[#7c5d1a]/85 ring-1 ring-white/70">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-3.5 text-[#c49720]" strokeWidth={2.1} />
+                Aylık kota yenilemesi
+              </span>
+              <span className="font-bold tabular-nums text-[#5a400e]">
+                <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>{" "}
+                kaldı
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="relative my-auto flex flex-col py-6">
             <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${muted}`}>
               Kalan PDF hakkı
             </p>
 
-            <div className="mt-1.5 flex items-end justify-between gap-3">
+            <div className="mt-2 flex items-end justify-between gap-3">
               <span
                 data-testid="plan-remaining"
-                className={`${showWebQuota ? "text-[3.5rem]" : "text-[4.75rem]"} font-black leading-none tracking-tighter tabular-nums ${strong}`}
+                className={`text-[4.5rem] font-black leading-none tracking-tighter tabular-nums ${strong}`}
                 title="Kalan PDF hakkı"
               >
                 {usage.unlimited ? (
                   <>
-                    <InfinityIcon className={`inline ${showWebQuota ? "size-12" : "size-16"}`} strokeWidth={2.4} />
+                    <InfinityIcon className="inline size-16" strokeWidth={2.4} />
                     <span className="sr-only">Sınırsız</span>
                   </>
                 ) : (
@@ -489,7 +776,7 @@ export function PlansCard({
               </span>
               <span
                 data-testid="plan-usage"
-                className={`pb-1 ${showWebQuota ? "text-xl" : "text-2xl"} font-extrabold tabular-nums ${strong}`}
+                className={`pb-1.5 text-2xl font-extrabold tabular-nums ${strong}`}
                 title="Kullanılan / kota"
               >
                 {usage.unlimited ? usage.used : `${usage.used}/${usage.quota}`}
@@ -502,113 +789,33 @@ export function PlansCard({
               aria-valuemin={0}
               aria-valuemax={usage.unlimited ? undefined : usage.quota}
               aria-valuenow={usage.used}
-              className={`relative mt-3 h-2.5 overflow-hidden rounded-full ${
-                pro ? "bg-white/55" : "bg-slate-100"
-              }`}
+              className="relative mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100"
             >
               <div
-                className={`h-full rounded-full ${
-                  pro
-                    ? "bg-gradient-to-r from-white via-[#ffe9b0] to-[#f0c56a] shadow-[0_0_16px_rgba(255,233,176,0.9)]"
-                    : `bg-gradient-to-r ${usage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[usage.level]}`
+                className={`h-full rounded-full bg-gradient-to-r ${
+                  usage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[usage.level]
                 }`}
                 style={{ width: `${fill}%` }}
               />
             </div>
 
-            <div className={`mt-2 flex items-center justify-between text-xs font-semibold ${muted}`}>
+            <div className={`mt-2.5 flex items-center justify-between text-xs font-semibold ${muted}`}>
               <span>
                 {usage.unlimited ? `${usage.used} PDF oluşturuldu` : `${usage.used} kullanıldı`}
               </span>
-              {!showWebQuota && (
-                <span className="tabular-nums">
-                  <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>{" "}
-                  kaldı
-                </span>
-              )}
+              <span className="tabular-nums">
+                <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>{" "}
+                kaldı
+              </span>
             </div>
 
             {usage.level === "full" && (
-              <p role="alert" className="relative mt-2 text-xs font-bold text-rose-700">
+              <p role="alert" className="relative mt-2.5 text-xs font-bold text-rose-600">
                 PDF hakkınız doldu.
               </p>
             )}
           </div>
-
-          {/* Web Sunumu Hakkı (Professional / Enterprise) */}
-          {showWebQuota && (
-            <div
-              data-testid="web-quota-section"
-              className={`border-t pt-4 ${pro ? "border-[#b58a2d]/20" : "border-slate-100"}`}
-            >
-              <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${muted}`}>
-                Kalan Web Sunumu hakkı
-              </p>
-
-              <div className="mt-1.5 flex items-end justify-between gap-3">
-                <span
-                  data-testid="web-remaining"
-                  className={`text-[3.5rem] font-black leading-none tracking-tighter tabular-nums ${strong}`}
-                  title="Kalan Web Sunumu hakkı"
-                >
-                  {webUsage.unlimited ? (
-                    <>
-                      <InfinityIcon className="inline size-12" strokeWidth={2.4} />
-                      <span className="sr-only">Sınırsız</span>
-                    </>
-                  ) : (
-                    webUsage.remaining
-                  )}
-                </span>
-                <span
-                  data-testid="web-usage"
-                  className={`pb-1 text-xl font-extrabold tabular-nums ${strong}`}
-                  title="Kullanılan / web sunumu kotası"
-                >
-                  {webUsage.unlimited ? webUsage.used : `${webUsage.used}/${webUsage.quota}`}
-                </span>
-              </div>
-
-              <div
-                role="progressbar"
-                aria-label="Aylık Web Sunumu hakkı kullanımı"
-                aria-valuemin={0}
-                aria-valuemax={webUsage.unlimited ? undefined : webUsage.quota}
-                aria-valuenow={webUsage.used}
-                className={`relative mt-3 h-2.5 overflow-hidden rounded-full ${
-                  pro ? "bg-white/55" : "bg-slate-100"
-                }`}
-              >
-                <div
-                  className={`h-full rounded-full ${
-                    pro
-                      ? "bg-gradient-to-r from-[#fff8e1] via-[#f6d379] to-[#d4a024] shadow-[0_0_14px_rgba(246,211,121,0.85)]"
-                      : `bg-gradient-to-r ${webUsage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[webUsage.level]}`
-                  }`}
-                  style={{ width: `${webFill}%` }}
-                />
-              </div>
-
-              <div className={`mt-2 flex items-center justify-between text-xs font-semibold ${muted}`}>
-                <span>
-                  {webUsage.unlimited
-                    ? `${webUsage.used} sunum oluşturuldu`
-                    : `${webUsage.used} kullanıldı`}
-                </span>
-                <span className="tabular-nums">
-                  <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>{" "}
-                  kaldı
-                </span>
-              </div>
-
-              {webUsage.level === "full" && (
-                <p role="alert" className="relative mt-2 text-xs font-bold text-rose-700">
-                  Web sunumu hakkınız doldu.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+        )}
 
         {/* E2E meta — görünmez */}
         <span data-testid="plan-end" className="sr-only" aria-hidden>
