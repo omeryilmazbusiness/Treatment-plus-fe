@@ -10,13 +10,13 @@ import {
   Info,
   Layers,
   Loader2,
+  MessageCircle,
   Phone,
   Play,
   ShieldCheck,
   Sparkles,
   Star,
   Stethoscope,
-  UserCheck,
   X,
 } from "lucide-react";
 
@@ -973,17 +973,32 @@ export function PatientPresentationClient({ data, token }: Props) {
             </div>
           </div>
 
-          {cleanPhone && (
+          {(cleanPhone || waUrl) && (
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <a
-                href={`tel:${cleanPhone}`}
-                onClick={() => handleTrackCTA("phone_header")}
-                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-2xs"
-                title={copy.phoneLabel}
-                aria-label={copy.phoneLabel}
-              >
-                <Phone className="size-4 sm:size-3.5" />
-              </a>
+              {cleanPhone && (
+                <a
+                  href={`tel:${cleanPhone}`}
+                  onClick={() => handleTrackCTA("phone_header")}
+                  className="inline-flex size-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-2xs"
+                  title={copy.phoneLabel}
+                  aria-label={copy.phoneLabel}
+                >
+                  <Phone className="size-4 sm:size-3.5" />
+                </a>
+              )}
+              {waUrl && (
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => handleTrackCTA("whatsapp_header")}
+                  aria-label={copy.whatsappCta}
+                  className="hidden xl:inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition active:scale-95"
+                >
+                  <MessageCircle className="size-3.5" />
+                  <span>{copy.whatsappCta}</span>
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -1017,27 +1032,20 @@ export function PatientPresentationClient({ data, token }: Props) {
           className="scroll-mt-32 xl:scroll-mt-24 relative overflow-hidden rounded-2xl sm:rounded-3xl border bg-white shadow-xs"
           style={{ borderColor: webTheme.cardBorder }}
         >
-          <div
-            className="h-1.5 w-full"
-            style={{
-              background: `linear-gradient(90deg, ${webTheme.primary} 0%, ${webTheme.accent} 100%)`,
-            }}
-          />
-
           <ThemeHeroMotif theme={webTheme} />
 
           {clinic?.cover_key && (
-            <div className="relative h-32 sm:h-44 w-full overflow-hidden bg-slate-900">
+            <div className="relative h-44 sm:h-60 lg:h-72 xl:h-80 w-full overflow-hidden bg-slate-100">
               <img
                 src={`/api/media/${clinic.cover_key}`}
                 alt={clinicDisplayName}
-                className="size-full object-cover opacity-85"
+                className="size-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-white via-white/20 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-32 bg-gradient-to-t from-white via-white/60 to-transparent" />
             </div>
           )}
 
-          <div className="relative p-4 sm:p-8">
+          <div className="relative p-4 sm:p-7 xl:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span
@@ -1084,7 +1092,27 @@ export function PatientPresentationClient({ data, token }: Props) {
               {copy.heroSubtitle}
             </p>
 
-            <div className="mt-5 sm:mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-4 sm:pt-5 border-t border-slate-100">
+            {/* Desktop subtle doctor attribution (KPI boxes are hidden on xl+ since right rail displays plan metrics) */}
+            {(resolvedDoctors.length > 0 || clinic?.signer_name) && (
+              <div className="hidden xl:flex items-center gap-2 mt-4 pt-3.5 border-t border-slate-100 text-xs text-slate-500">
+                <Stethoscope className="size-3.5 shrink-0" style={{ color: brandPrimary }} />
+                <span className="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">
+                  {resolvedDoctors.length > 1
+                    ? copy.leadCliniciansLabel
+                    : copy.kpiDoctor}:
+                </span>
+                <span className="font-bold text-slate-800">
+                  {resolvedDoctors.length > 0
+                    ? resolvedDoctors
+                        .map((d) => d.name?.trim())
+                        .filter(Boolean)
+                        .join(", ")
+                    : clinic?.signer_name || clinicDisplayName}
+                </span>
+              </div>
+            )}
+
+            <div className="xl:hidden mt-5 sm:mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-4 sm:pt-5 border-t border-slate-100">
               <div className="rounded-2xl bg-slate-50/80 p-3 sm:p-3.5 border border-slate-100 min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {copy.kpiVisits}
@@ -1150,13 +1178,30 @@ export function PatientPresentationClient({ data, token }: Props) {
           clinic?.coordinator_key) && (
           <section
             id="welcome"
-            className="scroll-mt-32 xl:scroll-mt-24 rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs space-y-4"
+            className="scroll-mt-32 xl:scroll-mt-24 relative overflow-hidden rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs"
             style={{ borderColor: webTheme.cardBorder }}
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-3">
+            {clinic?.coordinator_key && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 end-0 z-0 flex items-center justify-end overflow-hidden select-none"
+              >
+                <div className="relative h-full">
+                  <img
+                    src={`/api/media/${clinic.coordinator_key}`}
+                    alt=""
+                    className="h-full w-auto max-w-full object-contain object-right opacity-20 sm:opacity-25"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-white via-white/35 to-transparent" />
+                  <div className="absolute inset-y-0 start-0 w-24 sm:w-32 bg-gradient-to-r rtl:bg-gradient-to-l from-white via-white/80 to-transparent" />
+                </div>
+              </div>
+            )}
+
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center gap-3 pb-3 border-b border-slate-200/70">
                 {clinic?.logo_key ? (
-                  <div className="flex h-14 min-w-14 max-w-[140px] shrink-0 items-center justify-center rounded-xl bg-slate-50 border border-slate-100 p-1.5 overflow-hidden">
+                  <div className="flex h-14 min-w-14 max-w-[140px] shrink-0 items-center justify-center rounded-xl bg-white/90 border border-slate-100 p-1.5 overflow-hidden">
                     <img
                       src={`/api/media/${clinic.logo_key}`}
                       alt={clinicDisplayName}
@@ -1164,7 +1209,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     />
                   </div>
                 ) : (
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-900">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/90 text-slate-900">
                     <HeartHandshake
                       className="size-4.5"
                       style={{ color: brandPrimary }}
@@ -1172,45 +1217,26 @@ export function PatientPresentationClient({ data, token }: Props) {
                   </div>
                 )}
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     {copy.welcomeEyebrow}
                   </span>
                   <h3 className="text-sm font-bold text-slate-900">
                     {clinicDisplayName}
                   </h3>
                   {localizedSlogan && (
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-600">
                       {localizedSlogan}
                     </p>
                   )}
                 </div>
               </div>
 
-              {clinic?.coordinator_key && (
-                <div className="flex items-center gap-2.5 rounded-2xl bg-slate-50 border border-slate-100 px-3 py-2 self-start sm:self-auto">
-                  <img
-                    src={`/api/media/${clinic.coordinator_key}`}
-                    alt={copy.coordinatorBadge}
-                    className="size-9 rounded-xl object-cover border border-slate-200"
-                  />
-                  <div>
-                    <div className="text-[11px] font-bold text-slate-900 flex items-center gap-1">
-                      <UserCheck className="size-3 text-emerald-600" />
-                      {copy.coordinatorBadge}
-                    </div>
-                    <p className="text-[10px] text-slate-500 max-w-[180px] leading-snug">
-                      {copy.coordinatorSub}
-                    </p>
-                  </div>
+              {(plan?.welcome_letter || clinic?.welcome_body) && (
+                <div className="text-xs sm:text-sm leading-relaxed text-slate-800 whitespace-pre-line font-normal">
+                  {plan?.welcome_letter || clinic?.welcome_body}
                 </div>
               )}
             </div>
-
-            {(plan?.welcome_letter || clinic?.welcome_body) && (
-              <div className="text-xs sm:text-sm leading-relaxed text-slate-700 whitespace-pre-line font-normal">
-                {plan?.welcome_letter || clinic?.welcome_body}
-              </div>
-            )}
           </section>
         )}
 
@@ -1387,28 +1413,29 @@ export function PatientPresentationClient({ data, token }: Props) {
               >
                 {copy.currentDiagnosisTab}
               </button>
-              {visits.map((v, idx) => {
-                const isCurrent = selectedVisitFilter === v.id;
-                return (
-                  <button
-                    key={v.id || idx}
-                    type="button"
-                    onClick={() => setSelectedVisitFilter(v.id)}
-                    className={`shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                      isCurrent
-                        ? "text-white shadow-2xs"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
-                    }`}
-                    style={
-                      isCurrent
-                        ? { backgroundColor: brandPrimary }
-                        : undefined
-                    }
-                  >
-                    {localizeVisitLabel(undefined, idx, "visit", locale)}
-                  </button>
-                );
-              })}
+              {visits.length > 1 &&
+                visits.map((v, idx) => {
+                  const isCurrent = selectedVisitFilter === v.id;
+                  return (
+                    <button
+                      key={v.id || idx}
+                      type="button"
+                      onClick={() => setSelectedVisitFilter(v.id)}
+                      className={`shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                        isCurrent
+                          ? "text-white shadow-2xs"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                      }`}
+                      style={
+                        isCurrent
+                          ? { backgroundColor: brandPrimary }
+                          : undefined
+                      }
+                    >
+                      {localizeVisitLabel(undefined, idx, "visit", locale)}
+                    </button>
+                  );
+                })}
               {visits.length > 0 && (
                 <button
                   type="button"
@@ -1435,10 +1462,7 @@ export function PatientPresentationClient({ data, token }: Props) {
             {/* Minimal Inline Legend */}
             <div className="flex flex-wrap items-center gap-x-3.5 sm:gap-x-4 gap-y-1.5 border-b border-slate-100 bg-white px-3.5 sm:px-6 py-2.5 sm:py-3">
               {LEGEND_KEYS.filter(
-                (k) =>
-                  k === "intact" ||
-                  k === "missing" ||
-                  (activeConditionCounts[k] || 0) > 0
+                (k) => (activeConditionCounts[k] || 0) > 0
               ).map((k) => {
                 const meta = statusMap[k];
                 const count = activeConditionCounts[k] || 0;
@@ -1508,24 +1532,20 @@ export function PatientPresentationClient({ data, token }: Props) {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white font-mono font-extrabold text-sm shadow-2xs"
+                      className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl px-3 text-white font-bold text-xs sm:text-sm whitespace-nowrap shadow-2xs"
                       style={{ backgroundColor: brandPrimary }}
                     >
-                      {selectedTooth}
+                      {copy.toothPrefix} {selectedTooth}
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-sm font-bold text-slate-900">
-                          {copy.toothPrefix} {selectedTooth} ·{" "}
-                          {getToothName(selectedTooth, locale)}
-                        </h4>
                         {(() => {
                           const cond = (odontogramVisualMap[selectedTooth]
                             ?.condition || "intact") as ToothConditionKey;
                           const meta = statusMap[cond] || statusMap.intact;
                           return (
                             <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}`}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}`}
                             >
                               <span
                                 className="size-1.5 rounded-full"
@@ -1556,9 +1576,6 @@ export function PatientPresentationClient({ data, token }: Props) {
                             style={{ color: brandPrimary }}
                           />
                           <span className="break-words">{proc.treatmentName}</span>
-                          <span className="text-[11px] font-normal text-slate-400">
-                            · {proc.visitTitle}
-                          </span>
                         </div>
                       ))
                     ) : (
@@ -1596,9 +1613,6 @@ export function PatientPresentationClient({ data, token }: Props) {
               <h3 className="text-base sm:text-lg font-bold text-slate-900">
                 {copy.visitsSectionTitle}
               </h3>
-              <p className="text-xs text-slate-500">
-                {copy.visitsSectionSubtitle}
-              </p>
             </div>
             <span className="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 shadow-2xs">
               {visits.length > 0
@@ -1684,12 +1698,6 @@ export function PatientPresentationClient({ data, token }: Props) {
                 );
 
                 const visitDateLabel = formatVisitDate(visit.visit_date, locale);
-                const localizedPhase = localizeVisitLabel(
-                  visit.phase_label,
-                  vIdx,
-                  "phase",
-                  locale
-                );
                 const localizedVisitTitle = localizeVisitLabel(
                   visit.title,
                   vIdx,
@@ -1712,9 +1720,6 @@ export function PatientPresentationClient({ data, token }: Props) {
                           {vIdx + 1}
                         </div>
                         <div className="min-w-0">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            {localizedPhase}
-                          </span>
                           <h4 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
                             {localizedVisitTitle}
                           </h4>
@@ -1819,7 +1824,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     {visitItems.length > 0 && visitSubtotal > 0 && (
                       <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
                         <span className="font-semibold text-slate-500 min-w-0 truncate">
-                          {localizedVisitTitle} · {copy.visitSubtotalLabel}
+                          {copy.visitSubtotalLabel}
                         </span>
                         <span className="font-extrabold text-slate-900 shrink-0 tabular-nums whitespace-nowrap">
                           {formatCurrency(visitSubtotal, plan?.currency, locale)}

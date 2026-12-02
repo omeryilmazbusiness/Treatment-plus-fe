@@ -677,7 +677,7 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       planAcceptedBadge: "Plan Approved",
       dearPrefix: "Dear",
       heroSubtitle:
-        "Your interactive clinical roadmap, tooth-by-tooth assessment, 3D simulation, and transparent investment summary.",
+        "Your personalized digital diagnosis and treatment plan.",
       kpiVisits: "Timeline",
       kpiProcedures: "Procedures",
       kpiDoctor: "Lead Clinician",
@@ -882,7 +882,7 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       planAcceptedBadge: "تمت الموافقة على الخطة",
       dearPrefix: "عزيزي",
       heroSubtitle:
-        "خارطة الطريق السريرية التفاعلية، التقييم لكل سن على حدة، المحاكاة ثلاثية الأبعاد، وملخص التكلفة الشفاف.",
+        "ملخص خطة التشخيص والعلاج الرقمية المخصصة لك.",
       kpiVisits: "الجدول الزمني",
       kpiProcedures: "الإجراءات",
       kpiDoctor: "الطبيب المسؤول",
@@ -1086,7 +1086,7 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       planAcceptedBadge: "План подтвержден",
       dearPrefix: "Уважаемый(ая)",
       heroSubtitle:
-        "Ваш интерактивный клинический маршрут, оценка каждого зуба, 3D-симуляция и прозрачный расчет стоимости.",
+        "Ваш персональный цифровой план диагностики и лечения.",
       kpiVisits: "График",
       kpiProcedures: "Процедуры",
       kpiDoctor: "Лечащий врач",
@@ -1289,7 +1289,7 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
     planAcceptedBadge: "Plan Onaylandı",
     dearPrefix: "Sayın",
     heroSubtitle:
-      "Ağız ve diş sağlığınız için hazırlanan dijital tanı özeti, interaktif diş haritası, 3D simülasyon ve şeffaf tedavi planınız.",
+      "Size özel dijital tanı ve tedavi planı özeti.",
     kpiVisits: "Tedavi Süreci",
     kpiProcedures: "İşlem Adedi",
     kpiDoctor: "Sorumlu Hekim",
