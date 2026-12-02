@@ -41,9 +41,11 @@ interface ScrollExperienceProps {
   canAccept: boolean;
   pdfHref: string;
   isPublicToken: boolean;
+  waUrl?: string;
   onOpen3D: () => void;
   onOpenAccept: () => void;
   onTrackPdf: () => void;
+  onTrackWhatsApp?: () => void;
 }
 
 interface ScrollCopy {
@@ -894,9 +896,11 @@ export function PresentationScrollExperience({
   canAccept,
   pdfHref,
   isPublicToken,
+  waUrl,
   onOpen3D,
   onOpenAccept,
   onTrackPdf,
+  onTrackWhatsApp,
 }: ScrollExperienceProps) {
   const isRtl = locale === "ar";
   const scrollCopy = useMemo(() => getScrollCopy(locale), [locale]);
@@ -909,11 +913,36 @@ export function PresentationScrollExperience({
   const targetProgressRef = useRef(0);
   const currentProgressRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+  const mobileNavRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const tick = () => {
+      const diff = targetProgressRef.current - currentProgressRef.current;
+      if (Math.abs(diff) > 0.0004) {
+        currentProgressRef.current += diff * 0.14;
+        setProgress(currentProgressRef.current);
+        rafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        currentProgressRef.current = targetProgressRef.current;
+        setProgress(currentProgressRef.current);
+        rafRef.current = null;
+      }
+    };
+
+    const scheduleTick = () => {
+      if (prefersReduced) {
+        currentProgressRef.current = targetProgressRef.current;
+        setProgress(targetProgressRef.current);
+        return;
+      }
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(tick);
+      }
+    };
 
     const computeScrollTarget = () => {
       const docEl = document.documentElement;
@@ -934,37 +963,40 @@ export function PresentationScrollExperience({
       }
       setActiveId((prev) => (prev === nextActive ? prev : nextActive));
 
-      if (prefersReduced) {
-        currentProgressRef.current = raw;
-        setProgress(raw);
-      }
-    };
-
-    const tick = () => {
-      const diff = targetProgressRef.current - currentProgressRef.current;
-      if (Math.abs(diff) > 0.0004) {
-        currentProgressRef.current += diff * 0.12;
-        setProgress(currentProgressRef.current);
-      }
-      rafRef.current = window.requestAnimationFrame(tick);
+      scheduleTick();
     };
 
     computeScrollTarget();
     window.addEventListener("scroll", computeScrollTarget, { passive: true });
     window.addEventListener("resize", computeScrollTarget, { passive: true });
 
-    if (!prefersReduced) {
-      rafRef.current = window.requestAnimationFrame(tick);
-    }
-
     return () => {
       window.removeEventListener("scroll", computeScrollTarget);
       window.removeEventListener("resize", computeScrollTarget);
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
     };
   }, [chapters]);
+
+  // Keep the active chapter pill centered in the mobile horizontal nav bar
+  useEffect(() => {
+    const container = mobileNavRef.current;
+    if (!container) return;
+    const activeBtn = container.querySelector<HTMLElement>(
+      `[data-chapter-pill="${activeId}"]`
+    );
+    if (!activeBtn) return;
+    const targetLeft =
+      activeBtn.offsetLeft -
+      container.clientWidth / 2 +
+      activeBtn.clientWidth / 2;
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: "smooth",
+    });
+  }, [activeId]);
 
   const activeChapter = useMemo(
     () => chapters.find((c) => c.id === activeId) || chapters[0],
@@ -1297,6 +1329,122 @@ export function PresentationScrollExperience({
           </div>
         </div>
       </aside>
+
+      {/* 5. MOBILE & TABLET HORIZONTAL CHAPTER NAV BAR (< xl) */}
+      <nav
+        aria-label={scrollCopy.journeyEyebrow}
+        className="xl:hidden sticky top-[56px] sm:top-[60px] z-30 border-b bg-white/92 backdrop-blur-md"
+        style={{ borderColor: theme.cardBorder }}
+      >
+        <div
+          ref={mobileNavRef}
+          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 py-2 sm:px-6 max-w-4xl mx-auto"
+        >
+          {chapters.map((ch) => {
+            const isActive = ch.id === activeId;
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                data-chapter-pill={ch.id}
+                onClick={() => handleJump(ch.id)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
+                  isActive
+                    ? "text-white shadow-xs"
+                    : "bg-slate-100/90 text-slate-600 hover:bg-slate-200/70"
+                }`}
+                style={
+                  isActive ? { backgroundColor: theme.primary } : undefined
+                }
+              >
+                <span
+                  className={`font-mono text-[9px] font-bold ${
+                    isActive ? "text-white/75" : "text-slate-400"
+                  }`}
+                >
+                  {ch.code}
+                </span>
+                <span>{ch.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* 6. MOBILE & TABLET STICKY BOTTOM ACTION BAR (< xl) */}
+      <div
+        className="xl:hidden fixed bottom-0 inset-x-0 z-40 border-t bg-white/95 backdrop-blur-xl shadow-[0_-8px_28px_-14px_rgba(15,23,42,0.18)]"
+        style={{
+          borderColor: theme.cardBorder,
+          paddingBottom: "env(safe-area-inset-bottom)",
+        }}
+      >
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+              {scrollCopy.totalShort}
+            </div>
+            <div
+              className="mt-0.5 text-sm sm:text-base font-black tracking-tight tabular-nums truncate"
+              style={{ color: theme.primary }}
+            >
+              {totalLabel}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <a
+              href={pdfHref}
+              target={isPublicToken ? "_blank" : undefined}
+              rel={isPublicToken ? "noreferrer" : undefined}
+              onClick={onTrackPdf}
+              title={scrollCopy.downloadPdf}
+              aria-label={scrollCopy.downloadPdf}
+              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition active:scale-95"
+            >
+              <Download className="size-4" />
+            </a>
+
+            {activeId === "simulation-3d" ? (
+              <button
+                type="button"
+                onClick={onOpen3D}
+                className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 text-xs font-bold text-slate-950 shadow-xs hover:bg-cyan-300 transition active:scale-95 whitespace-nowrap"
+              >
+                <Play className="size-3.5 fill-slate-950" />
+                <span>{scrollCopy.launch3D}</span>
+              </button>
+            ) : canAccept ? (
+              <button
+                type="button"
+                disabled={accepted}
+                onClick={onOpenAccept}
+                className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap transition ${
+                  accepted
+                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
+                    : "cursor-pointer text-white shadow-xs hover:brightness-110 active:scale-95"
+                }`}
+                style={accepted ? undefined : { backgroundColor: theme.primary }}
+              >
+                <CheckCircle2 className="size-3.5 shrink-0" />
+                <span>
+                  {accepted ? scrollCopy.acceptedLabel : scrollCopy.acceptPlan}
+                </span>
+              </button>
+            ) : waUrl ? (
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={onTrackWhatsApp}
+                className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition active:scale-95 whitespace-nowrap"
+              >
+                <span>WhatsApp</span>
+              </a>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </>
   );
 }

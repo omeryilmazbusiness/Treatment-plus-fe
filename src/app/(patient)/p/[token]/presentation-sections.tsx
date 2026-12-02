@@ -200,7 +200,7 @@ export function AboutClinicAndStatsSection({
   return (
     <section
       id="clinic-about"
-      className="overflow-hidden rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-6"
+      className="overflow-hidden rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5 sm:space-y-6"
       style={{ borderColor: theme.cardBorder }}
     >
       <div
@@ -256,11 +256,11 @@ export function AboutClinicAndStatsSection({
       >
         <div className={`grid ${gridColsClass} gap-px`}>
           {stats.map((st, idx) => (
-            <div
-              key={`${st.label}-${idx}`}
-              className="flex flex-col justify-center px-4 py-4 sm:px-5 sm:py-5 bg-white/95"
-              style={{ backgroundColor: theme.surfaceBg }}
-            >
+              <div
+                key={`${st.label}-${idx}`}
+                className="flex flex-col justify-center px-3.5 py-3.5 sm:px-5 sm:py-5 bg-white/95 min-w-0"
+                style={{ backgroundColor: theme.surfaceBg }}
+              >
               <div
                 className="text-lg sm:text-xl font-extrabold tracking-tight leading-none"
                 style={{ color: accentColor }}
@@ -490,14 +490,14 @@ export function ClinicalDiagnosisSummary({
           ].map((jaw) => (
             <div
               key={jaw.title}
-              className="rounded-2xl border border-slate-200/70 bg-slate-50/50 p-3.5 space-y-2"
+              className="rounded-2xl border border-slate-200/70 bg-slate-50/50 p-3 sm:p-3.5 space-y-2"
             >
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 pb-1 border-b border-slate-200/70">
                 {jaw.title}
               </div>
-              <div className="grid grid-cols-2 gap-x-4 text-[11px]">
+              <div className="grid grid-cols-2 gap-x-2.5 sm:gap-x-4 text-[11px]">
                 {[jaw.left, jaw.right].map((col, cIdx) => (
-                  <div key={cIdx} className="divide-y divide-slate-200/60">
+                  <div key={cIdx} className="divide-y divide-slate-200/60 min-w-0">
                     {col.map((t) => {
                       const cond = toothConditions[t] || "intact";
                       const meta = statusMap[cond];
@@ -507,14 +507,14 @@ export function ClinicalDiagnosisSummary({
                           key={t}
                           type="button"
                           onClick={() => onSelectTooth(t)}
-                          className={`w-full cursor-pointer py-1.5 px-1 flex items-center justify-between text-left hover:bg-white rounded transition ${
+                          className={`w-full cursor-pointer py-1.5 px-1 flex items-center justify-between gap-1.5 text-left hover:bg-white rounded transition ${
                             isIntact
                               ? "text-slate-400"
                               : "text-slate-900 font-semibold"
                           }`}
                         >
-                          <span className="font-mono">{t}</span>
-                          <span className="inline-flex items-center gap-1.5 truncate">
+                          <span className="font-mono shrink-0">{t}</span>
+                          <span className="inline-flex items-center gap-1 min-w-0 truncate">
                             <span
                               className="size-1.5 rounded-full shrink-0"
                               style={{ backgroundColor: meta.dotColor }}
@@ -562,11 +562,11 @@ export function ClinicalDiagnosisSummary({
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/92 p-4 sm:p-6 backdrop-blur-md"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/92 p-2 sm:p-6 backdrop-blur-md"
             onClick={() => setXrayZoomOpen(false)}
           >
             <div
-              className="relative flex w-full max-w-5xl max-h-[92vh] flex-col overflow-hidden rounded-3xl border border-white/15 bg-slate-950 shadow-2xl"
+              className="relative flex w-full max-w-5xl max-h-[92dvh] flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-white/15 bg-slate-950 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-slate-900/90 px-4 py-3 sm:px-5">
@@ -576,17 +576,17 @@ export function ClinicalDiagnosisSummary({
                 <button
                   type="button"
                   onClick={() => setXrayZoomOpen(false)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 transition"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 transition"
                 >
                   <X className="size-4" />
                   <span>{copy.closeLabel}</span>
                 </button>
               </div>
-              <div className="flex flex-1 items-center justify-center overflow-auto bg-black p-3 sm:p-5">
+              <div className="flex flex-1 items-center justify-center overflow-auto touch-pinch-zoom bg-black p-2 sm:p-5">
                 <img
                   src={`/api/media/${xrayKey}`}
                   alt={copy.xrayLabel}
-                  className="max-h-[78vh] w-full object-contain rounded-xl"
+                  className="max-h-[78dvh] w-full object-contain rounded-xl"
                 />
               </div>
             </div>
@@ -618,7 +618,7 @@ export function TreatmentGuidesAndCareSection({
   return (
     <section
       id="treatment-guide"
-      className="rounded-3xl border bg-white p-5 sm:p-7 shadow-xs space-y-5"
+      className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs space-y-5"
       style={{ borderColor: theme.cardBorder }}
     >
       {/* Header */}
@@ -821,7 +821,7 @@ export function TargetSmileSection({
 
   return (
     <section
-      className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-5"
+      className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5"
       style={{ borderColor: theme.cardBorder }}
     >
       <div className="flex flex-col md:flex-row gap-6 md:items-center">
@@ -974,7 +974,7 @@ export function ClinicExperienceShowcase({
   return (
     <section
       id="clinic-experience"
-      className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-5"
+      className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5"
       style={{ borderColor: theme.cardBorder }}
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
@@ -988,7 +988,7 @@ export function ClinicExperienceShowcase({
         </div>
 
         {/* Minimalist Segmented Tabs */}
-        <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-slate-100/90 p-1 self-start sm:self-auto">
+        <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex gap-1 rounded-2xl bg-slate-100/90 p-1">
           {tabs.map((t) => {
             const Icon = t.icon;
             const isActive = activeTab === t.id;
@@ -997,14 +997,14 @@ export function ClinicExperienceShowcase({
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex cursor-pointer items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition min-w-0 ${
                   isActive
                     ? "bg-white text-slate-900 shadow-2xs"
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                <Icon className="size-3.5" />
-                <span>{t.label}</span>
+                <Icon className="size-3.5 shrink-0" />
+                <span className="truncate">{t.label}</span>
               </button>
             );
           })}
@@ -1049,19 +1049,19 @@ export function ClinicExperienceShowcase({
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
             {currentContent.stats.map((st, idx) => (
               <div
                 key={idx}
-                className="rounded-2xl bg-slate-50/80 border border-slate-100 p-3 text-center"
+                className="rounded-2xl bg-slate-50/80 border border-slate-100 p-2.5 sm:p-3 text-center min-w-0"
               >
                 <div
-                  className="text-sm sm:text-base font-extrabold"
+                  className="text-xs sm:text-base font-extrabold leading-tight break-words"
                   style={{ color: accentColor }}
                 >
                   {st.value}
                 </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5 leading-snug">
+                <div className="text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-normal sm:tracking-wider text-slate-500 mt-1 leading-snug break-words">
                   {st.label}
                 </div>
               </div>
@@ -1120,7 +1120,7 @@ export function ContactAndLegalFooter({
   return (
     <footer
       id="clinic-contact"
-      className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-5"
+      className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5"
       style={{ borderColor: theme.cardBorder }}
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">

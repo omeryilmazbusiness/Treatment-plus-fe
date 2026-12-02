@@ -10,7 +10,6 @@ import {
   Info,
   Layers,
   Loader2,
-  MessageCircle,
   Phone,
   Play,
   ShieldCheck,
@@ -670,13 +669,21 @@ export function PatientPresentationClient({ data, token }: Props) {
   };
 
   useEffect(() => {
-    if (!show3DModal) return;
+    if (!show3DModal && !showAcceptModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShow3DModal(false);
+      if (e.key === "Escape") {
+        if (show3DModal) setShow3DModal(false);
+        if (showAcceptModal && !acceptLoading) setShowAcceptModal(false);
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [show3DModal]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [show3DModal, showAcceptModal, acceptLoading]);
 
   const mappedVisits = useMemo<StudioVisit[]>(() => {
     return visits.map((v, idx) => ({
@@ -909,14 +916,80 @@ export function PatientPresentationClient({ data, token }: Props) {
     ? `/api/public/plans/${token}/pdf?locale=${encodeURIComponent(locale)}`
     : "/ornekler/classic";
 
+  const swipeHintText =
+    locale === "en"
+      ? "Swipe sideways to explore all 32 teeth"
+      : locale === "ar"
+        ? "اسحب جانبيًا لاستكشاف جميع الأسنان"
+        : locale === "ru"
+          ? "Проведите вбок, чтобы увидеть все зубы"
+          : "Tüm dişleri görmek için yana kaydırın";
+
   return (
     <div
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
-      className="relative min-h-screen overflow-x-clip text-slate-900 selection:bg-slate-900 selection:text-white pb-20 font-sans scroll-smooth"
+      className="relative min-h-screen overflow-x-clip text-slate-900 selection:bg-slate-900 selection:text-white pb-[calc(5.5rem+env(safe-area-inset-bottom))] xl:pb-20 font-sans scroll-smooth"
       style={{ backgroundColor: webTheme.pageBg }}
     >
-      {/* SCROLL-CHOREOGRAPHED SIDE RAILS, AMBIENT PARALLAX & CONTEXTUAL VISUAL STAGE */}
+      {/* 1. STICKY MINIMALIST HEADER */}
+      <header
+        className="sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b transition-all"
+        style={{ borderColor: webTheme.cardBorder }}
+      >
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 min-h-[56px] sm:min-h-[60px] py-2 sm:py-2.5 flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            {clinic?.logo_key ? (
+              <img
+                src={`/api/media/${clinic.logo_key}`}
+                alt={clinicDisplayName}
+                className="h-8 sm:h-9 w-auto max-w-[96px] sm:max-w-[130px] shrink-0 object-contain rounded-lg"
+              />
+            ) : (
+              <div
+                className="size-8.5 sm:size-9 shrink-0 rounded-xl font-bold text-xs flex items-center justify-center shadow-xs tracking-wider"
+                style={{
+                  background: webTheme.bannerBg,
+                  color: webTheme.bannerText,
+                }}
+              >
+                {clinicDisplayName.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h1 className="text-[13px] sm:text-sm font-bold text-slate-900 leading-tight truncate">
+                  {clinicDisplayName}
+                </h1>
+                <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-semibold text-emerald-700 border border-emerald-200/60">
+                  {copy.verified}
+                </span>
+              </div>
+              {localizedSlogan && (
+                <p className="text-[10.5px] sm:text-[11px] text-slate-500 font-normal truncate">
+                  {localizedSlogan}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {cleanPhone && (
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <a
+                href={`tel:${cleanPhone}`}
+                onClick={() => handleTrackCTA("phone_header")}
+                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-2xs"
+                title={copy.phoneLabel}
+                aria-label={copy.phoneLabel}
+              >
+                <Phone className="size-4 sm:size-3.5" />
+              </a>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* SCROLL-CHOREOGRAPHED SIDE RAILS (DESKTOP), CHAPTER BAR & STICKY CTA BAR (MOBILE) */}
       <PresentationScrollExperience
         theme={webTheme}
         locale={locale}
@@ -929,85 +1002,19 @@ export function PatientPresentationClient({ data, token }: Props) {
         canAccept={Boolean(token && cta.enable_acceptance !== false)}
         pdfHref={publicPdfHref}
         isPublicToken={Boolean(token)}
+        waUrl={waUrl}
         onOpen3D={handleOpen3D}
         onOpenAccept={() => setShowAcceptModal(true)}
         onTrackPdf={handleTrackPdfDownload}
+        onTrackWhatsApp={() => handleTrackCTA("whatsapp_bottom")}
       />
 
-      {/* 1. STICKY MINIMALIST HEADER + QUICK-JUMP SECTION NAV */}
-      <header
-        className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b transition-all"
-        style={{ borderColor: webTheme.cardBorder }}
-      >
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {clinic?.logo_key ? (
-              <img
-                src={`/api/media/${clinic.logo_key}`}
-                alt={clinicDisplayName}
-                className="h-9 w-auto max-w-[130px] object-contain rounded-lg"
-              />
-            ) : (
-              <div
-                className="size-9 shrink-0 rounded-xl font-bold text-xs flex items-center justify-center shadow-xs tracking-wider"
-                style={{
-                  background: webTheme.bannerBg,
-                  color: webTheme.bannerText,
-                }}
-              >
-                {clinicDisplayName.slice(0, 2).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h1 className="text-sm font-bold text-slate-900 leading-tight truncate">
-                  {clinicDisplayName}
-                </h1>
-                <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/60">
-                  {copy.verified}
-                </span>
-              </div>
-              {localizedSlogan && (
-                <p className="text-[11px] text-slate-500 font-normal truncate max-w-[180px] sm:max-w-xs">
-                  {localizedSlogan}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {waUrl && (
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => handleTrackCTA("whatsapp_header")}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition active:scale-95"
-              >
-                <MessageCircle className="size-3.5" />
-                <span className="hidden sm:inline">{copy.whatsappCta}</span>
-              </a>
-            )}
-            {cleanPhone && (
-              <a
-                href={`tel:${cleanPhone}`}
-                onClick={() => handleTrackCTA("phone_header")}
-                className="inline-flex size-8.5 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-2xs"
-                title={copy.phoneLabel}
-              >
-                <Phone className="size-3.5" />
-              </a>
-            )}
-          </div>
-        </div>
-      </header>
-
       {/* MAIN CONTAINER — Follows Exact PDF Booklet Page Flow (Pages 1 → 24) */}
-      <main className="relative z-10 max-w-4xl mx-auto px-4 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
+      <main className="relative z-10 max-w-4xl mx-auto px-3 sm:px-4 pt-4 sm:pt-8 space-y-5 sm:space-y-8">
         {/* PAGE 1: COVER / HERO PATIENT CARD */}
         <section
           id="overview"
-          className="scroll-mt-24 relative overflow-hidden rounded-3xl border bg-white shadow-xs"
+          className="scroll-mt-32 xl:scroll-mt-24 relative overflow-hidden rounded-2xl sm:rounded-3xl border bg-white shadow-xs"
           style={{ borderColor: webTheme.cardBorder }}
         >
           <div
@@ -1020,7 +1027,7 @@ export function PatientPresentationClient({ data, token }: Props) {
           <ThemeHeroMotif theme={webTheme} />
 
           {clinic?.cover_key && (
-            <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-slate-900">
+            <div className="relative h-32 sm:h-44 w-full overflow-hidden bg-slate-900">
               <img
                 src={`/api/media/${clinic.cover_key}`}
                 alt={clinicDisplayName}
@@ -1030,25 +1037,25 @@ export function PatientPresentationClient({ data, token }: Props) {
             </div>
           )}
 
-          <div className="relative p-6 sm:p-8">
+          <div className="relative p-4 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider"
                   style={{
                     backgroundColor: webTheme.badgeBg,
                     color: webTheme.badgeText,
                   }}
                 >
                   <Sparkles
-                    className="size-3.5"
+                    className="size-3 sm:size-3.5 shrink-0"
                     style={{ color: webTheme.accent }}
                   />
                   {copy.personalizedBadge}
                 </span>
                 {accepted && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
-                    <CheckCircle2 className="size-3.5 text-emerald-600" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold text-emerald-800">
+                    <CheckCircle2 className="size-3 sm:size-3.5 text-emerald-600" />
                     {copy.planAcceptedBadge}
                   </span>
                 )}
@@ -1062,7 +1069,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               )}
             </div>
 
-            <h2 className="mt-3 text-2xl sm:text-3xl text-slate-900 font-extrabold tracking-tight">
+            <h2 className="mt-3 text-xl sm:text-3xl text-slate-900 font-extrabold tracking-tight break-words">
               {copy.dearPrefix} {patientDisplayName}
             </h2>
             {plan?.title && (
@@ -1077,36 +1084,36 @@ export function PatientPresentationClient({ data, token }: Props) {
               {copy.heroSubtitle}
             </p>
 
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 border-t border-slate-100">
-              <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
+            <div className="mt-5 sm:mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-4 sm:pt-5 border-t border-slate-100">
+              <div className="rounded-2xl bg-slate-50/80 p-3 sm:p-3.5 border border-slate-100 min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {copy.kpiVisits}
                 </span>
-                <p className="mt-1 text-sm font-bold text-slate-900">
+                <p className="mt-1 text-[13px] sm:text-sm font-bold text-slate-900">
                   {visits.length > 0
                     ? `${visits.length} ${copy.sessionsUnit}`
                     : copy.planning}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
+              <div className="rounded-2xl bg-slate-50/80 p-3 sm:p-3.5 border border-slate-100 min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {copy.kpiProcedures}
                 </span>
-                <p className="mt-1 text-sm font-bold text-slate-900">
+                <p className="mt-1 text-[13px] sm:text-sm font-bold text-slate-900">
                   {allItems.length > 0
                     ? `${allItems.length} ${copy.proceduresUnit}`
                     : copy.inReview}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100">
+              <div className="rounded-2xl bg-slate-50/80 p-3 sm:p-3.5 border border-slate-100 min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {resolvedDoctors.length > 1
                     ? copy.leadCliniciansLabel
                     : copy.kpiDoctor}
                 </span>
-                <p className="mt-1 text-sm font-bold text-slate-900 leading-snug">
+                <p className="mt-1 text-[13px] sm:text-sm font-bold text-slate-900 leading-snug break-words">
                   {resolvedDoctors.length > 0
                     ? resolvedDoctors
                         .map((d) => d.name?.trim())
@@ -1117,7 +1124,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               </div>
 
               <div
-                className="rounded-2xl p-3.5 shadow-xs"
+                className="rounded-2xl p-3 sm:p-3.5 shadow-xs min-w-0"
                 style={{
                   background: webTheme.bannerBg,
                   color: webTheme.bannerText,
@@ -1129,7 +1136,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 >
                   {copy.kpiTotal}
                 </span>
-                <p className="mt-1 text-sm sm:text-base font-extrabold">
+                <p className="mt-1 text-[13px] sm:text-base font-extrabold tabular-nums whitespace-nowrap">
                   {formatCurrency(plan?.totals_grand, plan?.currency, locale)}
                 </p>
               </div>
@@ -1143,7 +1150,7 @@ export function PatientPresentationClient({ data, token }: Props) {
           clinic?.coordinator_key) && (
           <section
             id="welcome"
-            className="scroll-mt-24 rounded-3xl border bg-white p-6 sm:p-7 shadow-xs space-y-4"
+            className="scroll-mt-32 xl:scroll-mt-24 rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs space-y-4"
             style={{ borderColor: webTheme.cardBorder }}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -1208,7 +1215,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         )}
 
         {/* PAGES 4–7: ABOUT CLINIC, STATS & LEAD DOCTOR(S) */}
-        <div id="clinic-team" className="scroll-mt-24 space-y-6 sm:space-y-8">
+        <div id="clinic-team" className="scroll-mt-32 xl:scroll-mt-24 space-y-5 sm:space-y-8">
         <AboutClinicAndStatsSection
           clinic={clinic}
           copy={copy}
@@ -1218,7 +1225,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         {/* PAGES 6 & 7: LEAD DOCTOR(S) & SPECIALIST TEAM (Resolved via resolvePdfDoctors) */}
         {resolvedDoctors.length > 0 && (
           <section
-            className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-5"
+            className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5"
             style={{ borderColor: webTheme.cardBorder }}
           >
             {resolvedDoctors.length > 1 ? (
@@ -1340,11 +1347,11 @@ export function PatientPresentationClient({ data, token }: Props) {
         {/* PAGES 8 & 9: ANATOMICAL FDI ODONTOGRAM + VISIT PROGRESSION + DIAGNOSIS + X-RAY */}
         <section
           id="dental-map"
-          className="scroll-mt-24 overflow-hidden rounded-3xl border bg-white p-5 sm:p-8 shadow-xs space-y-6"
+          className="scroll-mt-32 xl:scroll-mt-24 overflow-hidden rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5 sm:space-y-6"
           style={{ borderColor: webTheme.cardBorder }}
         >
           {/* Section Header + Clean Segmented View Switcher */}
-          <div className="space-y-4">
+          <div className="space-y-3.5 sm:space-y-4">
             <div className="flex items-start gap-3">
               <span
                 className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white mt-0.5"
@@ -1363,11 +1370,11 @@ export function PatientPresentationClient({ data, token }: Props) {
             </div>
 
             {/* Progression Filter Segmented Bar (Chronological: Diagnosis → Visits → Final) */}
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100/80 p-1">
+            <div className="no-scrollbar flex w-full sm:w-auto sm:inline-flex items-center gap-1 overflow-x-auto sm:flex-wrap rounded-xl bg-slate-100/80 p-1">
               <button
                 type="button"
                 onClick={() => setSelectedVisitFilter("diagnosis")}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                className={`shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                   selectedVisitFilter === "diagnosis"
                     ? "text-white shadow-2xs"
                     : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
@@ -1387,7 +1394,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     key={v.id || idx}
                     type="button"
                     onClick={() => setSelectedVisitFilter(v.id)}
-                    className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                    className={`shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                       isCurrent
                         ? "text-white shadow-2xs"
                         : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
@@ -1406,7 +1413,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 <button
                   type="button"
                   onClick={() => setSelectedVisitFilter("all")}
-                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                  className={`shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                     selectedVisitFilter === "all"
                       ? "text-white shadow-2xs"
                       : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
@@ -1426,7 +1433,7 @@ export function PatientPresentationClient({ data, token }: Props) {
           {/* Unified Interactive Odontogram Card (Minimal Legend + Arches + Docked Inspector) */}
           <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-slate-50/40">
             {/* Minimal Inline Legend */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-slate-100 bg-white px-4 sm:px-6 py-3">
+            <div className="flex flex-wrap items-center gap-x-3.5 sm:gap-x-4 gap-y-1.5 border-b border-slate-100 bg-white px-3.5 sm:px-6 py-2.5 sm:py-3">
               {LEGEND_KEYS.filter(
                 (k) =>
                   k === "intact" ||
@@ -1455,9 +1462,16 @@ export function PatientPresentationClient({ data, token }: Props) {
               })}
             </div>
 
+            {/* Mobile horizontal scroll affordance hint */}
+            <div className="sm:hidden flex items-center justify-center gap-1.5 bg-slate-100/70 px-3 py-1.5 text-[10px] font-semibold text-slate-500 border-b border-slate-200/50">
+              <span>←</span>
+              <span>{swipeHintText}</span>
+              <span>→</span>
+            </div>
+
             {/* Anatomical FDI Arch Canvas */}
-            <div className="overflow-x-auto px-3 py-4 sm:px-6 sm:py-5">
-              <div className="min-w-[640px]">
+            <div className="overflow-x-auto touch-pan-x px-3 py-3.5 sm:px-6 sm:py-5">
+              <div className="min-w-[540px] sm:min-w-[640px]">
                 <div className="mb-1.5 flex items-center justify-center">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
                     {copy.upperJaw}
@@ -1535,13 +1549,13 @@ export function PatientPresentationClient({ data, token }: Props) {
                       toothTreatmentsMap[selectedTooth].map((proc, pIdx) => (
                         <div
                           key={pIdx}
-                          className="inline-flex items-center gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-1.5 text-xs font-semibold text-slate-800"
+                          className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 max-w-full rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-1.5 text-xs font-semibold text-slate-800"
                         >
                           <CheckCircle2
                             className="size-3.5 shrink-0"
                             style={{ color: brandPrimary }}
                           />
-                          <span>{proc.treatmentName}</span>
+                          <span className="break-words">{proc.treatmentName}</span>
                           <span className="text-[11px] font-normal text-slate-400">
                             · {proc.visitTitle}
                           </span>
@@ -1576,9 +1590,9 @@ export function PatientPresentationClient({ data, token }: Props) {
         </section>
 
         {/* PAGES 10 & 12: SEQUENCED TREATMENT VISITS TIMELINE */}
-        <section id="visits-plan" className="scroll-mt-24 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
+        <section id="visits-plan" className="scroll-mt-32 xl:scroll-mt-24 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-bold text-slate-900">
                 {copy.visitsSectionTitle}
               </h3>
@@ -1586,7 +1600,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 {copy.visitsSectionSubtitle}
               </p>
             </div>
-            <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs">
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 shadow-2xs">
               {visits.length > 0
                 ? `${visits.length} ${copy.stagedSessionsUnit}`
                 : `${allItems.length} ${copy.proceduresUnit}`}
@@ -1596,7 +1610,7 @@ export function PatientPresentationClient({ data, token }: Props) {
           <div className="space-y-4">
             {visits.length === 0 ? (
               <div
-                className="rounded-3xl border bg-white p-6 shadow-xs space-y-3"
+                className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-6 shadow-xs space-y-3"
                 style={{ borderColor: webTheme.cardBorder }}
               >
                 <h4 className="text-sm font-bold text-slate-900">
@@ -1621,31 +1635,37 @@ export function PatientPresentationClient({ data, token }: Props) {
                           key={item.id || iIdx}
                           className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 sm:p-4 gap-2 text-xs"
                         >
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                               <span className="font-bold text-slate-900 text-xs sm:text-sm">
                                 {item.treatment_name || copy.treatmentFallback}
                               </span>
                               {teeth.length > 0 && (
                                 <span
-                                  className="rounded-md text-white px-2 py-0.5 font-mono text-[11px] font-bold"
+                                  className="rounded-md text-white px-2 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-bold"
                                   style={{ backgroundColor: brandPrimary }}
                                 >
                                   {copy.toothPrefix} {teeth.join(", ")}
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="hidden sm:block text-[11px] text-slate-400">
                               {item.quantity || 1} {copy.qtyUnit} ×{" "}
                               {formatCurrency(item.unit_price, plan?.currency, locale)}
                             </p>
                           </div>
-                          <div className="text-right sm:shrink-0 font-extrabold text-slate-900 text-xs sm:text-sm">
-                            {formatCurrency(
-                              (item.unit_price || 0) * (item.quantity || 1),
-                              plan?.currency,
-                              locale
-                            )}
+                          <div className="flex items-center justify-between gap-2 pt-2 mt-0.5 border-t border-slate-200/60 sm:border-0 sm:pt-0 sm:mt-0 sm:justify-end sm:shrink-0">
+                            <span className="sm:hidden text-[11px] text-slate-400">
+                              {item.quantity || 1} {copy.qtyUnit} ×{" "}
+                              {formatCurrency(item.unit_price, plan?.currency, locale)}
+                            </span>
+                            <span className="font-extrabold text-slate-900 text-xs sm:text-sm tabular-nums whitespace-nowrap">
+                              {formatCurrency(
+                                (item.unit_price || 0) * (item.quantity || 1),
+                                plan?.currency,
+                                locale
+                              )}
+                            </span>
                           </div>
                         </div>
                       );
@@ -1680,18 +1700,18 @@ export function PatientPresentationClient({ data, token }: Props) {
                 return (
                   <div
                     key={visit.id || vIdx}
-                    className="overflow-hidden rounded-3xl border bg-white p-5 sm:p-7 shadow-xs space-y-4"
+                    className="overflow-hidden rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs space-y-4"
                     style={{ borderColor: webTheme.cardBorder }}
                   >
-                    <div className="flex flex-wrap items-start justify-between pb-3.5 border-b border-slate-100 gap-3">
-                      <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-start justify-between pb-3.5 border-b border-slate-100 gap-2.5 sm:gap-3">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                         <div
                           className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white font-mono text-sm font-bold"
                           style={{ backgroundColor: brandPrimary }}
                         >
                           {vIdx + 1}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                             {localizedPhase}
                           </span>
@@ -1700,14 +1720,14 @@ export function PatientPresentationClient({ data, token }: Props) {
                           </h4>
                         </div>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2 flex-wrap justify-end">
+                      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 flex-wrap">
                         {visitDateLabel && (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 rounded-lg bg-slate-50 px-2.5 py-1 border border-slate-200">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 rounded-lg bg-slate-50 px-2.5 py-1 border border-slate-200">
                             <Calendar className="size-3.5 text-slate-400" />
                             <span>{visitDateLabel}</span>
                           </span>
                         )}
-                        <span className="text-xs font-bold text-slate-600 rounded-lg bg-slate-50 px-2.5 py-1 border border-slate-200">
+                        <span className="text-[11px] sm:text-xs font-bold text-slate-600 rounded-lg bg-slate-50 px-2.5 py-1 border border-slate-200">
                           {visitItems.length} {copy.proceduresUnit}
                         </span>
                       </div>
@@ -1741,14 +1761,14 @@ export function PatientPresentationClient({ data, token }: Props) {
                               key={item.id || iIdx}
                               className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 sm:p-4 gap-2 text-xs hover:border-slate-200 transition"
                             >
-                              <div className="space-y-1">
-                                <div className="flex flex-wrap items-center gap-2">
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                   <span className="font-bold text-slate-900 text-xs sm:text-sm">
                                     {item.treatment_name || copy.treatmentFallback}
                                   </span>
                                   {teeth.length > 0 && (
                                     <span
-                                      className="rounded-md text-white px-2 py-0.5 font-mono text-[11px] font-bold"
+                                      className="rounded-md text-white px-2 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-bold"
                                       style={{ backgroundColor: brandPrimary }}
                                     >
                                       {copy.toothPrefix} {teeth.join(", ")}
@@ -1765,7 +1785,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                                     {item.description}
                                   </p>
                                 )}
-                                <p className="text-[11px] text-slate-400">
+                                <p className="hidden sm:block text-[11px] text-slate-400">
                                   {item.quantity || 1} {copy.qtyUnit}
                                   {!item.is_package && item.unit_price
                                     ? ` · ${copy.unitPriceLabel}: ${formatCurrency(item.unit_price, plan?.currency, locale)}`
@@ -1773,14 +1793,22 @@ export function PatientPresentationClient({ data, token }: Props) {
                                 </p>
                               </div>
 
-                              <div className="text-right sm:shrink-0 font-extrabold text-slate-900 text-xs sm:text-sm">
-                                {item.is_package
-                                  ? copy.packageIncludedPrice
-                                  : formatCurrency(
-                                      (item.unit_price || 0) * (item.quantity || 1),
-                                      plan?.currency,
-                                      locale
-                                    )}
+                              <div className="flex items-center justify-between gap-2 pt-2 mt-0.5 border-t border-slate-200/60 sm:border-0 sm:pt-0 sm:mt-0 sm:justify-end sm:shrink-0">
+                                <span className="sm:hidden text-[11px] text-slate-400">
+                                  {item.quantity || 1} {copy.qtyUnit}
+                                  {!item.is_package && item.unit_price
+                                    ? ` · ${formatCurrency(item.unit_price, plan?.currency, locale)}`
+                                    : ""}
+                                </span>
+                                <span className="font-extrabold text-slate-900 text-xs sm:text-sm tabular-nums whitespace-nowrap">
+                                  {item.is_package
+                                    ? copy.packageIncludedPrice
+                                    : formatCurrency(
+                                        (item.unit_price || 0) * (item.quantity || 1),
+                                        plan?.currency,
+                                        locale
+                                      )}
+                                </span>
                               </div>
                             </div>
                           );
@@ -1789,11 +1817,11 @@ export function PatientPresentationClient({ data, token }: Props) {
                     </div>
 
                     {visitItems.length > 0 && visitSubtotal > 0 && (
-                      <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-                        <span className="font-semibold text-slate-500">
+                      <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+                        <span className="font-semibold text-slate-500 min-w-0 truncate">
                           {localizedVisitTitle} · {copy.visitSubtotalLabel}
                         </span>
-                        <span className="font-extrabold text-slate-900">
+                        <span className="font-extrabold text-slate-900 shrink-0 tabular-nums whitespace-nowrap">
                           {formatCurrency(visitSubtotal, plan?.currency, locale)}
                         </span>
                       </div>
@@ -1832,14 +1860,14 @@ export function PatientPresentationClient({ data, token }: Props) {
 
             return (
               <div
-                className="rounded-3xl border bg-white p-5 sm:p-7 shadow-xs space-y-3"
+                className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs space-y-3"
                 style={{ borderColor: webTheme.cardBorder }}
               >
-                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100">
                   <h4 className="text-sm sm:text-base font-bold text-slate-900">
                     {copy.grandSummaryTitle}
                   </h4>
-                  <span className="text-[11px] font-semibold text-slate-400">
+                  <span className="text-[11px] font-semibold text-slate-400 shrink-0">
                     {visits.length > 0
                       ? `${visits.length} ${copy.sessionsUnit}`
                       : `${allItems.length} ${copy.proceduresUnit}`}
@@ -1861,21 +1889,21 @@ export function PatientPresentationClient({ data, token }: Props) {
                       return (
                         <div
                           key={v.id || vIdx}
-                          className="flex items-center justify-between text-xs text-slate-500"
+                          className="flex items-center justify-between gap-3 text-xs text-slate-500"
                         >
-                          <span>
+                          <span className="min-w-0 truncate">
                             {localizeVisitLabel(v.title, vIdx, "visit", locale)}
                           </span>
-                          <span className="font-semibold text-slate-700">
+                          <span className="font-semibold text-slate-700 shrink-0 tabular-nums whitespace-nowrap">
                             {formatCurrency(sub, plan?.currency, locale)}
                           </span>
                         </div>
                       );
                     })}
 
-                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs sm:text-sm text-slate-600">
+                  <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-slate-100 text-xs sm:text-sm text-slate-600">
                     <span className="font-semibold">{copy.subtotalLabel}</span>
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-slate-900 shrink-0 tabular-nums whitespace-nowrap">
                       {formatCurrency(subtotalAmount, plan?.currency, locale)}
                     </span>
                   </div>
@@ -1884,31 +1912,31 @@ export function PatientPresentationClient({ data, token }: Props) {
                     discountItems.map((d, dIdx) => (
                       <div
                         key={d.id || dIdx}
-                        className="flex items-center justify-between text-xs sm:text-sm text-emerald-700"
+                        className="flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-700"
                       >
-                        <span className="font-medium">
+                        <span className="font-medium min-w-0">
                           {d.label || copy.specialDiscountLabel}
                         </span>
-                        <span className="font-bold">
+                        <span className="font-bold shrink-0 tabular-nums whitespace-nowrap">
                           -{formatCurrency(d.amount, plan?.currency, locale)}
                         </span>
                       </div>
                     ))
                   ) : totalDiscountAmount > 0 ? (
-                    <div className="flex items-center justify-between text-xs sm:text-sm text-emerald-700">
+                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-700">
                       <span className="font-medium">{copy.specialDiscountLabel}</span>
-                      <span className="font-bold">
+                      <span className="font-bold shrink-0 tabular-nums whitespace-nowrap">
                         -{formatCurrency(totalDiscountAmount, plan?.currency, locale)}
                       </span>
                     </div>
                   ) : null}
 
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200/80">
                     <span className="text-sm sm:text-base font-bold text-slate-900">
                       {copy.grandTotalLabel}
                     </span>
                     <span
-                      className="text-base sm:text-xl font-extrabold tracking-tight"
+                      className="text-base sm:text-xl font-extrabold tracking-tight shrink-0 tabular-nums whitespace-nowrap"
                       style={{ color: brandPrimary }}
                     >
                       {formatCurrency(grandTotalAmount, plan?.currency, locale)}
@@ -1923,7 +1951,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         {/* PAGE 14: 3D INTERACTIVE SIMULATION */}
         <section
           id="simulation-3d"
-          className="scroll-mt-24 relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 p-6 sm:p-8 text-white shadow-lg"
+          className="scroll-mt-32 xl:scroll-mt-24 relative overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 p-5 sm:p-8 text-white shadow-lg"
         >
           <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="space-y-2 max-w-xl">
@@ -1970,7 +1998,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         </section>
 
         {/* PAGES 11, 13 & TREATMENT INFO: GUIDES, ALL-ON-4, PERMANENT BRIDGE, MATERIALS & CARE */}
-        <div id="smile-showcase" className="scroll-mt-24 space-y-6 sm:space-y-8">
+        <div id="smile-showcase" className="scroll-mt-32 xl:scroll-mt-24 space-y-5 sm:space-y-8">
         <TreatmentGuidesAndCareSection
           guides={bookletConfig.treatmentGuides}
           showAllOn4={bookletConfig.showAllOn4}
@@ -2077,22 +2105,22 @@ export function PatientPresentationClient({ data, token }: Props) {
         {/* INVESTMENT SUMMARY + DIGITAL ACCEPTANCE + PDF DOWNLOAD */}
         <section
           id="investment-summary"
-          className="scroll-mt-24 rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-5"
+          className="scroll-mt-32 xl:scroll-mt-24 rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5"
           style={{ borderColor: webTheme.cardBorder }}
         >
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2 min-w-0">
               <span
-                className="flex size-7 items-center justify-center rounded-lg text-white"
+                className="flex size-7 shrink-0 items-center justify-center rounded-lg text-white"
                 style={{ backgroundColor: brandPrimary }}
               >
                 <FileText className="size-3.5" />
               </span>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900 truncate">
                 {copy.investmentTitle}
               </h3>
             </div>
-            <span className="text-xs font-semibold text-slate-400">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-400 shrink-0">
               {copy.vatIncludedBadge}
             </span>
           </div>
@@ -2110,21 +2138,21 @@ export function PatientPresentationClient({ data, token }: Props) {
                 return (
                   <div
                     key={v.id || vIdx}
-                    className="flex justify-between py-0.5 text-slate-500 text-xs"
+                    className="flex justify-between gap-3 py-0.5 text-slate-500 text-xs"
                   >
-                    <span>
+                    <span className="min-w-0 truncate">
                       {localizeVisitLabel(v.title, vIdx, "visit", locale)}
                     </span>
-                    <span className="font-medium text-slate-700">
+                    <span className="font-medium text-slate-700 shrink-0 tabular-nums whitespace-nowrap">
                       {formatCurrency(sub, plan?.currency, locale)}
                     </span>
                   </div>
                 );
               })}
 
-            <div className="flex justify-between py-1 text-slate-600 pt-2 border-t border-slate-100">
+            <div className="flex justify-between gap-3 py-1 text-slate-600 pt-2 border-t border-slate-100">
               <span>{copy.subtotalLabel}</span>
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-slate-900 shrink-0 tabular-nums whitespace-nowrap">
                 {formatCurrency(plan?.totals_subtotal, plan?.currency, locale)}
               </span>
             </div>
@@ -2133,25 +2161,25 @@ export function PatientPresentationClient({ data, token }: Props) {
               plan.discounts.map((d, dIdx) => (
                 <div
                   key={d.id || dIdx}
-                  className="flex justify-between py-1 text-emerald-700"
+                  className="flex justify-between gap-3 py-1 text-emerald-700"
                 >
-                  <span>{d.label || copy.specialDiscountLabel}</span>
-                  <span className="font-bold">
+                  <span className="min-w-0">{d.label || copy.specialDiscountLabel}</span>
+                  <span className="font-bold shrink-0 tabular-nums whitespace-nowrap">
                     -{formatCurrency(d.amount, plan?.currency, locale)}
                   </span>
                 </div>
               ))
             ) : Boolean(plan?.totals_discount && plan.totals_discount > 0) ? (
-              <div className="flex justify-between py-1 text-emerald-700">
+              <div className="flex justify-between gap-3 py-1 text-emerald-700">
                 <span>{copy.specialDiscountLabel}</span>
-                <span className="font-bold">
+                <span className="font-bold shrink-0 tabular-nums whitespace-nowrap">
                   -{formatCurrency(plan?.totals_discount, plan?.currency, locale)}
                 </span>
               </div>
             ) : null}
 
             <div
-              className="mt-4 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm"
+              className="mt-4 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm"
               style={{
                 background: webTheme.bannerBg,
                 color: webTheme.bannerText,
@@ -2164,18 +2192,18 @@ export function PatientPresentationClient({ data, token }: Props) {
                 >
                   {copy.grandTotalVatLabel}
                 </span>
-                <div className="text-2xl sm:text-3xl font-black tracking-tight">
+                <div className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums">
                   {formatCurrency(plan?.totals_grand, plan?.currency, locale)}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                 {token && cta.enable_acceptance !== false && (
                   <button
                     type="button"
                     disabled={accepted}
                     onClick={() => setShowAcceptModal(true)}
-                    className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition active:scale-95 ${
+                    className={`inline-flex w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 sm:py-2.5 text-xs font-bold transition active:scale-95 ${
                       accepted
                         ? "bg-emerald-500/20 text-emerald-700 border border-emerald-400/40 cursor-default"
                         : webTheme.isLightBanner
@@ -2193,7 +2221,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                   target={token ? "_blank" : undefined}
                   rel={token ? "noreferrer" : undefined}
                   onClick={handleTrackPdfDownload}
-                  className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition active:scale-95 border ${
+                  className={`inline-flex w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 sm:py-2.5 text-xs font-bold transition active:scale-95 border ${
                     webTheme.isLightBanner
                       ? "bg-white/80 hover:bg-white text-slate-900 border-slate-900/15"
                       : "bg-white/10 hover:bg-white/20 text-white border-white/15"
@@ -2212,7 +2240,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         {/* VERIFIED PATIENT REVIEWS */}
         {reviews.length > 0 && (
           <section
-            className="rounded-3xl border bg-white p-6 sm:p-8 shadow-xs space-y-4"
+            className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-4"
             style={{ borderColor: webTheme.cardBorder }}
           >
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -2289,7 +2317,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 required
                 value={signatureInput}
                 onChange={(e) => setSignatureInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none transition"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base sm:text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none transition"
               />
             </div>
             {acceptError && (
@@ -2299,14 +2327,14 @@ export function PatientPresentationClient({ data, token }: Props) {
               <button
                 type="button"
                 onClick={() => setShowAcceptModal(false)}
-                className="cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+                className="cursor-pointer rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
               >
                 {copy.acceptCancelBtn}
               </button>
               <button
                 type="submit"
                 disabled={acceptLoading || !signatureInput.trim()}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition disabled:opacity-50"
                 style={{ backgroundColor: brandPrimary }}
               >
                 {acceptLoading && <Loader2 className="size-3.5 animate-spin" />}
@@ -2320,28 +2348,29 @@ export function PatientPresentationClient({ data, token }: Props) {
       {/* 3D SIMULATION MODAL */}
       {show3DModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-2 sm:p-4 md:p-6 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-0 sm:p-4 md:p-6 backdrop-blur-md"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShow3DModal(false);
           }}
         >
-          <div className="relative w-full max-w-6xl max-h-[94vh] rounded-3xl bg-slate-950 border border-slate-800 flex flex-col overflow-hidden shadow-2xl">
-            <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-800 bg-slate-950/90 shrink-0">
-              <div className="flex items-center gap-2.5 text-cyan-400 font-bold text-xs sm:text-sm uppercase tracking-wider">
+          <div className="relative w-full h-[100dvh] sm:h-auto sm:max-w-6xl sm:max-h-[94dvh] rounded-none sm:rounded-3xl bg-slate-950 sm:border border-slate-800 flex flex-col overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-800 bg-slate-950/95 shrink-0">
+              <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs sm:text-sm uppercase tracking-wider min-w-0">
                 <Sparkles className="size-4 text-cyan-400 shrink-0" />
-                <span>{copy.simModalTitle}</span>
+                <span className="truncate">{copy.simModalTitle}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShow3DModal(false)}
-                className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-900/90 text-slate-300 hover:text-white hover:bg-slate-800 transition"
                 title={copy.closeLabel}
+                aria-label={copy.closeLabel}
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 bg-slate-950/50">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-5 md:p-6 bg-slate-950/50">
               <SimulationModule
                 planItems={mappedPlanItems}
                 visits={mappedVisits}

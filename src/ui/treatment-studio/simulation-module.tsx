@@ -1186,19 +1186,19 @@ export function SimulationModule({
           </div>
 
           <div className="rounded-[1.5rem] bg-white/80 p-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl sm:p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="flex size-9 items-center justify-center rounded-xl bg-[#0b1f4d] text-white">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+              <div className="flex w-full sm:w-auto sm:flex-1 min-w-0 items-center gap-2">
+                <span className="flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d] text-white">
                   <Play className="size-3.5" strokeWidth={2.2} />
                 </span>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p
                     className="text-[11px] font-medium tabular-nums text-slate-400"
                     suppressHydrationWarning
                   >
                     {currentStageIndex + 1}/{stages.length}
                   </p>
-                  <p className="truncate text-sm font-semibold text-[#0b1f4d]">
+                  <p className="truncate text-xs sm:text-sm font-semibold text-[#0b1f4d]">
                     {activeStage.stageName}
                   </p>
                 </div>
@@ -1295,7 +1295,7 @@ export function SimulationModule({
                 <span>{formatTime(stageTimeline.totalDuration)}</span>
               </div>
               <div
-                className="group relative h-2 w-full cursor-pointer rounded-full bg-slate-100"
+                className="group relative flex h-6 w-full cursor-pointer items-center touch-none"
                 title="Aşamaya atla"
                 onClick={(e) => {
                   if (isRecording) return;
@@ -1307,30 +1307,32 @@ export function SimulationModule({
                   setCurrentTime(ratio * stageTimeline.totalDuration);
                 }}
               >
-                {stageTimeline.items.map((it, idx) => {
-                  if (idx === 0) return null;
-                  return (
-                    <div
-                      key={idx}
-                      className="absolute bottom-0 top-0 z-10 w-px bg-white/90"
-                      style={{
-                        left: `${(it.start / stageTimeline.totalDuration) * 100}%`,
-                      }}
-                    />
-                  );
-                })}
-                <div
-                  className={`h-full rounded-full ${
-                    isRecording ? "bg-rose-500" : "bg-[#0b1f4d]"
-                  }`}
-                  style={{ width: `${progressPercent}%` }}
-                />
-                <div
-                  className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-sm transition group-hover:scale-125 ${
-                    isRecording ? "bg-rose-500" : "bg-[#0b1f4d]"
-                  }`}
-                  style={{ left: `${progressPercent}%` }}
-                />
+                <div className="relative h-2 w-full rounded-full bg-slate-100">
+                  {stageTimeline.items.map((it, idx) => {
+                    if (idx === 0) return null;
+                    return (
+                      <div
+                        key={idx}
+                        className="absolute bottom-0 top-0 z-10 w-px bg-white/90"
+                        style={{
+                          left: `${(it.start / stageTimeline.totalDuration) * 100}%`,
+                        }}
+                      />
+                    );
+                  })}
+                  <div
+                    className={`h-full rounded-full ${
+                      isRecording ? "bg-rose-500" : "bg-[#0b1f4d]"
+                    }`}
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                  <div
+                    className={`absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-sm transition group-hover:scale-125 ${
+                      isRecording ? "bg-rose-500" : "bg-[#0b1f4d]"
+                    }`}
+                    style={{ left: `${progressPercent}%` }}
+                  />
+                </div>
               </div>
             </div>
           </div>
