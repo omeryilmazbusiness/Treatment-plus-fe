@@ -228,12 +228,6 @@ export function ClinicStep({
 
   return (
     <div className="space-y-6">
-      <StepHero
-        icon={Building2}
-        tint="clinic"
-        title="Klinik Kimliği"
-        subtitle="Teklif ve hasta sayfalarında görünen temel iletişim bilgileriniz."
-      />
       <GlassGroup footer="Bu bilgiler tedavi planı PDF’inde ve hastaya giden bağlantıda yer alır.">
         <div className="flex items-center gap-4 px-4 py-3">
           <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/[0.08] ring-1 ring-white/10">
@@ -483,154 +477,9 @@ export function PrefsStep({
       </GlassGroup>
       <StepFooter
         onBack={onBack}
-        primaryLabel="Devam"
+        primaryLabel="Bitir"
         onPrimary={() => void save()}
         busy={busy}
-        error={failure}
-      />
-    </div>
-  );
-}
-
-/* ── 4 · Fiyat listesi ────────────────────────────────────────────────── */
-
-const SYMBOL: Record<Currency, string> = { TRY: "₺", EUR: "€", USD: "$" };
-
-export function PricesStep({
-  catalog,
-  currency,
-  onBack,
-  onCatalog,
-  onDone,
-}: {
-  catalog: SetupCatalog;
-  currency: Currency;
-  onBack: (() => void) | null;
-  onCatalog: (next: SetupCatalog) => void;
-  onDone: (next: SetupCatalog) => void;
-}) {
-  const [loading, setLoading] = useState(catalog.treatments.length === 0);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Record<string, number>>(() =>
-    Object.fromEntries(catalog.prices.map((p) => [p.treatmentId, p.amount]))
-  );
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const requested = useRef(false);
-
-  async function seed() {
-    setLoading(true);
-    setLoadError(null);
-    const res = await ensureCatalogAction();
-    if (res.unauthenticated) {
-      window.location.replace("/login");
-      return;
-    }
-    if (res.success && res.data) {
-      onCatalog(res.data);
-      setDraft(Object.fromEntries(res.data.prices.map((p) => [p.treatmentId, p.amount])));
-    } else {
-      setLoadError(res.error ?? "Tedavi listesi hazırlanamadı.");
-    }
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    if (catalog.treatments.length > 0 || requested.current) return;
-    requested.current = true;
-    void seed();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const changed = catalog.treatments.filter(
-    (t) => (draft[String(t.id)] ?? 0) !== (catalog.prices.find((p) => p.treatmentId === String(t.id))?.amount ?? 0)
-  );
-
-  async function save() {
-    setBusy(true);
-    setFailure(null);
-    if (changed.length === 0) {
-      setBusy(false);
-      onDone(catalog);
-      return;
-    }
-    const res = await savePricesAction(
-      changed.map((t) => ({ treatmentId: String(t.id), amount: draft[String(t.id)] ?? 0 }))
-    );
-    setBusy(false);
-    if (res.unauthenticated) {
-      window.location.replace("/login");
-      return;
-    }
-    if (res.success && res.data) onDone(res.data);
-    else setFailure(res.error ?? "Fiyatlar kaydedilemedi.");
-  }
-
-  return (
-    <div className="space-y-6">
-      <StepHero
-        icon={Tags}
-        tint="prices"
-        title="Fiyat Listesi"
-        subtitle="Standart tedavi kataloğunu hazırladık. Kendi tarifenize göre fiyatları düzenleyin."
-      />
-
-      {loading ? (
-        <div
-          role="status"
-          className="flex items-center justify-center gap-3 py-10 text-[13px] font-medium text-white/60"
-        >
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Tedavi kataloğu hazırlanıyor…
-        </div>
-      ) : loadError ? (
-        <div className="space-y-3 py-6 text-center">
-          <p role="alert" className="text-[13px] text-rose-300">
-            {loadError}
-          </p>
-          <PillButton variant="glass" onClick={() => void seed()}>
-            Tekrar dene
-          </PillButton>
-        </div>
-      ) : (
-        <GlassGroup footer="Fiyatları sonra Klinik profilinden de değiştirebilirsiniz.">
-          <div className="max-h-[320px] divide-y divide-white/[0.08] overflow-y-auto overscroll-contain">
-            {catalog.treatments.map((t) => (
-              <div key={String(t.id)} className="flex items-center gap-3 px-4 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-white/90">{t.name}</p>
-                  <p className="text-[11px] tabular-nums text-white/40">{t.code}</p>
-                </div>
-                <span className="flex items-center gap-1.5 rounded-xl bg-white/[0.08] px-3 ring-1 ring-white/10 focus-within:bg-white/[0.14]">
-                  <span aria-hidden className="text-[13px] text-white/45">
-                    {SYMBOL[currency]}
-                  </span>
-                  <PriceInput
-                    aria-label={`${t.name} fiyatı`}
-                    value={draft[String(t.id)] ?? 0}
-                    onChange={(v) => {
-                      setDraft((d) => ({ ...d, [String(t.id)]: v }));
-                      setFailure(null);
-                    }}
-                    className="h-9 w-24 bg-transparent text-right text-[14px] font-semibold tabular-nums text-white outline-none"
-                  />
-                </span>
-              </div>
-            ))}
-          </div>
-        </GlassGroup>
-      )}
-
-      <StepFooter
-        onBack={onBack}
-        primaryLabel={changed.length > 0 ? "Kaydet ve Bitir" : "Bitir"}
-        onPrimary={() => void save()}
-        busy={busy}
-        disabled={loading || Boolean(loadError) || catalog.treatments.length === 0}
-        secondary={{
-          label: "Şimdilik atla",
-          onClick: () => onDone(catalog),
-        }}
         error={failure}
       />
     </div>

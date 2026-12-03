@@ -3,11 +3,9 @@ import type { ClinicSettings } from "./clinic";
 /**
  * İlk kurulum sihirbazı — saf kurallar (React/Next yok).
  *
- * Adımlar: klinik kimliği → tercihler → fiyat listesi.
- * `clinic` zorunlu; `prefs` ve `prices` isteğe bağlıdır ama
- * fiyat listesi (tedavi kataloğu) olmadan teklif hazırlanamaz.
+ * Adımlar: dil seçimi → klinik kimliği → tercihler.
  */
-export const SETUP_STEPS = ["clinic", "prefs", "prices"] as const;
+export const SETUP_STEPS = ["language", "clinic", "prefs"] as const;
 export type SetupStepKey = (typeof SETUP_STEPS)[number];
 export type SetupStepStatus = "pending" | "done";
 
@@ -64,21 +62,20 @@ export function clinicStepComplete(settings: ClinicSettings): boolean {
 }
 
 /**
- * /app açılışında sihirbaza yönlendirme kararı. Kasıtlı olarak dar:
- * klinik kimliği eksikse ya da hiç tedavi kataloğu yoksa kurulum gerekir.
+ * /app açılışında sihirbaza yönlendirme kararı.
  */
-export function needsSetup(settings: ClinicSettings, treatmentCount: number): boolean {
-  return !clinicStepComplete(settings) || treatmentCount === 0;
+export function needsSetup(settings: ClinicSettings, _treatmentCount?: number): boolean {
+  return !clinicStepComplete(settings);
 }
 
 export function buildSetupOverview(
   settings: ClinicSettings,
-  opts: { treatmentCount: number; prefsConfirmed: boolean }
+  opts: { treatmentCount?: number; prefsConfirmed: boolean; languageConfirmed?: boolean }
 ): SetupOverview {
   const status: Record<SetupStepKey, SetupStepStatus> = {
+    language: opts.languageConfirmed === false ? "pending" : "done",
     clinic: clinicStepComplete(settings) ? "done" : "pending",
     prefs: opts.prefsConfirmed ? "done" : "pending",
-    prices: opts.treatmentCount > 0 ? "done" : "pending",
   };
   const steps: SetupStep[] = SETUP_STEPS.map((key) => ({
     key,
@@ -86,8 +83,7 @@ export function buildSetupOverview(
     required: REQUIRED_SETUP_STEPS.includes(key),
   }));
   const doneCount = steps.filter((s) => s.status === "done").length;
-  const completed =
-    REQUIRED_SETUP_STEPS.every((k) => status[k] === "done") && status.prices === "done";
+  const completed = REQUIRED_SETUP_STEPS.every((k) => status[k] === "done");
   return { steps, totalSteps: steps.length, doneCount, completed };
 }
 

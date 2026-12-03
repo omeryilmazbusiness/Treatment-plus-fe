@@ -143,19 +143,17 @@ export function PlansCard({
       ? 0
       : Math.max((displayUsed / usage.quota) * 100, displayUsed > 0 ? 6 : 0);
 
-  // Koyu tema: Professional Paket veya Yeni Üye Deneme / Paket Yok; Açık tema: Communication Paket
-  const darkTheme = pro || isFree;
+  // Koyu tema: yalnızca Professional Paket; Açık tema: Communication Paket ve Yeni Üye Deneme / Paket Yok
+  const darkTheme = pro;
 
   return (
     <section data-testid="plans-card" aria-label="Kredi Paneli" className="flex h-full flex-1 flex-col">
       <div
-        data-theme={pro ? "pro-dark" : isFree ? "starter-dark" : "comm-light"}
+        data-theme={pro ? "pro-dark" : isFree ? "starter-light" : "comm-light"}
         className={`relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 sm:p-6 ${
           pro
             ? "bg-gradient-to-b from-[#090f20] via-[#0e1936] to-[#132550] text-white shadow-[0_24px_48px_-24px_rgba(9,15,32,0.75)] ring-1 ring-white/10"
-            : isFree
-              ? "bg-gradient-to-b from-[#0d1321] via-[#131d35] to-[#182647] text-white shadow-[0_20px_44px_-24px_rgba(13,19,33,0.65)] ring-1 ring-white/10"
-              : "border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/90 text-[#0b1f4d] shadow-[0_12px_32px_-20px_rgba(15,23,42,0.18)]"
+            : "border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/90 text-[#0b1f4d] shadow-[0_12px_32px_-20px_rgba(15,23,42,0.18)]"
         }`}
       >
         {/* Yumuşak arka plan ışık vurgusu */}
@@ -163,9 +161,7 @@ export function PlansCard({
           <>
             <div
               aria-hidden
-              className={`pointer-events-none absolute -right-12 -top-12 size-44 rounded-full blur-3xl ${
-                pro ? "bg-sky-400/20" : "bg-indigo-400/20"
-              }`}
+              className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-sky-400/20 blur-3xl"
             />
             <div
               aria-hidden
@@ -181,11 +177,7 @@ export function PlansCard({
               className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${
                 pro
                   ? "bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-sky-500/25"
-                  : isTrial
-                    ? "bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 shadow-lg shadow-emerald-500/25"
-                    : isFree
-                      ? "bg-white/10 text-slate-200 ring-1 ring-white/15"
-                      : "bg-[#0b1f4d] text-white shadow-md shadow-[#0b1f4d]/20"
+                  : "bg-[#0b1f4d] text-white shadow-md shadow-[#0b1f4d]/20"
               }`}
             >
               {pro ? (
@@ -225,9 +217,9 @@ export function PlansCard({
               pro
                 ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25"
                 : isTrial
-                  ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/25"
+                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
                   : isFree
-                    ? "bg-white/10 text-slate-300 ring-1 ring-white/15"
+                    ? "bg-slate-100 text-slate-600 ring-1 ring-slate-200/80"
                     : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
             }`}
           >
@@ -236,7 +228,7 @@ export function PlansCard({
                 pro
                   ? "bg-sky-400"
                   : isTrial
-                    ? "bg-emerald-400"
+                    ? "bg-emerald-500"
                     : isFree
                       ? "bg-slate-400"
                       : "bg-emerald-500"
@@ -262,9 +254,7 @@ export function PlansCard({
                 }`}
               >
                 <Coins
-                  className={`size-3.5 ${
-                    pro ? "text-sky-400" : isTrial ? "text-emerald-400" : "text-[#0b1f4d]"
-                  }`}
+                  className={`size-3.5 ${pro ? "text-sky-400" : "text-[#0b1f4d]"}`}
                   strokeWidth={2.2}
                 />
                 Kalan Kredi
@@ -321,14 +311,16 @@ export function PlansCard({
                 className="mt-4 grid grid-cols-3 gap-2"
               >
                 {[0, 1, 2].map((idx) => {
-                  const available = idx < usage.remaining;
+                  const filled = idx < displayUsed;
                   return (
                     <span
                       key={idx}
                       className={`h-2 rounded-full transition-all duration-300 ${
-                        available
-                          ? "bg-gradient-to-r from-emerald-400 to-teal-300 shadow-[0_0_12px_rgba(52,211,153,0.45)]"
-                          : "bg-white/10"
+                        filled
+                          ? usage.level === "full"
+                            ? "bg-rose-500"
+                            : "bg-gradient-to-r from-[#0b1f4d] to-blue-500"
+                          : "bg-slate-200/80"
                       }`}
                     />
                   );
@@ -365,7 +357,7 @@ export function PlansCard({
             >
               <span>
                 {usage.quota === 0 ? (
-                  <span role="alert" className="font-bold text-rose-400">
+                  <span role="alert" className={`font-bold ${darkTheme ? "text-rose-400" : "text-rose-600"}`}>
                     Krediniz bulunmuyor
                   </span>
                 ) : usage.level === "full" ? (
@@ -439,7 +431,7 @@ export function PlansCard({
               </>
             ) : isFree ? (
               <>
-                <Crown className="size-3.5 text-[#0b1f4d]" />
+                <Crown className="size-3.5 text-sky-300" />
                 <span>Paket Seç ve Yükselt</span>
               </>
             ) : (

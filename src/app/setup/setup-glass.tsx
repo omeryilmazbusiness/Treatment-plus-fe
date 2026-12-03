@@ -13,9 +13,9 @@ import type { SetupStepKey } from "@/modules/clinic/domain/setup";
 /* Duaa kurulum ekranının koyu "sıvı cam" dili — Treatment Plus adımlarına uyarlandı. */
 
 export const STEP_TINTS: Record<SetupStepKey | "done", string> = {
+  language: "from-cyan-400 to-indigo-500",
   clinic: "from-sky-400 to-blue-600",
   prefs: "from-violet-400 to-fuchsia-600",
-  prices: "from-amber-400 to-orange-500",
   done: "from-emerald-400 to-green-600",
 };
 
