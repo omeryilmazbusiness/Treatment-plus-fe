@@ -282,7 +282,6 @@ export function AboutClinicAndStatsSection({
 /* -------------------------------------------------------------------------- */
 export function ClinicalDiagnosisSummary({
   toothConditions,
-  toothFindingsMap,
   generalDiagnoses,
   xrayKey,
   statusMap,
@@ -317,30 +316,37 @@ export function ClinicalDiagnosisSummary({
   }, [xrayZoomOpen]);
 
   const affectedEntries = useMemo(() => {
-    const upper = [...UPPER_LEFT_ORDER, ...UPPER_RIGHT_ORDER]
-      .filter((t) => {
+    const groupByCondition = (order: string[]) => {
+      const grouped = new Map<ToothConditionKey, string[]>();
+      let count = 0;
+      for (const t of order) {
         const c = toothConditions[t];
-        return Boolean(c && c !== "intact");
-      })
-      .map((t) => ({
-        tooth: t,
-        cond: (toothConditions[t] ?? "intact") as ToothConditionKey,
-        note: toothFindingsMap[t]?.note || "",
-      }));
+        if (!c || c === "intact") continue;
+        count += 1;
+        const list = grouped.get(c) || [];
+        list.push(t);
+        grouped.set(c, list);
+      }
+      return {
+        groups: Array.from(grouped.entries()).map(([cond, teeth]) => ({
+          cond,
+          teeth,
+        })),
+        count,
+      };
+    };
 
-    const lower = [...LOWER_LEFT_ORDER, ...LOWER_RIGHT_ORDER]
-      .filter((t) => {
-        const c = toothConditions[t];
-        return Boolean(c && c !== "intact");
-      })
-      .map((t) => ({
-        tooth: t,
-        cond: (toothConditions[t] ?? "intact") as ToothConditionKey,
-        note: toothFindingsMap[t]?.note || "",
-      }));
+    const upper = groupByCondition([...UPPER_LEFT_ORDER, ...UPPER_RIGHT_ORDER]);
+    const lower = groupByCondition([...LOWER_LEFT_ORDER, ...LOWER_RIGHT_ORDER]);
 
-    return { upper, lower, total: upper.length + lower.length };
-  }, [toothConditions, toothFindingsMap]);
+    return {
+      upper: upper.groups,
+      upperCount: upper.count,
+      lower: lower.groups,
+      lowerCount: lower.count,
+      total: upper.count + lower.count,
+    };
+  }, [toothConditions]);
 
   const hasXray = Boolean(cleanText(xrayKey));
 
@@ -396,81 +402,72 @@ export function ClinicalDiagnosisSummary({
       {!showAllTeeth ? (
         affectedEntries.total > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {affectedEntries.upper.length > 0 && (
-              <div className="rounded-2xl border border-slate-200/70 bg-slate-50/50 p-4 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    {copy.upperJaw}
-                  </span>
-                  <span className="rounded-full bg-white border border-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                    {affectedEntries.upper.length}
-                  </span>
+            {[
+              {
+                key: "upper",
+                title: copy.upperJaw,
+                groups: affectedEntries.upper,
+                count: affectedEntries.upperCount,
+              },
+              {
+                key: "lower",
+                title: copy.lowerJaw,
+                groups: affectedEntries.lower,
+                count: affectedEntries.lowerCount,
+              },
+            ]
+              .filter((jaw) => jaw.count > 0)
+              .map((jaw) => (
+                <div
+                  key={jaw.key}
+                  className="rounded-2xl border border-slate-200/70 bg-slate-50/50 p-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      {jaw.title}
+                    </span>
+                    <span className="rounded-full bg-white border border-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                      {jaw.count}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {jaw.groups.map(({ cond, teeth }) => {
+                      const meta = statusMap[cond];
+                      return (
+                        <div
+                          key={cond}
+                          className={`inline-flex flex-wrap items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold ${meta.badgeClass}`}
+                        >
+                          <span
+                            className="size-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: meta.dotColor }}
+                          />
+                          <span>{meta.label}</span>
+                          <span className="inline-flex flex-wrap items-center gap-1">
+                            {teeth.map((tooth) => {
+                              const isSelected = selectedTooth === tooth;
+                              return (
+                                <button
+                                  key={tooth}
+                                  type="button"
+                                  onClick={() => onSelectTooth(tooth)}
+                                  className={`cursor-pointer rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none transition ${
+                                    isSelected
+                                      ? "bg-white text-slate-900 ring-2 ring-slate-900/20 shadow-2xs"
+                                      : "bg-white/70 hover:bg-white"
+                                  }`}
+                                >
+                                  {tooth}
+                                </button>
+                              );
+                            })}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {affectedEntries.upper.map(({ tooth, cond }) => {
-                    const meta = statusMap[cond];
-                    const isSelected = selectedTooth === tooth;
-                    return (
-                      <button
-                        key={tooth}
-                        type="button"
-                        onClick={() => onSelectTooth(tooth)}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
-                          isSelected
-                            ? "ring-2 ring-slate-900/20 shadow-2xs scale-[1.02]"
-                            : "hover:opacity-85"
-                        } ${meta.badgeClass}`}
-                      >
-                        <span
-                          className="size-1.5 rounded-full"
-                          style={{ backgroundColor: meta.dotColor }}
-                        />
-                        <span className="font-mono font-bold">#{tooth}</span>
-                        <span className="font-normal">{meta.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {affectedEntries.lower.length > 0 && (
-              <div className="rounded-2xl border border-slate-200/70 bg-slate-50/50 p-4 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    {copy.lowerJaw}
-                  </span>
-                  <span className="rounded-full bg-white border border-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                    {affectedEntries.lower.length}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {affectedEntries.lower.map(({ tooth, cond }) => {
-                    const meta = statusMap[cond];
-                    const isSelected = selectedTooth === tooth;
-                    return (
-                      <button
-                        key={tooth}
-                        type="button"
-                        onClick={() => onSelectTooth(tooth)}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
-                          isSelected
-                            ? "ring-2 ring-slate-900/20 shadow-2xs scale-[1.02]"
-                            : "hover:opacity-85"
-                        } ${meta.badgeClass}`}
-                      >
-                        <span
-                          className="size-1.5 rounded-full"
-                          style={{ backgroundColor: meta.dotColor }}
-                        />
-                        <span className="font-mono font-bold">#{tooth}</span>
-                        <span className="font-normal">{meta.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              ))}
           </div>
         )
       ) : (

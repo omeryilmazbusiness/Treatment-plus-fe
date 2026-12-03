@@ -6,7 +6,6 @@ import {
   ChevronDown,
   Download,
   Play,
-  Sparkles,
 } from "lucide-react";
 
 import type { PdfLocale } from "@/ui/pdf-templates/types";
@@ -284,29 +283,153 @@ export function buildPresentationChapters(
   }));
 }
 
+interface ToothShapeParams {
+  topCenterY: number;
+  cuspX: number;
+  cuspY: number;
+  crownSideX: number;
+  crownSideY: number;
+  waistX: number;
+  waistY: number;
+  rootSpreadX: number;
+  rootTipY: number;
+  furcationY: number;
+}
+
+const TOOTH_KEYFRAMES: ToothShapeParams[] = [
+  // 0.00 — Classic natural tooth
+  {
+    topCenterY: 29,
+    cuspX: 16,
+    cuspY: 23,
+    crownSideX: 25,
+    crownSideY: 46,
+    waistX: 19,
+    waistY: 66,
+    rootSpreadX: 13,
+    rootTipY: 103,
+    furcationY: 79,
+  },
+  // 0.33 — Wide diagnostic molar
+  {
+    topCenterY: 35,
+    cuspX: 21,
+    cuspY: 22,
+    crownSideX: 32,
+    crownSideY: 47,
+    waistX: 25,
+    waistY: 66,
+    rootSpreadX: 20,
+    rootTipY: 104,
+    furcationY: 73,
+  },
+  // 0.67 — Precision implant & crown silhouette
+  {
+    topCenterY: 26,
+    cuspX: 17,
+    cuspY: 24,
+    crownSideX: 23,
+    crownSideY: 46,
+    waistX: 13,
+    waistY: 66,
+    rootSpreadX: 8,
+    rootTipY: 106,
+    furcationY: 104,
+  },
+  // 1.00 — Radiant perfected aesthetic tooth
+  {
+    topCenterY: 24,
+    cuspX: 15,
+    cuspY: 22,
+    crownSideX: 24,
+    crownSideY: 44,
+    waistX: 18,
+    waistY: 65,
+    rootSpreadX: 11,
+    rootTipY: 101,
+    furcationY: 82,
+  },
+];
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function smoothstep(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+}
+
+function sampleToothShape(progress: number): ToothShapeParams {
+  const clamped = Math.min(1, Math.max(0, progress));
+  const scaled = clamped * (TOOTH_KEYFRAMES.length - 1);
+  const idx = Math.min(TOOTH_KEYFRAMES.length - 2, Math.floor(scaled));
+  const t = smoothstep(scaled - idx);
+  const a = TOOTH_KEYFRAMES[idx]!;
+  const b = TOOTH_KEYFRAMES[idx + 1]!;
+
+  return {
+    topCenterY: lerp(a.topCenterY, b.topCenterY, t),
+    cuspX: lerp(a.cuspX, b.cuspX, t),
+    cuspY: lerp(a.cuspY, b.cuspY, t),
+    crownSideX: lerp(a.crownSideX, b.crownSideX, t),
+    crownSideY: lerp(a.crownSideY, b.crownSideY, t),
+    waistX: lerp(a.waistX, b.waistX, t),
+    waistY: lerp(a.waistY, b.waistY, t),
+    rootSpreadX: lerp(a.rootSpreadX, b.rootSpreadX, t),
+    rootTipY: lerp(a.rootTipY, b.rootTipY, t),
+    furcationY: lerp(a.furcationY, b.furcationY, t),
+  };
+}
+
+function buildToothPath(p: ToothShapeParams): string {
+  const f = (n: number) => n.toFixed(2);
+  return [
+    `M 100 ${f(p.topCenterY)}`,
+    `C ${f(100 + p.cuspX * 0.45)} ${f(p.topCenterY)}, ${f(100 + p.cuspX * 0.65)} ${f(p.cuspY)}, ${f(100 + p.cuspX)} ${f(p.cuspY)}`,
+    `C ${f(100 + p.crownSideX * 1.08)} ${f(p.cuspY)}, ${f(100 + p.crownSideX * 1.06)} ${f((p.cuspY + p.crownSideY) / 2)}, ${f(100 + p.crownSideX)} ${f(p.crownSideY)}`,
+    `C ${f(100 + p.crownSideX * 0.96)} ${f((p.crownSideY + p.waistY) / 2)}, ${f(100 + p.waistX * 1.04)} ${f(p.waistY - 4)}, ${f(100 + p.waistX)} ${f(p.waistY)}`,
+    `C ${f(100 + p.waistX * 0.98)} ${f((p.waistY + p.rootTipY) / 2)}, ${f(100 + p.rootSpreadX * 1.18)} ${f(p.rootTipY)}, ${f(100 + p.rootSpreadX)} ${f(p.rootTipY)}`,
+    `C ${f(100 + p.rootSpreadX * 0.45)} ${f(p.rootTipY)}, ${f(100 + p.rootSpreadX * 0.25)} ${f(p.furcationY)}, 100 ${f(p.furcationY)}`,
+    `C ${f(100 - p.rootSpreadX * 0.25)} ${f(p.furcationY)}, ${f(100 - p.rootSpreadX * 0.45)} ${f(p.rootTipY)}, ${f(100 - p.rootSpreadX)} ${f(p.rootTipY)}`,
+    `C ${f(100 - p.rootSpreadX * 1.18)} ${f(p.rootTipY)}, ${f(100 - p.waistX * 0.98)} ${f((p.waistY + p.rootTipY) / 2)}, ${f(100 - p.waistX)} ${f(p.waistY)}`,
+    `C ${f(100 - p.waistX * 1.04)} ${f(p.waistY - 4)}, ${f(100 - p.crownSideX * 0.96)} ${f((p.crownSideY + p.waistY) / 2)}, ${f(100 - p.crownSideX)} ${f(p.crownSideY)}`,
+    `C ${f(100 - p.crownSideX * 1.06)} ${f((p.cuspY + p.crownSideY) / 2)}, ${f(100 - p.crownSideX * 1.08)} ${f(p.cuspY)}, ${f(100 - p.cuspX)} ${f(p.cuspY)}`,
+    `C ${f(100 - p.cuspX * 0.65)} ${f(p.cuspY)}, ${f(100 - p.cuspX * 0.45)} ${f(p.topCenterY)}, 100 ${f(p.topCenterY)} Z`,
+  ].join(" ");
+}
+
 /**
- * Context-reactive animated SVG illustration for the right side stage.
- * Smoothly responds to both the active section and live scroll progress.
+ * Scroll-reactive morphing tooth visual for the right side stage.
+ * Smoothly transforms shape and clinical details as the user scrolls.
  */
 function ContextualStageVisual({
   activeId,
   progress,
   theme,
-  visitCount,
-  treatedTeethCount,
 }: {
   activeId: PresentationChapterId;
   progress: number;
   theme: WebTheme;
-  visitCount: number;
-  treatedTeethCount: number;
 }) {
-  const spinDeg = progress * 220;
-  const reverseSpinDeg = -progress * 150;
-  const waveShift = Math.sin(progress * Math.PI * 4) * 6;
-  const scanY = 26 + ((progress * 520) % 68);
+  const clamped = Math.min(1, Math.max(0, progress));
+  const shape = sampleToothShape(clamped);
+  const toothPath = buildToothPath(shape);
 
   const isDarkStage = activeId === "simulation-3d";
+  const strokeMain = isDarkStage ? "#67e8f9" : theme.primary;
+  const strokeAccent = isDarkStage ? "#22d3ee" : theme.accent;
+
+  const spinDeg = clamped * 200;
+  const tiltDeg = Math.sin(clamped * Math.PI * 2) * 5;
+  const floatY = Math.sin(clamped * Math.PI * 3) * 2.5;
+  const waveShift = Math.sin(clamped * Math.PI * 4) * 6;
+
+  // Stage-specific overlay opacities tied smoothly to scroll progress
+  const diagnosticAlpha = Math.max(0, 1 - Math.abs(clamped - 0.33) / 0.24);
+  const implantAlpha = Math.max(0, 1 - Math.abs(clamped - 0.67) / 0.22);
+  const sparkleAlpha = Math.max(0, (clamped - 0.68) / 0.32);
+  const scanY = 26 + ((clamped * 420) % 76);
 
   return (
     <div
@@ -333,426 +456,149 @@ function ContextualStageVisual({
         }}
       />
 
-      {/* 1. OVERVIEW — Precision Orbital Crest & Smile Curve */}
-      {activeId === "overview" && (
-        <svg
-          viewBox="0 0 200 130"
-          className="relative z-10 size-full"
-          fill="none"
-          aria-hidden="true"
+      <svg
+        viewBox="0 0 200 130"
+        className="relative z-10 size-full"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="morph-tooth-fill" x1="0" y1="0" x2="1" y2="1">
+            <stop
+              offset="0%"
+              stopColor={isDarkStage ? "#164e63" : "#FFFFFF"}
+              stopOpacity={isDarkStage ? 0.55 : 0.96}
+            />
+            <stop
+              offset="100%"
+              stopColor={strokeAccent}
+              stopOpacity={isDarkStage ? 0.2 : 0.14}
+            />
+          </linearGradient>
+        </defs>
+
+        {/* Subtle rotating precision orbital ring behind the tooth */}
+        <g
+          style={{
+            transformOrigin: "100px 65px",
+            transform: `rotate(${spinDeg * 0.4}deg)`,
+          }}
         >
-          <g
-            style={{
-              transformOrigin: "100px 65px",
-              transform: `rotate(${spinDeg * 0.45}deg)`,
-            }}
-          >
-            <circle
-              cx="100"
-              cy="65"
-              r="46"
-              stroke={theme.primary}
-              strokeOpacity="0.16"
-              strokeWidth="1"
-              strokeDasharray="4 6"
-            />
-            <circle cx="146" cy="65" r="3" fill={theme.accent} />
-            <circle cx="54" cy="65" r="2" fill={theme.primary} fillOpacity="0.6" />
-          </g>
-          <g
-            style={{
-              transformOrigin: "100px 65px",
-              transform: `rotate(${reverseSpinDeg * 0.35}deg)`,
-            }}
-          >
-            <circle
-              cx="100"
-              cy="65"
-              r="33"
-              stroke={theme.accent}
-              strokeOpacity="0.35"
-              strokeWidth="1.2"
-              strokeDasharray="18 10"
-            />
-          </g>
-          {/* Radiant stylized tooth/smile silhouette */}
-          <path
-            d="M74 62 C82 78, 118 78, 126 62"
-            stroke={theme.primary}
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M82 57 C90 67, 110 67, 118 57"
-            stroke={theme.accent}
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeOpacity="0.8"
-          />
           <circle
             cx="100"
-            cy="42"
-            r="4"
-            fill={theme.accent}
-            className="presentation-pulse-soft"
+            cy="65"
+            r="48"
+            stroke={strokeMain}
+            strokeOpacity="0.14"
+            strokeWidth="1"
+            strokeDasharray="4 6"
           />
-        </svg>
-      )}
+          <circle cx="148" cy="65" r="2.6" fill={strokeAccent} fillOpacity="0.75" />
+          <circle cx="52" cy="65" r="2" fill={strokeMain} fillOpacity="0.45" />
+        </g>
 
-      {/* 2. WELCOME — Warm Trust Ripples */}
-      {activeId === "welcome" && (
-        <svg
-          viewBox="0 0 200 130"
-          className="relative z-10 size-full"
-          fill="none"
-          aria-hidden="true"
+        {/* Morphing anatomical tooth */}
+        <g
+          style={{
+            transformOrigin: "100px 65px",
+            transform: `translate3d(0, ${floatY}px, 0) rotate(${tiltDeg}deg)`,
+          }}
         >
-          {[48, 36, 24].map((r, i) => (
-            <circle
-              key={r}
-              cx="100"
-              cy="65"
-              r={r}
-              stroke={i === 1 ? theme.accent : theme.primary}
-              strokeOpacity={0.14 + i * 0.12}
-              strokeWidth={1.2}
-              style={{
-                transformOrigin: "100px 65px",
-                transform: `scale(${1 + Math.sin(progress * 10 + i) * 0.05})`,
-              }}
-            />
-          ))}
+          {/* Main tooth body */}
           <path
-            d="M100 80 C84 70, 79 59, 86 52 C91 47, 97 50, 100 55 C103 50, 109 47, 114 52 C121 59, 116 70, 100 80 Z"
-            fill={theme.primary}
-            fillOpacity="0.14"
-            stroke={theme.primary}
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <circle cx="100" cy="64" r="2.5" fill={theme.accent} />
-        </svg>
-      )}
-
-      {/* 3. CLINIC & TEAM — Precision Shield & Specialist Constellation */}
-      {activeId === "clinic-team" && (
-        <svg
-          viewBox="0 0 200 130"
-          className="relative z-10 size-full"
-          fill="none"
-          aria-hidden="true"
-        >
-          <g
-            style={{
-              transformOrigin: "100px 65px",
-              transform: `rotate(${spinDeg * 0.25}deg)`,
-            }}
-          >
-            <polygon
-              points="100,20 139,42 139,88 100,110 61,88 61,42"
-              stroke={theme.primary}
-              strokeOpacity="0.2"
-              strokeWidth="1.2"
-            />
-            <circle cx="100" cy="20" r="2.5" fill={theme.accent} />
-            <circle cx="139" cy="88" r="2.5" fill={theme.primary} />
-            <circle cx="61" cy="88" r="2.5" fill={theme.primary} />
-          </g>
-          <path
-            d="M100 38 L120 46 V64 C120 77 111 86 100 91 C89 86 80 77 80 64 V46 L100 38 Z"
-            fill={theme.primary}
-            fillOpacity="0.1"
-            stroke={theme.primary}
-            strokeWidth="1.8"
-          />
-          <path
-            d="M92 64 L98 70 L109 57"
-            stroke={theme.accent}
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
-
-      {/* 4. DENTAL MAP — Animated Stylized Upper & Lower Arch Blueprint */}
-      {activeId === "dental-map" && (
-        <svg
-          viewBox="0 0 200 130"
-          className="relative z-10 size-full"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Upper arch curve */}
-          <path
-            d="M46 58 C56 26, 144 26, 154 58"
-            stroke={theme.primary}
-            strokeOpacity="0.22"
-            strokeWidth="1.2"
-            strokeDasharray="3 4"
-          />
-          {/* Lower arch curve */}
-          <path
-            d="M52 72 C62 104, 138 104, 148 72"
-            stroke={theme.primary}
-            strokeOpacity="0.22"
-            strokeWidth="1.2"
-            strokeDasharray="3 4"
-          />
-          {/* Upper teeth nodes */}
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-            const t = i / 7;
-            const angle = Math.PI * (0.12 + t * 0.76);
-            const x = 100 - Math.cos(angle) * 52;
-            const y = 58 - Math.sin(angle) * 28;
-            const isHighlighted =
-              treatedTeethCount > 0 ? (i + 1) % 2 === 0 : i === 3 || i === 4;
-            return (
-              <rect
-                key={`u-${i}`}
-                x={x - 4}
-                y={y - 5}
-                width="8"
-                height="10"
-                rx="3"
-                fill={isHighlighted ? theme.accent : "#FFFFFF"}
-                fillOpacity={isHighlighted ? 0.9 : 0.95}
-                stroke={isHighlighted ? theme.primary : "#94A3B8"}
-                strokeWidth="1.2"
-              />
-            );
-          })}
-          {/* Lower teeth nodes */}
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-            const t = i / 7;
-            const angle = Math.PI * (0.15 + t * 0.7);
-            const x = 100 - Math.cos(angle) * 46;
-            const y = 72 + Math.sin(angle) * 26;
-            const isHighlighted =
-              treatedTeethCount > 0 ? i % 3 === 1 : i === 2 || i === 5;
-            return (
-              <rect
-                key={`l-${i}`}
-                x={x - 3.5}
-                y={y - 4.5}
-                width="7"
-                height="9"
-                rx="2.8"
-                fill={isHighlighted ? theme.primary : "#FFFFFF"}
-                fillOpacity={isHighlighted ? 0.85 : 0.95}
-                stroke={isHighlighted ? theme.primary : "#94A3B8"}
-                strokeWidth="1.2"
-              />
-            );
-          })}
-          {/* Live horizontal scan beam tied to scroll */}
-          <line
-            x1="32"
-            x2="168"
-            y1={scanY}
-            y2={scanY}
-            stroke={theme.accent}
-            strokeWidth="1.4"
-            strokeOpacity="0.65"
-          />
-        </svg>
-      )}
-
-      {/* 5. VISITS PLAN — Animated Treatment Milestone Timeline */}
-      {activeId === "visits-plan" && (
-        <svg
-          viewBox="0 0 200 130"
-          className="relative z-10 size-full"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M34 65 C66 36, 134 94, 166 65"
-            stroke={theme.primary}
-            strokeOpacity="0.2"
+            d={toothPath}
+            fill="url(#morph-tooth-fill)"
+            stroke={strokeMain}
             strokeWidth="2"
+            strokeLinejoin="round"
           />
+
+          {/* Enamel sheen highlight curve */}
           <path
-            d="M34 65 C66 36, 134 94, 166 65"
-            stroke={theme.accent}
+            d={`M ${100 - shape.crownSideX * 0.52} ${shape.cuspY + 10} C ${100 - shape.crownSideX * 0.64} ${shape.crownSideY - 2}, ${100 - shape.waistX * 0.58} ${shape.waistY - 8}, ${100 - shape.waistX * 0.45} ${shape.waistY - 3}`}
+            stroke={isDarkStage ? "#a5f3fc" : "#FFFFFF"}
+            strokeOpacity={isDarkStage ? 0.55 : 0.9}
             strokeWidth="2.4"
             strokeLinecap="round"
-            strokeDasharray="160"
-            strokeDashoffset={Math.max(0, 160 - ((progress * 2.2) % 1) * 160)}
           />
-          {Array.from({ length: Math.min(Math.max(visitCount || 3, 2), 4) }).map(
-            (_, idx, arr) => {
-              const frac = arr.length === 1 ? 0.5 : idx / (arr.length - 1);
-              const x = 42 + frac * 116;
-              const y = 65 + Math.sin(frac * Math.PI * 2) * -14;
-              return (
-                <g key={idx}>
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r="11"
-                    fill="#FFFFFF"
-                    stroke={theme.primary}
-                    strokeWidth="1.6"
-                  />
-                  <circle cx={x} cy={y} r="4.5" fill={theme.accent} />
-                </g>
-              );
-            }
+
+          {/* Diagnostic stage: subtle pulp / root-canal contour & scan line */}
+          {diagnosticAlpha > 0.02 && (
+            <g opacity={diagnosticAlpha}>
+              <path
+                d={`M 100 ${shape.topCenterY + 14} C 106 ${shape.crownSideY}, 111 ${shape.waistY}, ${100 + shape.rootSpreadX * 0.65} ${shape.rootTipY - 10}`}
+                stroke={strokeAccent}
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeDasharray="3 3"
+              />
+              <path
+                d={`M 100 ${shape.topCenterY + 14} C 94 ${shape.crownSideY}, 89 ${shape.waistY}, ${100 - shape.rootSpreadX * 0.65} ${shape.rootTipY - 10}`}
+                stroke={strokeAccent}
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeDasharray="3 3"
+              />
+              <line
+                x1="58"
+                x2="142"
+                y1={scanY}
+                y2={scanY}
+                stroke={strokeAccent}
+                strokeWidth="1.3"
+                strokeOpacity="0.6"
+              />
+            </g>
           )}
-        </svg>
-      )}
 
-      {/* 6. 3D SIMULATION — Holographic Rotating Isometric Prism */}
-      {activeId === "simulation-3d" && (
-        <svg
-          viewBox="0 0 200 130"
-          className="relative z-10 size-full"
-          fill="none"
-          aria-hidden="true"
-        >
-          <ellipse
-            cx="100"
-            cy="65"
-            rx="56"
-            ry="20"
-            stroke="#22d3ee"
-            strokeOpacity="0.32"
-            strokeWidth="1"
-            strokeDasharray="4 4"
-            style={{
-              transformOrigin: "100px 65px",
-              transform: `rotate(${-18 + spinDeg * 0.2}deg)`,
-            }}
-          />
-          <ellipse
-            cx="100"
-            cy="65"
-            rx="52"
-            ry="18"
-            stroke="#38bdf8"
-            strokeOpacity="0.28"
-            strokeWidth="1"
-            style={{
-              transformOrigin: "100px 65px",
-              transform: `rotate(${24 - spinDeg * 0.25}deg)`,
-            }}
-          />
-          <g
-            style={{
-              transformOrigin: "100px 65px",
-              transform: `rotate(${spinDeg * 0.4}deg)`,
-            }}
-          >
-            <polygon
-              points="100,32 126,50 118,86 100,98 82,86 74,50"
-              fill="rgba(34, 211, 238, 0.14)"
-              stroke="#67e8f9"
-              strokeWidth="1.6"
-            />
-            <line
-              x1="100"
-              y1="32"
-              x2="100"
-              y2="98"
-              stroke="#22d3ee"
-              strokeOpacity="0.55"
-              strokeWidth="1"
-            />
-            <line
-              x1="74"
-              y1="50"
-              x2="126"
-              y2="50"
-              stroke="#22d3ee"
-              strokeOpacity="0.55"
-              strokeWidth="1"
-            />
-          </g>
-        </svg>
-      )}
+          {/* Implant stage: crown collar + titanium screw threads */}
+          {implantAlpha > 0.02 && (
+            <g opacity={implantAlpha}>
+              <line
+                x1={100 - shape.waistX + 2}
+                x2={100 + shape.waistX - 2}
+                y1={shape.waistY}
+                y2={shape.waistY}
+                stroke={strokeAccent}
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              {[0, 1, 2, 3].map((i) => {
+                const y = shape.waistY + 8 + i * 7.5;
+                const halfW = Math.max(4, shape.waistX - 3 - i * 1.4);
+                return (
+                  <line
+                    key={i}
+                    x1={100 - halfW}
+                    x2={100 + halfW}
+                    y1={y}
+                    y2={y + 2}
+                    stroke={strokeAccent}
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                );
+              })}
+            </g>
+          )}
 
-      {/* 7. SMILE SHOWCASE — Radiant Harmonic Smile Waves */}
-      {activeId === "smile-showcase" && (
-        <svg
-          viewBox="0 0 200 130"
-          className="relative z-10 size-full"
-          fill="none"
-          aria-hidden="true"
-        >
-          {[0, 1, 2].map((i) => (
-            <path
-              key={i}
-              d={`M30 ${56 + i * 10} Q100 ${96 + i * 8 + waveShift * 0.5} 170 ${56 + i * 10}`}
-              stroke={i === 1 ? theme.accent : theme.primary}
-              strokeOpacity={0.22 + i * 0.2}
-              strokeWidth={1.6}
-              strokeLinecap="round"
-            />
-          ))}
-          <circle
-            cx="72"
-            cy="42"
-            r="3"
-            fill={theme.accent}
-            className="presentation-pulse-soft"
-          />
-          <circle
-            cx="128"
-            cy="38"
-            r="2.2"
-            fill={theme.primary}
-            fillOpacity="0.6"
-          />
-          <circle
-            cx="100"
-            cy="34"
-            r="4"
-            fill={theme.accent}
-            fillOpacity="0.8"
-          />
-        </svg>
-      )}
-
-      {/* 8. INVESTMENT SUMMARY — Completion Ring & Transparency Seal */}
-      {activeId === "investment-summary" && (
-        <svg
-          viewBox="0 0 200 130"
-          className="relative z-10 size-full"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle
-            cx="100"
-            cy="65"
-            r="38"
-            stroke={theme.primary}
-            strokeOpacity="0.14"
-            strokeWidth="5"
-          />
-          <circle
-            cx="100"
-            cy="65"
-            r="38"
-            stroke={theme.accent}
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray="239"
-            strokeDashoffset={Math.max(0, 239 - Math.max(0.72, progress) * 239)}
-            style={{
-              transformOrigin: "100px 65px",
-              transform: "rotate(-90deg)",
-            }}
-          />
-          <path
-            d="M88 65 L96 73 L113 56"
-            stroke={theme.primary}
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
+          {/* Final stage: aesthetic radiance sparkles */}
+          {sparkleAlpha > 0.02 && (
+            <g opacity={sparkleAlpha}>
+              <path
+                d="M135 28 L137 33 L142 35 L137 37 L135 42 L133 37 L128 35 L133 33 Z"
+                fill={strokeAccent}
+              />
+              <path
+                d="M65 36 L66.3 39.2 L69.5 40.5 L66.3 41.8 L65 45 L63.7 41.8 L60.5 40.5 L63.7 39.2 Z"
+                fill={strokeMain}
+                fillOpacity="0.7"
+              />
+              <circle cx="132" cy="54" r="2" fill={strokeAccent} fillOpacity="0.6" />
+            </g>
+          )}
+        </g>
+      </svg>
     </div>
   );
 }
@@ -1217,38 +1063,15 @@ export function PresentationScrollExperience({
             transform: `translate3d(0, ${(progress - 0.5) * 16}px, 0)`,
           }}
         >
-          {/* Context-Reactive Live SVG Animation */}
+          {/* Scroll-Reactive Morphing Tooth Animation */}
           <ContextualStageVisual
             activeId={activeId}
             progress={progress}
             theme={theme}
-            visitCount={visitCount}
-            treatedTeethCount={treatedTeethCount}
           />
 
-          {/* Active Section Context Caption */}
-          {activeChapter && (
-            <div className="space-y-1 px-0.5">
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider"
-                  style={{ color: theme.primary }}
-                >
-                  <Sparkles
-                    className="size-3"
-                    style={{ color: theme.accent }}
-                  />
-                  {activeChapter.code} · {activeChapter.label}
-                </span>
-              </div>
-              <p className="text-[11px] leading-relaxed text-slate-500">
-                {activeChapter.caption}
-              </p>
-            </div>
-          )}
-
           {/* Compact Plan Snapshot */}
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70">
+          <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-slate-50/90 px-2.5 py-2 border border-slate-100">
               <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
                 {scrollCopy.sessionsShort}

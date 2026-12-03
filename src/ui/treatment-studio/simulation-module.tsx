@@ -1140,63 +1140,6 @@ export function SimulationModule({
         <div className="absolute inset-0 bg-gradient-to-b from-[#f7f8fa]/40 via-[#f7f8fa]/85 to-[#f7f8fa]" />
       </div>
 
-      <SoftCollapse
-        open={libraryOpen}
-        icon={Clapperboard}
-        title="Kütüphane"
-        accent={libraryOpen}
-        meta={
-          <span className="text-xs font-medium tabular-nums text-slate-400">
-            {showcaseStages.length}
-          </span>
-        }
-        onToggle={() => setLibraryOpen((v) => !v)}
-      >
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
-          {showcaseTabs.map((tab) => {
-            const active = selectedShowcaseId === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                disabled={isRecording}
-                onClick={() => {
-                  handleSelectShowcase(tab.id);
-                  setCalendarOpen(true);
-                }}
-                title={tab.label}
-                className={`tp-btn group inline-flex shrink-0 flex-col items-center gap-1 rounded-2xl px-2.5 py-2 transition disabled:opacity-40 ${
-                  active
-                    ? "bg-[#0b1f4d] text-white shadow-[0_10px_24px_-14px_rgba(11,31,77,0.5)]"
-                    : "bg-slate-50/90 text-slate-500 hover:bg-white hover:text-[#0b1f4d]"
-                }`}
-              >
-                <span
-                  className={`flex size-9 items-center justify-center rounded-xl ${
-                    active ? "bg-white/15" : "bg-white text-[#0b1f4d]"
-                  }`}
-                >
-                  <Icon className="size-4" strokeWidth={1.9} />
-                </span>
-                <span className="max-w-[4.5rem] truncate text-[10px] font-semibold">
-                  {tab.label}
-                </span>
-                {tab.meta ? (
-                  <span
-                    className={`rounded-md px-1 font-mono text-[9px] tabular-nums ${
-                      active ? "text-white/70" : "text-slate-400"
-                    }`}
-                  >
-                    {tab.meta}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </SoftCollapse>
-
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* Larger video + soft player */}
         <div className="space-y-3 lg:col-span-9">
