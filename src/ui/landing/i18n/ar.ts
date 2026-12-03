@@ -25,6 +25,12 @@ export const ar: LandingDictionary = {
     plansAriaLabel: "نماذج الخطط",
     sampleCta: "استعرض الخطة النموذجية",
     professionalCta: "استعرض الخطة الاحترافية",
+    freeTrial: {
+      badge: "للأعضاء الجدد",
+      title: "3 خطط علاجية مجانية عند التسجيل",
+      subtitle: "لا حاجة لاختيار باقة للبدء · دون بطاقة ائتمان",
+      cta: "ابدأ مجاناً",
+    },
     scene: {
       ariaLabel: "نماذج عرض المريض في Treatment+: سطح المكتب والجوال وPDF",
       planLabel: "خطة العلاج",

@@ -32,6 +32,7 @@ async function PlanDetailContent({ params }: PageProps) {
       treatmentsCatalog={result.data.treatments}
       priceLists={result.data.priceLists}
       clinicSettings={result.data.clinicSettings}
+      allowsWebPresentation={result.data.allowsWebPresentation}
     />
   );
 }

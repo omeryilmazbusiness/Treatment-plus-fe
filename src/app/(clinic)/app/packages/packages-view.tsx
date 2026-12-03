@@ -1,0 +1,480 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  Check,
+  Coins,
+  Crown,
+  FileText,
+  Globe,
+  Loader2,
+  Lock,
+  Sparkles,
+} from "lucide-react";
+
+import {
+  PLAN_ID_FREE_TRIAL,
+  Tier,
+  isFreeStarterPlan,
+  isProfessionalTier,
+  subscriptionDisplayName,
+  usageOf,
+  type BillingInterval,
+  type PlanCatalogItem,
+  type Subscription,
+} from "@/modules/subscription/domain/subscription";
+import { changeSubscriptionPlanAction } from "../actions";
+import { PageHeaderPortal } from "../header-context-slot";
+
+function formatMinor(minor: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
+    }).format(minor / 100);
+  } catch {
+    return `${(minor / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+interface PackagesViewProps {
+  clinicName?: string;
+  initialSubscription: Subscription | null;
+  plans: PlanCatalogItem[];
+}
+
+export function PackagesView({ clinicName = "Klinik", initialSubscription, plans }: PackagesViewProps) {
+  const router = useRouter();
+  const [subscription, setSubscription] = useState<Subscription | null>(initialSubscription);
+  const [interval, setInterval] = useState<BillingInterval>(
+    initialSubscription?.interval === "year" &&
+      !isFreeStarterPlan(initialSubscription.planId)
+      ? "year"
+      : "month"
+  );
+  const [isPending, startTransition] = useTransition();
+  const [switchingPlanId, setSwitchingPlanId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
+    null
+  );
+
+  const commPlan =
+    plans.find((p) => p.tier === Tier.CLASSIC && p.interval === interval) ??
+    plans.find((p) => p.tier === Tier.CLASSIC);
+  const proPlan =
+    plans.find((p) => p.tier === Tier.ULTIMATE && p.interval === interval) ??
+    plans.find((p) => p.tier === Tier.ULTIMATE);
+
+  const commPlanId = commPlan?.id ?? (interval === "year" ? "classic_yearly" : "classic_monthly");
+  const proPlanId = proPlan?.id ?? (interval === "year" ? "ultimate_yearly" : "ultimate_monthly");
+
+  const isFree = subscription ? isFreeStarterPlan(subscription.planId) : true;
+  const isCurrentComm = Boolean(
+    subscription && !isFree && subscription.tier === Tier.CLASSIC
+  );
+  const isCurrentPro = Boolean(
+    subscription && !isFree && isProfessionalTier(subscription.tier)
+  );
+
+  const usage = subscription ? usageOf(subscription) : null;
+
+  const handleSelectPlan = (planId: string, label: string) => {
+    setFeedback(null);
+    setSwitchingPlanId(planId);
+    startTransition(async () => {
+      const res = await changeSubscriptionPlanAction(planId);
+      setSwitchingPlanId(null);
+      if (res.unauthenticated) {
+        window.location.replace("/login");
+        return;
+      }
+      if (!res.success || !res.data) {
+        setFeedback({
+          type: "error",
+          text: res.error || "Paket güncellenirken bir hata oluştu.",
+        });
+        return;
+      }
+      setSubscription(res.data);
+      setFeedback({
+        type: "success",
+        text: `${label} aktif edildi. Yeni kredileriniz hesabınıza tanımlandı.`,
+      });
+      router.refresh();
+    });
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pb-10">
+      <PageHeaderPortal>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-400">{clinicName}</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
+            Paketler
+          </h1>
+        </div>
+
+        {/* Aylık / Yıllık Geçiş */}
+        <div
+          role="tablist"
+          aria-label="Faturalandırma dönemi"
+          className="inline-flex shrink-0 rounded-2xl bg-slate-100 p-1 ring-1 ring-slate-900/[0.04]"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={interval === "month"}
+            onClick={() => setInterval("month")}
+            className={`cursor-pointer rounded-xl px-4 py-1.5 text-xs font-bold transition ${
+              interval === "month"
+                ? "bg-white text-[#0b1f4d] shadow-xs"
+                : "text-slate-500 hover:text-[#0b1f4d]"
+            }`}
+          >
+            Aylık
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={interval === "year"}
+            onClick={() => setInterval("year")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold transition ${
+              interval === "year"
+                ? "bg-white text-[#0b1f4d] shadow-xs"
+                : "text-slate-500 hover:text-[#0b1f4d]"
+            }`}
+          >
+            <span>Yıllık</span>
+            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+              2 Ay Bedava
+            </span>
+          </button>
+        </div>
+      </PageHeaderPortal>
+
+      {/* Mevcut Paket & Kredi Özeti */}
+      {subscription && usage && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-white p-5 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/[0.05]">
+          <div className="flex items-center gap-3.5">
+            <div
+              className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${
+                isCurrentPro
+                  ? "bg-gradient-to-br from-[#fff7dc] to-[#ffe6a3] text-[#c49720]"
+                  : "bg-[#0b1f4d] text-white"
+              }`}
+            >
+              <Crown className="size-5" strokeWidth={2.1} />
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Mevcut Paketiniz
+              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                <span className="text-base font-black text-[#0b1f4d]">
+                  {subscriptionDisplayName(subscription)}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    isCurrentPro
+                      ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80"
+                      : isFree && subscription.planId === PLAN_ID_FREE_TRIAL
+                        ? "bg-sky-50 text-sky-700 ring-1 ring-sky-200/80"
+                        : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {isCurrentPro ? (
+                    <>
+                      <Globe className="size-3" />
+                      PDF + Web Sunumu Açık
+                    </>
+                  ) : isFree && subscription.planId === PLAN_ID_FREE_TRIAL ? (
+                    <>
+                      <Sparkles className="size-3" />
+                      3 Ücretsiz Deneme Hakkı · Paket Seçilmedi
+                    </>
+                  ) : isFree ? (
+                    <>
+                      <Lock className="size-3" />
+                      Aktif Paket Yok
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="size-3" />
+                      Sadece PDF (Web Sunumu Kilitli)
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-2.5 ring-1 ring-slate-900/[0.04]">
+            <Coins className="size-4 text-[#0b1f4d]" strokeWidth={2.1} />
+            <div className="text-right">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Kalan Kredi
+              </p>
+              <p className="text-lg font-black tabular-nums leading-tight text-[#0b1f4d]">
+                {usage.unlimited ? "Sınırsız" : `${usage.remaining} kredi`}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bildirim */}
+      {feedback && (
+        <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          className={`flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold ${
+            feedback.type === "success"
+              ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border border-rose-200 bg-rose-50 text-rose-800"
+          }`}
+        >
+          {feedback.type === "success" && <Check className="size-4 shrink-0" strokeWidth={2.5} />}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* 2 Paket Kartı: Communication Paket & Professional Paket */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* 1. Communication Paket */}
+        <article
+          data-testid="package-communication"
+          className={`relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-white p-6 sm:p-8 shadow-[0_18px_48px_-28px_rgba(15,23,42,0.22)] ring-1 ${
+            isCurrentComm ? "ring-2 ring-[#0b1f4d]" : "ring-slate-900/[0.06]"
+          }`}
+        >
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-[#0b1f4d]">
+                <FileText className="size-6" strokeWidth={2} />
+              </div>
+              {isCurrentComm ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#0b1f4d] px-3 py-1 text-[11px] font-bold text-white">
+                  <Check className="size-3" strokeWidth={2.6} />
+                  Aktif Paket
+                </span>
+              ) : (
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
+                  Sadece PDF
+                </span>
+              )}
+            </div>
+
+            <h2 className="mt-6 text-2xl font-black tracking-tight text-[#0b1f4d]">
+              Communication Paket
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              Kurumsal PDF tedavi planları oluşturmak isteyen klinikler için ideal başlangıç paketi.
+            </p>
+
+            <div className="mt-6 flex items-baseline gap-1.5">
+              <span className="text-4xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
+                {formatMinor(
+                  commPlan?.priceMinor ?? (interval === "year" ? 75000 : 7500),
+                  commPlan?.currency ?? "USD"
+                )}
+              </span>
+              <span className="text-sm font-semibold text-slate-400">
+                / {interval === "year" ? "yıl" : "ay"}
+              </span>
+            </div>
+            <p className="mt-1 text-xs font-bold text-slate-500">
+              Aylık {commPlan?.quota ?? 30} tedavi planı kredisi
+            </p>
+
+            <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm">
+              <li className="flex items-start gap-2.5 text-slate-700">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>24 Sayfa Kurumsal PDF Tedavi Planı oluşturma</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-700">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>3D diş tedavisi simülasyonu</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-700">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>Klinik markası, hekim biyografisi ve odontogram</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-700">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>Seans planlaması ve fiyat dökümü tabloları</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-400">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                  <Lock className="size-3" strokeWidth={2.2} />
+                </span>
+                <span>İnteraktif Web Sunumu oluşturma (Kilitli)</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-400">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                  <Lock className="size-3" strokeWidth={2.2} />
+                </span>
+                <span>Hasta portalı &amp; dijital onay takibi (Kilitli)</span>
+              </li>
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            disabled={isPending || (isCurrentComm && subscription?.planId === commPlanId)}
+            onClick={() => handleSelectPlan(commPlanId, "Communication Paket")}
+            data-testid="select-communication"
+            className={`mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              isCurrentComm && subscription?.planId === commPlanId
+                ? "bg-slate-100 text-slate-500"
+                : "bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/20 hover:bg-[#132f6e]"
+            }`}
+          >
+            {switchingPlanId === commPlanId ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                <span>Güncelleniyor...</span>
+              </>
+            ) : isCurrentComm && subscription?.planId === commPlanId ? (
+              <>
+                <Check className="size-4" strokeWidth={2.5} />
+                <span>Mevcut Paketiniz</span>
+              </>
+            ) : (
+              <>
+                <span>Communication Paketi Seç</span>
+                <ArrowRight className="size-4" strokeWidth={2.2} />
+              </>
+            )}
+          </button>
+        </article>
+
+        {/* 2. Professional Paket */}
+        <article
+          data-testid="package-professional"
+          className={`relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0b1f4d] via-[#13295e] to-[#1e3a78] p-6 sm:p-8 text-white shadow-[0_24px_60px_-24px_rgba(11,31,77,0.55)] ${
+            isCurrentPro ? "ring-2 ring-[#f0c56a]" : ""
+          }`}
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-amber-300/15 blur-3xl"
+          />
+
+          <div className="relative">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#fff7dc] to-[#ffe6a3] text-[#b8860b] shadow-md">
+                <Crown className="size-6" strokeWidth={2.1} />
+              </div>
+              {isCurrentPro ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#f0c56a] px-3 py-1 text-[11px] font-extrabold text-[#4a3406]">
+                  <Check className="size-3" strokeWidth={2.6} />
+                  Aktif Paket
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-amber-200 ring-1 ring-white/20">
+                  <Sparkles className="size-3" />
+                  PDF + Web Sunumu
+                </span>
+              )}
+            </div>
+
+            <h2 className="mt-6 text-2xl font-black tracking-tight text-white">
+              Professional Paket
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+              Hem kurumsal PDF hem de interaktif 3D web sunumu ile hasta dönüşümünü en üst düzeye çıkarın.
+            </p>
+
+            <div className="mt-6 flex items-baseline gap-1.5">
+              <span className="text-4xl font-black tracking-tight tabular-nums text-white">
+                {formatMinor(
+                  proPlan?.priceMinor ?? (interval === "year" ? 100000 : 10000),
+                  proPlan?.currency ?? "USD"
+                )}
+              </span>
+              <span className="text-sm font-semibold text-slate-300/80">
+                / {interval === "year" ? "yıl" : "ay"}
+              </span>
+            </div>
+            <p className="mt-1 text-xs font-bold text-amber-200">
+              Aylık {proPlan?.quota ?? 60} tedavi planı kredisi
+            </p>
+
+            <ul className="mt-6 space-y-3 border-t border-white/10 pt-6 text-sm">
+              <li className="flex items-start gap-2.5 text-slate-100">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>Communication Paketteki tüm PDF ve 3D özellikleri dahil</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-100">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>İnteraktif Web Sunumu oluşturma ve link paylaşımı</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-100">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>3D diş tedavisi simülasyonu ve mobil hasta deneyimi</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-100">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>Canlı hasta görüntüleme takibi ve dijital imza onayı</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-slate-100">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>WhatsApp, QR kod ve tek tıkla sunum paylaşımı</span>
+              </li>
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            disabled={isPending || (isCurrentPro && subscription?.planId === proPlanId)}
+            onClick={() => handleSelectPlan(proPlanId, "Professional Paket")}
+            data-testid="select-professional"
+            className={`relative mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              isCurrentPro && subscription?.planId === proPlanId
+                ? "bg-white/15 text-white/70"
+                : "bg-gradient-to-r from-[#f5d07a] via-[#f0c56a] to-[#e4ae3d] text-[#3d2b05] shadow-lg shadow-amber-500/25 hover:brightness-105"
+            }`}
+          >
+            {switchingPlanId === proPlanId ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                <span>Güncelleniyor...</span>
+              </>
+            ) : isCurrentPro && subscription?.planId === proPlanId ? (
+              <>
+                <Check className="size-4" strokeWidth={2.5} />
+                <span>Mevcut Paketiniz</span>
+              </>
+            ) : (
+              <>
+                <Crown className="size-4" strokeWidth={2.2} />
+                <span>Professional Pakete Yükselt</span>
+                <ArrowRight className="size-4" strokeWidth={2.2} />
+              </>
+            )}
+          </button>
+        </article>
+      </div>
+    </div>
+  );
+}

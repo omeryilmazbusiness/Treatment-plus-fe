@@ -100,18 +100,29 @@ const CONDITION_BUTTONS: {
   { id: "bridge", sampleType: "molar" },
 ];
 
-function formatToothNo(tooth: string) {
-  return `${tooth} no`;
+function groupFindingsByCondition(
+  entries: [string, ToothCondition][]
+): { cond: ToothCondition; teeth: string[] }[] {
+  const map = new Map<ToothCondition, string[]>();
+  for (const [tooth, cond] of entries) {
+    const list = map.get(cond) ?? [];
+    list.push(tooth);
+    map.set(cond, list);
+  }
+  return Array.from(map.entries()).map(([cond, teeth]) => ({
+    cond,
+    teeth: [...teeth].sort((a, b) => Number(a) - Number(b)),
+  }));
 }
 
 function buildToothStatusSummary(
   entries: [string, ToothCondition][]
 ): string {
   if (entries.length === 0) return "";
-  return entries
-    .map(([tooth, cond]) => {
+  return groupFindingsByCondition(entries)
+    .map(({ cond, teeth }) => {
       const label = CONDITION_CONFIG[cond]?.labelTr || cond;
-      return `${formatToothNo(tooth)} ${label}`;
+      return `${label} ${teeth.join(", ")}`;
     })
     .join(" · ");
 }
@@ -525,7 +536,7 @@ export function DiagnosisModule({
               disabled={isLocked}
               value={generalNotes}
               onChange={(e) => setGeneralNotes(e.target.value)}
-              placeholder="Örn: Üst: 18 no Eksik · 17 no Kanal"
+              placeholder="Örn: Üst: Kanal 23, 24, 25 · Alt: Kuron 31, 32, 41"
               className="w-full resize-none rounded-2xl border-0 bg-slate-50/80 px-3.5 py-3 text-sm leading-relaxed text-[#0b1f4d] placeholder:text-slate-300 outline-hidden transition focus:bg-slate-50 focus:ring-1 focus:ring-[#0b1f4d]/15"
             />
           </div>
@@ -570,34 +581,43 @@ export function DiagnosisModule({
                     <span className="text-xs font-medium">Temiz</span>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {jaw.findings.map(([tooth, cond]) => {
+                  <div className="flex flex-wrap gap-2">
+                    {groupFindingsByCondition(jaw.findings).map(({ cond, teeth }) => {
                       const cfg = CONDITION_CONFIG[cond] || CONDITION_CONFIG.intact;
                       return (
                         <div
-                          key={tooth}
-                          className="group inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-2.5 pr-1.5"
+                          key={cond}
+                          className="group inline-flex items-center gap-2 rounded-full bg-slate-50 py-1.5 pl-3 pr-2 ring-1 ring-slate-900/[0.04]"
                         >
                           <button
                             type="button"
-                            onClick={() => handleToggleTooth(tooth)}
-                            className="inline-flex items-center gap-1.5"
-                            title={`#${tooth}`}
+                            onClick={() => setSelectedTeeth(teeth)}
+                            className="inline-flex cursor-pointer items-center gap-1.5"
+                            title={`${cfg.labelTr}: ${teeth.join(", ")}`}
                           >
-                            <span className="font-mono text-[11px] font-bold tabular-nums text-[#0b1f4d]">
-                              {formatToothNo(tooth)}
-                            </span>
-                            <span className={`size-1.5 rounded-full ${cfg.dotColor}`} />
-                            <span className="text-[11px] font-medium text-slate-500">
+                            <span className={`size-1.5 shrink-0 rounded-full ${cfg.dotColor}`} />
+                            <span className="text-xs font-semibold text-[#0b1f4d]">
                               {cfg.labelTr}
+                            </span>
+                            <span className="font-mono text-xs font-medium tabular-nums text-slate-500">
+                              {teeth.join(", ")}
                             </span>
                           </button>
                           {!isLocked ? (
                             <button
                               type="button"
-                              onClick={() => handleRemoveSingleCondition(tooth)}
-                              className="tp-icon-btn flex size-5 items-center justify-center rounded-full text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-white hover:text-rose-500"
-                              aria-label="Kaldır"
+                              onClick={() => {
+                                const next = { ...conditions };
+                                for (const t of teeth) {
+                                  delete next[t];
+                                }
+                                onConditionsChange(next);
+                                setSelectedTeeth((prev) =>
+                                  prev.filter((t) => !teeth.includes(t))
+                                );
+                              }}
+                              className="tp-icon-btn flex size-5 cursor-pointer items-center justify-center rounded-full text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-white hover:text-rose-500"
+                              aria-label={`${cfg.labelTr} teşhislerini kaldır`}
                             >
                               <X className="size-3" strokeWidth={2.2} />
                             </button>

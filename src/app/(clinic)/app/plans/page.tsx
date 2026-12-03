@@ -34,6 +34,7 @@ async function PlansListContent() {
       initialPatients={result.data.patients}
       doctors={result.data.doctors}
       currency={result.data.currency}
+      allowsWebPresentation={result.data.allowsWebPresentation}
     />
   );
 }

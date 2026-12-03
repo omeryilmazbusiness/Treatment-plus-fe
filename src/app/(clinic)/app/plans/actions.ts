@@ -12,6 +12,7 @@ import type {
   ShareResult,
   UltimatePlanDTO,
 } from "@/modules/share/domain/share";
+import { isProfessionalTier } from "@/modules/subscription/domain/subscription";
 import { resolveActiveSession } from "@/platform/auth/session";
 import type { ID } from "@/shared/id";
 
@@ -29,6 +30,7 @@ export async function fetchPlansListAction(): Promise<
     patients: Patient[];
     doctors: ClinicDoctor[];
     currency: "TRY" | "EUR" | "USD";
+    allowsWebPresentation: boolean;
   }>
 > {
   try {
@@ -42,10 +44,11 @@ export async function fetchPlansListAction(): Promise<
       };
     }
 
-    const [plans, patients, settings] = await Promise.all([
+    const [plans, patients, settings, subscription] = await Promise.all([
       runtime.plan.listPlans(session.accessToken),
       runtime.plan.list(session.accessToken),
       runtime.clinic.getSettings(session.accessToken).catch(() => null),
+      runtime.subscription.getCurrent(session.accessToken).catch(() => null),
     ]);
 
     const fromTeam = (settings?.team ?? []).filter((d) => d.name.trim().length > 0);
@@ -64,6 +67,7 @@ export async function fetchPlansListAction(): Promise<
         patients,
         doctors,
         currency: settings?.currency || "TRY",
+        allowsWebPresentation: Boolean(subscription && isProfessionalTier(subscription.tier)),
       },
     };
   } catch (err: unknown) {
@@ -88,6 +92,7 @@ export async function fetchPlanDetailAction(planId: string): Promise<
     treatments: Treatment[];
     priceLists: PriceList[];
     clinicSettings: ClinicSettings;
+    allowsWebPresentation: boolean;
   }>
 > {
   try {
@@ -138,10 +143,11 @@ export async function fetchPlanDetailAction(planId: string): Promise<
       }
     }
 
-    const [plan, patients, clinicSettings] = await Promise.all([
+    const [plan, patients, clinicSettings, subscription] = await Promise.all([
       runtime.plan.getById(planId as ID, tok),
       runtime.plan.list(tok),
       runtime.clinic.getSettings(tok),
+      runtime.subscription.getCurrent(tok).catch(() => null),
     ]);
 
     return {
@@ -154,6 +160,7 @@ export async function fetchPlanDetailAction(planId: string): Promise<
         treatments,
         priceLists,
         clinicSettings,
+        allowsWebPresentation: Boolean(subscription && isProfessionalTier(subscription.tier)),
       },
     };
   } catch (err: unknown) {

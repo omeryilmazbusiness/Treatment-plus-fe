@@ -1,9 +1,11 @@
 import React from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   Check,
   Cuboid,
   FileSearch,
+  Gift,
   Globe,
   Play,
   Send,
@@ -77,16 +79,47 @@ export function LandingHero({ copy }: LandingHeroProps) {
       />
 
       <div className="mx-auto max-w-6xl px-4 pt-28 text-center sm:px-6 sm:pt-32">
-        <p className="text-[11px] font-semibold tracking-[0.22em] text-sky-300 uppercase">
-          {copy.eyebrow}
-        </p>
-        <h1 className="mt-4 text-[2.5rem] leading-[1.05] font-extrabold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.5rem] rtl:leading-[1.3]">
+        <h1 className="text-[2.5rem] leading-[1.05] font-extrabold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.5rem] rtl:leading-[1.3]">
           <span className="block">{copy.titlePrefix}</span>
           <span className="text-grad-dark block">{copy.titleHighlight}</span>
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-base text-balance text-slate-300/90 sm:text-xl">
-          {copy.tagline}
-        </p>
+
+        {/* Yeni üyelere 3 ücretsiz hak kampanya vurgusu */}
+        <div className="mt-7 flex justify-center">
+          <Link
+            href="/register"
+            data-testid="hero-free-trial-banner"
+            className="group relative inline-flex flex-col items-center gap-3 overflow-hidden rounded-3xl border border-amber-300/35 bg-gradient-to-r from-amber-400/15 via-white/[0.08] to-sky-400/15 px-5 py-3.5 text-start shadow-[0_20px_50px_-18px_rgba(251,191,36,0.45)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300/60 hover:shadow-[0_24px_56px_-16px_rgba(251,191,36,0.6)] sm:flex-row sm:gap-4 sm:rounded-full sm:py-2.5 sm:ps-3 sm:pe-3"
+          >
+            <span className="flex items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-[#1b1404] shadow-md shadow-amber-500/30">
+                <Gift className="size-4" strokeWidth={2.4} />
+              </span>
+              <span className="flex flex-col">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-amber-200 uppercase">
+                    {copy.freeTrial.badge}
+                  </span>
+                  <span className="text-sm font-extrabold tracking-tight text-white sm:text-[15px]">
+                    {copy.freeTrial.title}
+                  </span>
+                </span>
+                <span className="mt-0.5 text-xs font-medium text-slate-300/85">
+                  {copy.freeTrial.subtitle}
+                </span>
+              </span>
+            </span>
+
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 px-4 py-2 text-xs font-extrabold text-[#1b1404] shadow-md shadow-amber-500/25 transition group-hover:brightness-105">
+              <span>{copy.freeTrial.cta}</span>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+                strokeWidth={2.6}
+              />
+            </span>
+          </Link>
+        </div>
       </div>
 
       {/* Sahne: dizüstü, telefon, PDF ve bildirim kartları */}

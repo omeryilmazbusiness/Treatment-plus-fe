@@ -5,6 +5,10 @@ import { getRuntime } from "@/bootstrap";
 import { resolveActiveSession } from "@/platform/auth/session";
 import { resolvePublicOrigin } from "@/platform/config/env";
 import {
+  inlineMediaUrls,
+  renderHtmlToPdfBuffer,
+} from "@/platform/pdf/render-html-to-pdf";
+import {
   normalizeLocale,
   translatePlanAndClinicForPdf,
 } from "@/platform/translate/dynamic-translate";
@@ -67,8 +71,9 @@ export async function GET(
     const wantsSummary = searchParams.get("format") === "summary" || searchParams.get("mode") === "summary";
     const pageParam = searchParams.get("page");
     const activePage = pageParam ? parseInt(pageParam, 10) : undefined;
-    const shouldAutoPrint = searchParams.get("download") === "1" || searchParams.get("print") === "1";
-    const isEmbed = searchParams.get("embed") === "1";
+    const wantsDownloadFile = searchParams.get("download") === "1";
+    const shouldAutoPrint = searchParams.get("print") === "1";
+    const isEmbed = searchParams.get("embed") === "1" || wantsDownloadFile;
 
     const [planRes, clinicRes] = await Promise.all([
       fetch(`${backendUrl}/v1/plans/${id}`, { headers: authHeaders }),
@@ -458,6 +463,7 @@ export async function GET(
 <html lang="${pdfPlanData.locale}" ${isAr ? 'dir="rtl"' : ""}>
 <head>
   <meta charset="utf-8" />
+  ${origin ? `<base href="${origin}/" />` : ""}
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${pdfPlanData.clinicName} - ${pdfPlanData.patientName} - ${
     isAr ? "خطة العلاج" : isRu ? "План лечения" : isEn ? "Treatment Presentation" : "Hasta Tedavi Sunumu"
@@ -586,6 +592,48 @@ export async function GET(
   </script>
 </body>
 </html>`;
+
+    if (wantsDownloadFile) {
+      const safeName = `${pdfPlanData.clinicName || "Tedavi"}-${pdfPlanData.patientName || "Plani"}-Tedavi-Plani`
+        .replace(/[^a-zA-Z0-9\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF_-]+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "") || "Tedavi-Plani";
+      const asciiFallback = safeName.replace(/[^\x20-\x7E]/g, "") || "treatment-plan";
+      const disposition = `attachment; filename="${asciiFallback}.pdf"; filename*=UTF-8''${encodeURIComponent(safeName)}.pdf`;
+
+      const htmlWithMedia = await inlineMediaUrls(html, backendUrl, authHeaders);
+      const pdfBuf = await renderHtmlToPdfBuffer(htmlWithMedia);
+      if (pdfBuf) {
+        return new NextResponse(new Uint8Array(pdfBuf), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": disposition,
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+
+      // Fallback: Go backend binary PDF
+      try {
+        const backendPdfRes = await fetch(`${backendUrl}/v1/plans/${id}/pdf?download=1`, {
+          headers: authHeaders,
+        });
+        if (backendPdfRes.ok) {
+          const fallbackBytes = await backendPdfRes.arrayBuffer();
+          return new NextResponse(fallbackBytes, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/pdf",
+              "Content-Disposition": disposition,
+              "Cache-Control": "no-store",
+            },
+          });
+        }
+      } catch {
+        // fall through to HTML
+      }
+    }
 
     return new NextResponse(html, {
       status: 200,

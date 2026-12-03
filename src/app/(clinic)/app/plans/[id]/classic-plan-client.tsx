@@ -32,6 +32,7 @@ interface Props {
   treatmentsCatalog: Treatment[];
   priceLists: PriceList[];
   clinicSettings: ClinicSettings;
+  allowsWebPresentation?: boolean;
 }
 
 export function ClassicPlanClient({
@@ -40,6 +41,7 @@ export function ClassicPlanClient({
   treatmentsCatalog,
   priceLists,
   clinicSettings,
+  allowsWebPresentation = false,
 }: Props) {
   const router = useRouter();
   const [plan, setPlan] = useState<Plan>(initialPlan);
@@ -597,6 +599,7 @@ export function ClassicPlanClient({
               }
             : clinicSettings
         }
+        allowsWebPresentation={allowsWebPresentation}
       />
     </div>
   );

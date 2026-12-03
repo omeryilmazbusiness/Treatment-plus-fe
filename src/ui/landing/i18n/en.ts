@@ -25,6 +25,12 @@ export const en: LandingDictionary = {
     plansAriaLabel: "Sample plans",
     sampleCta: "Explore Sample Plan",
     professionalCta: "Explore Professional Plan",
+    freeTrial: {
+      badge: "NEW MEMBERS",
+      title: "Get 3 Free Treatment Plans on Sign-Up",
+      subtitle: "No package required to start · No credit card needed",
+      cta: "Start Free",
+    },
     scene: {
       ariaLabel: "Treatment+ patient presentation samples: desktop, mobile and PDF",
       planLabel: "Treatment plan",

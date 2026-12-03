@@ -30,6 +30,7 @@ interface Props {
   initialPatients: Patient[];
   doctors?: ClinicDoctor[];
   currency?: "TRY" | "EUR" | "USD";
+  allowsWebPresentation?: boolean;
 }
 
 function formatPlanDate(iso?: string): string {
@@ -50,6 +51,7 @@ export function PlansListClient({
   initialPatients,
   doctors = [],
   currency = "TRY",
+  allowsWebPresentation = false,
 }: Props) {
   const router = useRouter();
   const [patients, setPatients] = useState<Patient[]>(initialPatients);
@@ -335,6 +337,7 @@ export function PlansListClient({
           patientName={sharePlan.patient?.name || "Kayıtlı Hasta"}
           patientContact={sharePlan.patient?.contact}
           isReady={sharePlan.status !== "draft"}
+          allowsWebPresentation={allowsWebPresentation}
         />
       ) : null}
     </div>

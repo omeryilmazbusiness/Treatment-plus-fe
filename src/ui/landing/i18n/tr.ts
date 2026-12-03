@@ -25,6 +25,12 @@ export const tr: LandingDictionary = {
     plansAriaLabel: "Örnek planlar",
     sampleCta: "Örnek Planı İncele",
     professionalCta: "Profesyonel Planı İncele",
+    freeTrial: {
+      badge: "YENİ ÜYELERE ÖZEL",
+      title: "3 Ücretsiz Tedavi Planı Hakkı Hediye",
+      subtitle: "Kayıt olurken paket seçmenize gerek yok · Kredi kartı gerekmez",
+      cta: "Ücretsiz Başla",
+    },
     scene: {
       ariaLabel: "Treatment+ hasta sunumu örnekleri: masaüstü, mobil ve PDF",
       planLabel: "Tedavi planı",

@@ -171,6 +171,7 @@ export interface TreatmentStudioProps {
   treatmentsCatalog?: Treatment[];
   priceMap?: Map<string, number>;
   clinicSettings?: ClinicSettings;
+  allowsWebPresentation?: boolean;
 }
 
 export function TreatmentStudio({
@@ -218,6 +219,7 @@ export function TreatmentStudio({
   priceMap,
   initialTab,
   clinicSettings,
+  allowsWebPresentation = false,
 }: TreatmentStudioProps) {
   // Navigation & Tabs with URL and Storage Persistence
   const [activeTab, setActiveTabState] = useState<StudioTab>(initialTab || "diagnosis");
@@ -1075,6 +1077,7 @@ export function TreatmentStudio({
             onPatientDobChange={(dob) => setPatient({ ...patient, dob })}
             clinicSettings={effectiveClinicSettings}
             selectedDoctors={selectedDoctors}
+            allowsWebPresentation={allowsWebPresentation}
           />
         )}
       </div>

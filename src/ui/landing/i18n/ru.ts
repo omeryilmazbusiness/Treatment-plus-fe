@@ -26,6 +26,12 @@ export const ru: LandingDictionary = {
     plansAriaLabel: "Примеры планов",
     sampleCta: "Смотреть пример плана",
     professionalCta: "Смотреть профессиональный план",
+    freeTrial: {
+      badge: "НОВЫМ КЛИНИКАМ",
+      title: "3 бесплатных плана лечения при регистрации",
+      subtitle: "Без выбора тарифа на старте · Без банковской карты",
+      cta: "Начать бесплатно",
+    },
     scene: {
       ariaLabel: "Примеры презентации для пациента Treatment+: компьютер, телефон и PDF",
       planLabel: "План лечения",

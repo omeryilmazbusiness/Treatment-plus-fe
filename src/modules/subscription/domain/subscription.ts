@@ -4,6 +4,13 @@ export const Tier = {
   ENTERPRISE: "enterprise",
 } as const;
 
+export const PLAN_ID_FREE_ZERO = "free_zero";
+export const PLAN_ID_FREE_TRIAL = "free_trial";
+
+export function isFreeStarterPlan(planId: string): boolean {
+  return planId === PLAN_ID_FREE_ZERO || planId === PLAN_ID_FREE_TRIAL;
+}
+
 export type Tier = (typeof Tier)[keyof typeof Tier];
 
 export type BillingInterval = "month" | "year";
@@ -127,14 +134,30 @@ export function tierLabel(tier: Tier): string {
   }
 }
 
-/** Paket vitrin metni: Communication 40 / Professional 80 PDF aylık. */
+export function subscriptionDisplayName(
+  sub: Pick<Subscription, "planId" | "tier">
+): string {
+  if (sub.planId === PLAN_ID_FREE_ZERO || sub.planId === PLAN_ID_FREE_TRIAL) {
+    return "Paket Seçili Değil";
+  }
+  switch (sub.tier) {
+    case Tier.CLASSIC:
+      return "Communication Paket";
+    case Tier.ULTIMATE:
+      return "Professional Paket";
+    case Tier.ENTERPRISE:
+      return "Enterprise Paket";
+  }
+}
+
+/** Paket vitrin metni: Communication 30 / Professional 60 PDF aylık. */
 export function tierPdfAllowanceLabel(tier: Tier): string {
   switch (tier) {
     case Tier.CLASSIC:
-      return "40 PDF / ay";
+      return "30 PDF / ay";
     case Tier.ULTIMATE:
     case Tier.ENTERPRISE:
-      return "80 PDF / ay";
+      return "60 PDF / ay";
   }
 }
 
@@ -149,13 +172,13 @@ export function tierWebAllowanceLabel(tier: Tier): string | null {
   }
 }
 
-/** Kart başlığı için tek satır, tekrarsız özet (ör. "80 PDF · 20 Web / ay"). */
+/** Kart başlığı için tek satır, tekrarsız özet (ör. "60 PDF · 20 Web / ay"). */
 export function tierSummaryAllowanceLabel(tier: Tier): string {
   switch (tier) {
     case Tier.CLASSIC:
-      return "40 PDF / ay";
+      return "30 PDF / ay";
     case Tier.ULTIMATE:
-      return "80 PDF · 20 Web / ay";
+      return "60 PDF · 20 Web / ay";
     case Tier.ENTERPRISE:
       return "Sınırsız PDF & Web";
   }

@@ -10,6 +10,7 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Package,
   Settings,
   UserCheck,
 } from "lucide-react";
@@ -60,6 +61,12 @@ const SETTINGS_CHILDREN: NavLeaf[] = [
     label: "Fiyatlar",
     short: "Fiyatlar",
     icon: Coins,
+  },
+  {
+    href: "/app/packages",
+    label: "Paket",
+    short: "Paket",
+    icon: Package,
   },
 ];
 

@@ -58,6 +58,12 @@ export interface LandingDictionary {
     readonly plansAriaLabel: string;
     readonly sampleCta: string;
     readonly professionalCta: string;
+    readonly freeTrial: {
+      readonly badge: string;
+      readonly title: string;
+      readonly subtitle: string;
+      readonly cta: string;
+    };
     readonly scene: {
       readonly ariaLabel: string;
       readonly planLabel: string;

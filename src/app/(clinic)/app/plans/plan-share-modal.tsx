@@ -1,17 +1,20 @@
 "use client";
 
 import React, { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Check,
   CheckCircle2,
   Clock,
   Copy,
+  Crown,
   Download,
   ExternalLink,
   Eye,
   FileText,
   Globe,
   Loader2,
+  Lock,
   QrCode,
   RefreshCw,
   Share2,
@@ -54,6 +57,7 @@ interface Props {
   patientContact?: string;
   clinicName?: string;
   isReady: boolean;
+  allowsWebPresentation?: boolean;
 }
 
 export function PlanShareModal({
@@ -65,7 +69,9 @@ export function PlanShareModal({
   patientContact,
   clinicName,
   isReady,
+  allowsWebPresentation = false,
 }: Props) {
+  const router = useRouter();
   const [links, setLinks] = useState<ShareLink[]>([]);
   const [activeToken, setActiveToken] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<PlanAnalytics | null>(null);
@@ -339,9 +345,8 @@ export function PlanShareModal({
               </div>
             </div>
             <a
-              href={`/api/plans/${planId}/pdf`}
-              target="_blank"
-              rel="noreferrer"
+              href={`/api/plans/${planId}/pdf?download=1`}
+              download
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95"
             >
               <Download className="size-3.5" />
@@ -374,7 +379,27 @@ export function PlanShareModal({
               )}
             </div>
 
-            {loading ? (
+            {!allowsWebPresentation ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/60 p-3">
+                <div className="flex items-center gap-2 text-xs text-amber-950">
+                  <Lock className="size-4 shrink-0 text-amber-700" />
+                  <span className="font-medium">
+                    Web sunumu oluşturmak için <strong>Professional Paket</strong> gereklidir.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    router.push("/app/packages");
+                  }}
+                  className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0b1f4d] to-[#1e3a78] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95 transition"
+                >
+                  <Lock className="size-3.5 text-amber-300" />
+                  <span>Paketi Yükselt</span>
+                </button>
+              </div>
+            ) : loading ? (
               <div className="flex items-center justify-center py-6 text-slate-400">
                 <Loader2 className="size-5 animate-spin text-cyan-600" />
                 <span className="ml-2 text-xs font-medium">Yükleniyor...</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,22 +8,25 @@ import {
   Clock,
   Coins,
   Crown,
+  FileText,
+  Gift,
+  Globe,
   Infinity as InfinityIcon,
+  Lock,
+  Sparkles,
 } from "lucide-react";
 
 import {
+  PLAN_ID_FREE_TRIAL,
   intervalLabel,
+  isFreeStarterPlan,
   isProfessionalTier,
   statusLabel,
-  tierLabel,
-  tierPdfAllowanceLabel,
+  subscriptionDisplayName,
   usageOf,
   type Subscription,
   type UpgradeOffer,
-  type UsageLevel,
 } from "@/modules/subscription/domain/subscription";
-
-import { requestUpgradeAction } from "./actions";
 
 function formatMinor(minor: number, currency: string): string {
   try {
@@ -98,141 +101,28 @@ export function SetupProgressChip({
 }
 
 /* ------------------------------------------------------------------ */
-/* Planlarım                                                           */
+/* Kredi & Paket Paneli (Modern Yeni Tasarım)                          */
 /* ------------------------------------------------------------------ */
-
-const LEVEL_BAR: Record<UsageLevel, string> = {
-  ok: "from-[#0b1f4d] to-[#3b82f6]",
-  warn: "from-amber-300 to-orange-400",
-  full: "from-rose-400 to-red-400",
-};
-
-const STATUS_DOT: Record<string, string> = {
-  active: "bg-emerald-400",
-  trialing: "bg-sky-400",
-  past_due: "bg-amber-400",
-  paused: "bg-slate-400",
-  canceled: "bg-rose-400",
-};
-
-/** Communication: soft beyaz. */
-const SOFT_SURFACE =
-  "relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] bg-white p-5 sm:p-6 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.2)] ring-1 ring-slate-900/[0.04]";
-
-/** Professional: gold + shine. */
-const PRO_SURFACE =
-  "tp-gold-card relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 sm:p-6 text-[#6b4e12]";
-
-function UpgradeBlock({ offer }: { offer: UpgradeOffer }) {
-  const [pending, startTransition] = useTransition();
-  const [state, setState] = useState<"idle" | "sent" | "error">("idle");
-  const [message, setMessage] = useState("");
-
-  const { target, discountedMinor, discountPercent } = offer;
-  const period = target.interval === "year" ? "yıl" : "ay";
-
-  const submit = () => {
-    setMessage("");
-    startTransition(async () => {
-      const res = await requestUpgradeAction();
-      if (res.unauthenticated) {
-        window.location.replace("/login");
-        return;
-      }
-      if (!res.success) {
-        setState("error");
-        setMessage(res.error ?? "Talep gönderilemedi.");
-        return;
-      }
-      setState("sent");
-    });
-  };
-
-  return (
-    <div
-      data-testid="upgrade-card"
-      className="relative overflow-hidden rounded-[1.5rem] bg-[linear-gradient(135deg,#ecfeff_0%,#ccfbf1_50%,#e0f2fe_100%)] p-4 shadow-[0_14px_34px_-18px_rgba(13,148,136,0.5)]"
-    >
-      <div className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-white/80 blur-2xl" />
-      <div className="relative flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-teal-600 shadow-sm">
-            <Crown className="size-5" strokeWidth={2} />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-lg font-bold leading-tight tracking-tight text-teal-950">
-              {tierLabel(target.tier)}
-            </p>
-            <p data-testid="upgrade-allowance" className="mt-0.5 text-xs font-bold text-teal-800/80">
-              {tierPdfAllowanceLabel(target.tier)}
-            </p>
-          </div>
-        </div>
-        <span
-          data-testid="upgrade-offer-badge"
-          className="shrink-0 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-white shadow-sm"
-        >
-          %{discountPercent}
-        </span>
-      </div>
-
-      {state === "sent" ? (
-        <div
-          data-testid="upgrade-sent"
-          role="status"
-          className="relative mt-3 flex items-center gap-2 rounded-xl bg-white/85 px-3 py-2 text-sm font-semibold text-emerald-700"
-        >
-          <Check className="size-4 shrink-0" strokeWidth={2.6} />
-          Talebiniz alındı.
-        </div>
-      ) : (
-        <div className="relative mt-3 flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-baseline gap-1.5">
-            <span
-              data-testid="upgrade-price"
-              className="text-3xl font-extrabold tracking-tight tabular-nums text-teal-950"
-            >
-              {formatMinor(discountedMinor, target.currency)}
-            </span>
-            <span className="text-sm tabular-nums text-teal-900/45 line-through">
-              {formatMinor(target.priceMinor, target.currency)}
-            </span>
-            <span className="text-xs text-teal-900/55">/ {period}</span>
-          </div>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={pending}
-            data-testid="upgrade-cta"
-            className="tp-btn tp-btn-primary inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-500 px-4 text-sm font-semibold text-white shadow-lg shadow-teal-500/30 disabled:cursor-wait disabled:opacity-70"
-          >
-            {pending ? "…" : "Yükselt"}
-            {!pending && <ArrowRight className="size-4" strokeWidth={2.4} />}
-          </button>
-        </div>
-      )}
-      {state === "error" && (
-        <p role="alert" className="relative mt-1.5 text-xs font-medium text-rose-600">
-          {message}
-        </p>
-      )}
-    </div>
-  );
-}
 
 export function PlansCard({
   subscription,
-  upgradeOffer,
 }: {
   subscription: Subscription | null;
   upgradeOffer: UpgradeOffer | null;
 }) {
   if (!subscription) {
     return (
-      <section data-testid="plans-card" aria-label="Planlarım" className="flex h-full flex-1 flex-col">
-        <div className={`${SOFT_SURFACE} justify-center`}>
-          <h3 className="text-sm font-semibold text-[#0b1f4d]">Planlarım</h3>
-          <p className="mt-1.5 text-sm text-slate-400">Paket bilgisi şu anda alınamadı.</p>
+      <section data-testid="plans-card" aria-label="Kredi Paneli" className="flex h-full flex-1 flex-col">
+        <div className="relative flex flex-1 flex-col justify-center rounded-[1.75rem] border border-slate-200/80 bg-white p-6 text-center shadow-xs">
+          <h3 className="text-sm font-bold text-[#0b1f4d]">Kredi Paneli</h3>
+          <p className="mt-1.5 text-xs text-slate-400">Paket bilgisi şu anda alınamadı.</p>
+          <Link
+            href="/app/packages"
+            className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2.5 text-xs font-bold text-white"
+          >
+            Paketleri İncele
+            <ArrowRight className="size-3.5" />
+          </Link>
         </div>
       </section>
     );
@@ -240,36 +130,91 @@ export function PlansCard({
 
   const usage = usageOf(subscription);
   const pro = isProfessionalTier(subscription.tier);
-  const fill = usage.unlimited ? 100 : Math.max(usage.ratio * 100, usage.used > 0 ? 4 : 0);
-  const strong = pro ? "text-[#6b4e12]" : "text-[#0b1f4d]";
-  const muted = pro ? "text-[#8a6a28]/80" : "text-slate-400";
+  const isFree = isFreeStarterPlan(subscription.planId);
+  const isTrial = subscription.planId === PLAN_ID_FREE_TRIAL;
+  const displayUsed = usage.unlimited
+    ? usage.used
+    : usage.quota === 0
+      ? 0
+      : Math.min(usage.used, usage.quota);
+  const fill = usage.unlimited
+    ? 100
+    : usage.quota === 0
+      ? 0
+      : Math.max((displayUsed / usage.quota) * 100, displayUsed > 0 ? 6 : 0);
+
+  // Koyu tema: Professional Paket veya Yeni Üye Deneme / Paket Yok; Açık tema: Communication Paket
+  const darkTheme = pro || isFree;
 
   return (
-    <section data-testid="plans-card" aria-label="Kredi Paneli" className="flex h-full flex-1 flex-col gap-3">
-      <div className={pro ? PRO_SURFACE : SOFT_SURFACE} data-theme={pro ? "pro" : "soft"}>
-        {pro && <div className="tp-gold-sheen" aria-hidden />}
+    <section data-testid="plans-card" aria-label="Kredi Paneli" className="flex h-full flex-1 flex-col">
+      <div
+        data-theme={pro ? "pro-dark" : isFree ? "starter-dark" : "comm-light"}
+        className={`relative flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 sm:p-6 ${
+          pro
+            ? "bg-gradient-to-b from-[#090f20] via-[#0e1936] to-[#132550] text-white shadow-[0_24px_48px_-24px_rgba(9,15,32,0.75)] ring-1 ring-white/10"
+            : isFree
+              ? "bg-gradient-to-b from-[#0d1321] via-[#131d35] to-[#182647] text-white shadow-[0_20px_44px_-24px_rgba(13,19,33,0.65)] ring-1 ring-white/10"
+              : "border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/90 text-[#0b1f4d] shadow-[0_12px_32px_-20px_rgba(15,23,42,0.18)]"
+        }`}
+      >
+        {/* Yumuşak arka plan ışık vurgusu */}
+        {darkTheme && (
+          <>
+            <div
+              aria-hidden
+              className={`pointer-events-none absolute -right-12 -top-12 size-44 rounded-full blur-3xl ${
+                pro ? "bg-sky-400/20" : "bg-indigo-400/20"
+              }`}
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -bottom-14 -left-10 size-40 rounded-full bg-blue-500/15 blur-3xl"
+            />
+          </>
+        )}
 
         {/* Üst Başlık */}
-        <div className="relative flex items-center justify-between gap-3">
+        <div className="relative flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className={`flex size-11 shrink-0 items-center justify-center rounded-2xl shadow-md ${
+              className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${
                 pro
-                  ? "bg-gradient-to-br from-white via-[#fff7dc] to-[#ffe6a3] text-[#c49720] shadow-[0_8px_20px_-8px_rgba(201,162,39,0.55)] ring-1 ring-white/90"
-                  : "bg-[#0b1f4d] text-white shadow-[#0b1f4d]/25"
+                  ? "bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-sky-500/25"
+                  : isTrial
+                    ? "bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 shadow-lg shadow-emerald-500/25"
+                    : isFree
+                      ? "bg-white/10 text-slate-200 ring-1 ring-white/15"
+                      : "bg-[#0b1f4d] text-white shadow-md shadow-[#0b1f4d]/20"
               }`}
             >
-              <Crown className="size-5" strokeWidth={2.1} />
+              {pro ? (
+                <Crown className="size-5" strokeWidth={2.1} />
+              ) : isTrial ? (
+                <Gift className="size-5" strokeWidth={2.1} />
+              ) : (
+                <FileText className="size-5" strokeWidth={2} />
+              )}
             </span>
             <div className="min-w-0">
               <p
                 data-testid="plan-name"
-                className={`truncate text-lg font-black leading-tight tracking-tight ${strong}`}
+                className={`truncate text-base font-extrabold leading-tight tracking-tight ${
+                  darkTheme ? "text-white" : "text-[#0b1f4d]"
+                }`}
               >
-                {tierLabel(subscription.tier)}
+                {subscriptionDisplayName(subscription)}
               </p>
-              <p className={`mt-0.5 text-xs font-semibold ${muted}`}>
-                Kredi Paneli
+              <p
+                className={`mt-0.5 text-xs font-medium ${
+                  darkTheme ? "text-slate-300/80" : "text-slate-500"
+                }`}
+              >
+                {isTrial
+                  ? "Yeni üye hediyesi · 3 ücretsiz hak"
+                  : isFree
+                    ? "Henüz aktif paket yok"
+                    : "Aylık Kredi Paneli"}
               </p>
             </div>
           </div>
@@ -278,55 +223,76 @@ export function PlansCard({
             data-testid="plan-status"
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
               pro
-                ? "bg-white/75 text-[#7a5a14] ring-1 ring-white/85 backdrop-blur-sm"
-                : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70"
+                ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25"
+                : isTrial
+                  ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/25"
+                  : isFree
+                    ? "bg-white/10 text-slate-300 ring-1 ring-white/15"
+                    : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
             }`}
           >
             <span
               className={`size-1.5 rounded-full ${
-                pro ? "bg-[#c9a227]" : STATUS_DOT[subscription.status] ?? STATUS_DOT.active
+                pro
+                  ? "bg-sky-400"
+                  : isTrial
+                    ? "bg-emerald-400"
+                    : isFree
+                      ? "bg-slate-400"
+                      : "bg-emerald-500"
               }`}
             />
-            {statusLabel(subscription.status)}
+            {isTrial ? "Deneme" : isFree ? "Paket Yok" : statusLabel(subscription.status)}
           </span>
         </div>
 
-        {/* Orta Alan: Tek Kredi Paneli */}
-        <div className="relative my-auto py-6">
+        {/* Orta Alan: Kredi Göstergesi */}
+        <div className="relative my-5">
           <div
             className={`rounded-2xl p-5 ${
-              pro
-                ? "bg-white/75 shadow-[0_8px_24px_-16px_rgba(160,120,32,0.35)] ring-1 ring-white/85 backdrop-blur-md"
-                : "bg-slate-50/80 ring-1 ring-slate-900/[0.04]"
+              darkTheme
+                ? "bg-white/[0.06] ring-1 ring-white/10 backdrop-blur-md"
+                : "bg-white shadow-xs ring-1 ring-slate-200/80"
             }`}
           >
             <div className="flex items-center justify-between gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] ${
-                  pro ? "text-[#8a6a28]" : "text-slate-400"
+                className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] ${
+                  darkTheme ? "text-slate-300" : "text-slate-400"
                 }`}
               >
-                <Coins className={`size-3.5 ${pro ? "text-[#c49720]" : "text-[#0b1f4d]"}`} strokeWidth={2.2} />
+                <Coins
+                  className={`size-3.5 ${
+                    pro ? "text-sky-400" : isTrial ? "text-emerald-400" : "text-[#0b1f4d]"
+                  }`}
+                  strokeWidth={2.2}
+                />
                 Kalan Kredi
               </span>
               <span
                 data-testid="plan-usage"
-                className={`text-xs font-bold tabular-nums ${muted}`}
+                className={`rounded-lg px-2 py-0.5 text-xs font-bold tabular-nums ${
+                  darkTheme
+                    ? "bg-white/[0.08] text-slate-200"
+                    : "bg-slate-100 text-slate-600"
+                }`}
                 title="Kullanılan / toplam kredi"
               >
-                {usage.unlimited ? usage.used : `${usage.used}/${usage.quota}`}
+                {usage.unlimited ? usage.used : `${displayUsed}/${usage.quota}`}
               </span>
             </div>
 
-            <div className="mt-3 flex items-baseline gap-2">
+            <div className="mt-3.5 flex items-baseline gap-2.5">
               <span
                 data-testid="plan-remaining"
-                className={`text-[3.75rem] font-black leading-none tracking-tighter tabular-nums ${strong}`}
+                className={`text-[3.5rem] font-black leading-none tracking-tighter tabular-nums ${
+                  darkTheme ? "text-white" : "text-[#0b1f4d]"
+                }`}
                 title="Kalan kredi"
               >
                 {usage.unlimited ? (
                   <>
-                    <InfinityIcon className="inline size-14" strokeWidth={2.4} />
+                    <InfinityIcon className="inline size-12" strokeWidth={2.4} />
                     <span className="sr-only">Sınırsız</span>
                   </>
                 ) : (
@@ -334,60 +300,164 @@ export function PlansCard({
                 )}
               </span>
               {!usage.unlimited && (
-                <span className={`text-xs font-semibold ${muted}`}>kredi kaldı</span>
+                <span
+                  className={`text-xs font-semibold ${
+                    darkTheme ? "text-slate-300/80" : "text-slate-500"
+                  }`}
+                >
+                  {isTrial ? "ücretsiz hak kaldı" : "kredi kaldı"}
+                </span>
               )}
             </div>
 
+            {/* 3 haklık denemede 3 segmentli bar, diğerlerinde akıcı bar */}
+            {isTrial && usage.quota === 3 ? (
+              <div
+                role="progressbar"
+                aria-label="Ücretsiz deneme kullanımı"
+                aria-valuemin={0}
+                aria-valuemax={3}
+                aria-valuenow={displayUsed}
+                className="mt-4 grid grid-cols-3 gap-2"
+              >
+                {[0, 1, 2].map((idx) => {
+                  const available = idx < usage.remaining;
+                  return (
+                    <span
+                      key={idx}
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        available
+                          ? "bg-gradient-to-r from-emerald-400 to-teal-300 shadow-[0_0_12px_rgba(52,211,153,0.45)]"
+                          : "bg-white/10"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                role="progressbar"
+                aria-label="Aylık kredi kullanımı"
+                aria-valuemin={0}
+                aria-valuemax={usage.unlimited ? undefined : usage.quota}
+                aria-valuenow={displayUsed}
+                className={`mt-4 h-2 overflow-hidden rounded-full ${
+                  darkTheme ? "bg-white/10" : "bg-slate-200/80"
+                }`}
+              >
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    usage.level === "full"
+                      ? "bg-rose-500"
+                      : pro
+                        ? "bg-gradient-to-r from-sky-400 to-blue-400"
+                        : "bg-gradient-to-r from-[#0b1f4d] to-blue-500"
+                  }`}
+                  style={{ width: `${fill}%` }}
+                />
+              </div>
+            )}
+
             <div
-              role="progressbar"
-              aria-label="Aylık kredi kullanımı"
-              aria-valuemin={0}
-              aria-valuemax={usage.unlimited ? undefined : usage.quota}
-              aria-valuenow={usage.used}
-              className={`mt-4 h-2 overflow-hidden rounded-full ${
-                pro ? "bg-[#b58a2d]/15" : "bg-slate-200/80"
+              className={`mt-3 flex items-center justify-between text-xs font-semibold ${
+                darkTheme ? "text-slate-300/80" : "text-slate-500"
               }`}
             >
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  pro
-                    ? usage.level === "full"
-                      ? "bg-rose-500"
-                      : "bg-gradient-to-r from-[#d4a024] to-[#f0c56a]"
-                    : `bg-gradient-to-r ${usage.unlimited ? "from-emerald-300 to-teal-400" : LEVEL_BAR[usage.level]}`
-                }`}
-                style={{ width: `${fill}%` }}
-              />
-            </div>
-
-            <div className={`mt-2.5 flex items-center justify-between text-xs font-semibold ${muted}`}>
               <span>
-                {usage.level === "full" ? (
-                  <span role="alert" className="font-bold text-rose-700">
+                {usage.quota === 0 ? (
+                  <span role="alert" className="font-bold text-rose-400">
+                    Krediniz bulunmuyor
+                  </span>
+                ) : usage.level === "full" ? (
+                  <span role="alert" className={`font-bold ${darkTheme ? "text-rose-400" : "text-rose-600"}`}>
                     Krediniz doldu
                   </span>
                 ) : (
-                  `${usage.used} kredi kullanıldı`
+                  `${displayUsed} kredi kullanıldı`
                 )}
               </span>
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Clock className="size-3.5" strokeWidth={2} />
-                <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>
-              </span>
+              {!isFree && (
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <Clock className="size-3.5" strokeWidth={2} />
+                  <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Özellik Durumu Satırı */}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div
+              className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold ${
+                darkTheme
+                  ? "bg-white/[0.05] text-slate-200 ring-1 ring-white/10"
+                  : "bg-white text-slate-700 ring-1 ring-slate-200/80"
+              }`}
+            >
+              <Check
+                className={`size-3.5 shrink-0 ${darkTheme ? "text-emerald-400" : "text-emerald-600"}`}
+                strokeWidth={2.6}
+              />
+              <span>PDF Planı</span>
+            </div>
+            <div
+              className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold ${
+                pro
+                  ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25"
+                  : darkTheme
+                    ? "bg-white/[0.04] text-slate-400 ring-1 ring-white/10"
+                    : "bg-slate-100/80 text-slate-400 ring-1 ring-slate-200/60"
+              }`}
+            >
+              {pro ? (
+                <Globe className="size-3.5 shrink-0 text-sky-300" strokeWidth={2.2} />
+              ) : (
+                <Lock className="size-3.5 shrink-0" strokeWidth={2.2} />
+              )}
+              <span>{pro ? "Web Sunumu" : "Sunum Kilitli"}</span>
             </div>
           </div>
         </div>
 
-        {/* Alt Bilgi: 1 tedavi planı = 1 kredi */}
-        <div
-          className={`relative flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold ${
-            pro
-              ? "bg-white/55 text-[#6b4e12] ring-1 ring-white/80"
-              : "bg-slate-50 text-slate-600 ring-1 ring-slate-900/[0.04]"
-          }`}
-        >
-          <Coins className={`size-4 shrink-0 ${pro ? "text-[#c49720]" : "text-[#0b1f4d]"}`} strokeWidth={2.1} />
-          <span>1 tedavi planı = 1 kredi</span>
+        {/* Alt Aksiyon */}
+        <div className="relative space-y-2.5">
+          <Link
+            href="/app/packages"
+            data-testid="upgrade-cta"
+            className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold transition ${
+              pro
+                ? "bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/15"
+                : darkTheme
+                  ? "bg-white text-[#0b1f4d] shadow-lg shadow-black/20 hover:bg-slate-100"
+                  : "bg-[#0b1f4d] text-white shadow-md shadow-[#0b1f4d]/20 hover:bg-[#132f6e]"
+            }`}
+          >
+            {pro ? (
+              <>
+                <Sparkles className="size-3.5 text-sky-300" />
+                <span>Paket Detayları</span>
+              </>
+            ) : isFree ? (
+              <>
+                <Crown className="size-3.5 text-[#0b1f4d]" />
+                <span>Paket Seç ve Yükselt</span>
+              </>
+            ) : (
+              <>
+                <Crown className="size-3.5 text-sky-300" />
+                <span>Professional Pakete Yükselt</span>
+              </>
+            )}
+            <ArrowRight className="size-3.5" strokeWidth={2.4} />
+          </Link>
+
+          <p
+            className={`text-center text-[11px] font-medium ${
+              darkTheme ? "text-slate-400" : "text-slate-400"
+            }`}
+          >
+            1 tedavi planı = 1 kredi
+          </p>
         </div>
 
         {/* E2E meta — görünmez */}
@@ -399,12 +469,6 @@ export function PlansCard({
           {formatMinor(subscription.priceMinor, subscription.currency)}
         </span>
       </div>
-
-      {!pro && upgradeOffer && (
-        <div className="shrink-0">
-          <UpgradeBlock offer={upgradeOffer} />
-        </div>
-      )}
     </section>
   );
 }

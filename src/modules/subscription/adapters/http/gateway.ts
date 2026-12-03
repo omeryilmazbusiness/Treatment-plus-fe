@@ -82,6 +82,28 @@ function toPlan(raw: RawPlan): PlanCatalogItem {
   };
 }
 
+function toSubscription(raw: RawSubscription): Subscription {
+  return {
+    planId: raw.plan_id,
+    tier: toTier(raw.tier),
+    status: toStatus(raw.status),
+    interval: toInterval(raw.billing_interval),
+    periodEnd: raw.current_period_end,
+    daysRemaining: raw.days_remaining ?? 0,
+    cancelAtPeriodEnd: Boolean(raw.cancel_at_period_end),
+    plansUsed: raw.plans_created_count ?? 0,
+    quota: raw.plan_quota ?? -1,
+    remaining: raw.quota_remaining ?? -1,
+    webUsed: raw.web_presentations_created_count ?? 0,
+    webQuota: raw.web_presentation_quota ?? raw.plan?.web_presentation_quota ?? 0,
+    webRemaining: raw.web_quota_remaining ?? 0,
+    usagePeriodEnd: raw.usage_period_end ?? raw.current_period_end,
+    usageDaysRemaining: raw.usage_days_remaining ?? raw.days_remaining ?? 0,
+    priceMinor: raw.plan?.price_cents ?? 0,
+    currency: raw.plan?.currency ?? "USD",
+  };
+}
+
 export class SubscriptionHttpGateway implements SubscriptionReader, SubscriptionWriter {
   constructor(private readonly http: BackendGateway) {}
 
@@ -91,25 +113,17 @@ export class SubscriptionHttpGateway implements SubscriptionReader, Subscription
       accessToken,
     });
     if (!raw?.plan_id) return null;
-    return {
-      planId: raw.plan_id,
-      tier: toTier(raw.tier),
-      status: toStatus(raw.status),
-      interval: toInterval(raw.billing_interval),
-      periodEnd: raw.current_period_end,
-      daysRemaining: raw.days_remaining ?? 0,
-      cancelAtPeriodEnd: Boolean(raw.cancel_at_period_end),
-      plansUsed: raw.plans_created_count ?? 0,
-      quota: raw.plan_quota ?? -1,
-      remaining: raw.quota_remaining ?? -1,
-      webUsed: raw.web_presentations_created_count ?? 0,
-      webQuota: raw.web_presentation_quota ?? raw.plan?.web_presentation_quota ?? 0,
-      webRemaining: raw.web_quota_remaining ?? 0,
-      usagePeriodEnd: raw.usage_period_end ?? raw.current_period_end,
-      usageDaysRemaining: raw.usage_days_remaining ?? raw.days_remaining ?? 0,
-      priceMinor: raw.plan?.price_cents ?? 0,
-      currency: raw.plan?.currency ?? "USD",
-    };
+    return toSubscription(raw);
+  }
+
+  async changeTier(planId: string, accessToken?: string): Promise<Subscription> {
+    const raw = await this.http.request<RawSubscription>({
+      path: "/v1/subscriptions/change-tier",
+      method: "POST",
+      accessToken,
+      body: { plan_id: planId },
+    });
+    return toSubscription(raw);
   }
 
   async listPlans(accessToken?: string): Promise<PlanCatalogItem[]> {

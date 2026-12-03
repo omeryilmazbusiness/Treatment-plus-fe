@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -12,6 +13,7 @@ import {
   Clock,
   Coins,
   Copy,
+  Crown,
   Download,
   ExternalLink,
   FileCheck2,
@@ -117,6 +119,7 @@ interface OverviewModuleProps {
   onPatientDobChange?: (dob: string) => void;
   clinicSettings?: ClinicSettings;
   selectedDoctors?: ClinicDoctor[];
+  allowsWebPresentation?: boolean;
 }
 
 export function OverviewModule({
@@ -138,7 +141,9 @@ export function OverviewModule({
   onLockReady,
   clinicSettings,
   selectedDoctors,
+  allowsWebPresentation = false,
 }: OverviewModuleProps) {
+  const router = useRouter();
   const isInitiallyLocked = Boolean(
     isLockedProp ?? (planStatus && planStatus.toLowerCase() !== "draft")
   );
@@ -606,19 +611,28 @@ export function OverviewModule({
         const localeQuery = pdfPlanData.locale
           ? `&locale=${encodeURIComponent(pdfPlanData.locale)}`
           : "";
-        if (format === "summary") {
-          window.open(
-            `/api/plans/${effectivePlanId}/pdf?format=summary&download=1${tokenQuery}${templateQuery}${localeQuery}`,
-            "_blank"
-          );
-        } else {
-          // Kapsamlı sunum kitapçığını yeni sekmede aç ve yazdır/indir
-          window.open(
-            `/api/plans/${effectivePlanId}/pdf?download=1${tokenQuery}${templateQuery}${localeQuery}`,
-            "_blank"
-          );
+        const formatQuery = format === "summary" ? "&format=summary" : "";
+        const pdfUrl = `/api/plans/${effectivePlanId}/pdf?download=1${formatQuery}${tokenQuery}${templateQuery}${localeQuery}`;
+
+        const res = await fetch(pdfUrl, { credentials: "include" });
+        if (!res.ok) {
+          throw new Error(`PDF request failed (${res.status})`);
         }
-        setPdfSuccessMsg("PDF başarıyla indiriliyor.");
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const safeFileName = `${pdfPlanData.clinicName || "Treatment"}-${pdfPlanData.patientName || "Hasta"}-Tedavi-Plani.pdf`
+          .replace(/[\\/:*?"<>|]+/g, "-")
+          .replace(/\s+/g, "-");
+
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = safeFileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+
+        setPdfSuccessMsg("PDF başarıyla indirildi.");
         setTimeout(() => setPdfSuccessMsg(null), 3000);
       } else {
         const targetEl = pdfPrintRef.current;
@@ -892,24 +906,39 @@ export function OverviewModule({
                 </button>
                 <button
                   type="button"
-                  disabled={!isLocked}
+                  disabled={!isLocked && allowsWebPresentation}
                   onClick={() => {
+                    if (!allowsWebPresentation) {
+                      router.push("/app/packages");
+                      return;
+                    }
                     if (previewMode !== "web") {
                       setWebFrameLoaded(false);
                       setPreviewMode("web");
                     }
                   }}
+                  title={
+                    !allowsWebPresentation
+                      ? "Professional Paket ile açılır — yükseltmek için tıklayın"
+                      : "İnteraktif Web Sunumu Önizleme"
+                  }
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${
-                    !isLocked
-                      ? "text-slate-400 cursor-not-allowed opacity-60"
-                      : previewMode === "web"
-                        ? "bg-white text-slate-900 shadow-2xs font-bold cursor-pointer"
-                        : isDarkPhoneScreen
-                          ? "text-slate-300 hover:text-white cursor-pointer"
-                          : "text-slate-500 hover:text-slate-900 cursor-pointer"
+                    !allowsWebPresentation
+                      ? "text-amber-700 hover:bg-amber-50 cursor-pointer"
+                      : !isLocked
+                        ? "text-slate-400 cursor-not-allowed opacity-60"
+                        : previewMode === "web"
+                          ? "bg-white text-slate-900 shadow-2xs font-bold cursor-pointer"
+                          : isDarkPhoneScreen
+                            ? "text-slate-300 hover:text-white cursor-pointer"
+                            : "text-slate-500 hover:text-slate-900 cursor-pointer"
                   }`}
                 >
-                  <Globe className="size-3 text-blue-600" />
+                  {!allowsWebPresentation ? (
+                    <Lock className="size-3 text-amber-600" />
+                  ) : (
+                    <Globe className="size-3 text-blue-600" />
+                  )}
                   <span>Web</span>
                 </button>
               </div>
@@ -1323,6 +1352,55 @@ export function OverviewModule({
             </div>
 
             {/* 2. İnteraktif Web Sunumu Kartı */}
+            {!allowsWebPresentation ? (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => router.push("/app/packages")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    router.push("/app/packages");
+                  }
+                }}
+                data-testid="locked-web-presentation-card"
+                className="group cursor-pointer rounded-2xl border border-amber-200/80 bg-gradient-to-br from-slate-50 via-white to-amber-50/40 p-5 shadow-xs transition hover:border-amber-300 hover:shadow-md"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-slate-200/80 text-slate-500 ring-1 ring-slate-300/60">
+                      <Lock className="size-5" />
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-sm font-bold text-slate-800">İnteraktif Web Sunumu</h4>
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                          <Crown className="size-3" />
+                          Professional Paket
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Bu özellik mevcut paketinizde kilitli. Sunum oluşturmak için Professional Pakete yükseltin.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push("/app/packages");
+                    }}
+                    data-testid="locked-web-presentation-cta"
+                    className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0b1f4d] to-[#1e3a78] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition group-hover:brightness-110 active:scale-95"
+                  >
+                    <Lock className="size-3.5 text-amber-300" />
+                    <span>Sunum Oluştur · Paketi Yükselt</span>
+                    <ArrowRight className="size-3.5 text-amber-300" />
+                  </button>
+                </div>
+              </div>
+            ) : (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3.5">
@@ -1443,6 +1521,7 @@ export function OverviewModule({
                 </div>
               ) : null}
             </div>
+            )}
 
             {/* 3. Klinik & Sunum Bilgileri Özeti */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-3 text-xs">
@@ -1489,9 +1568,6 @@ export function OverviewModule({
             <h3 className="text-base font-bold text-slate-900">
               Tedavi Planını Onaylamak İstiyor musunuz?
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Plan kilitlendiğinde hem <strong>PDF</strong> hem <strong>Web sunumu</strong> tek kredi kapsamında hazırlanır.
-            </p>
 
             {/* Genel Kredi & Düzenleme Kuralı */}
             <div className="mt-3.5 space-y-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 text-xs text-slate-700">
@@ -1523,7 +1599,6 @@ export function OverviewModule({
                   <p className="font-bold">Ek kredi düşmez (Ücretsiz güncelleme)</p>
                   <p className="mt-0.5 text-[11px] text-emerald-900/90">
                     Kalan hak: <strong>{creditInfo.remainingEdits} / {creditInfo.maxFreeEdits} düzenleme</strong> · Kalan süre: <strong>{creditInfo.remainingTimeLabel}</strong>
-                    {" "}(Bu onay sonrası {Math.max(0, creditInfo.remainingEdits - 1)} hak kalır).
                   </p>
                 </div>
               </div>

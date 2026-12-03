@@ -741,3 +741,76 @@ export async function requestExtraWebPackAction(
     currency: pack.currency,
   });
 }
+
+export async function fetchPackagesDataAction(): Promise<
+  ActionResult<{
+    workspaceId: string;
+    clinicName: string;
+    subscription: Subscription | null;
+    plans: import("@/modules/subscription/domain/subscription").PlanCatalogItem[];
+  }>
+> {
+  try {
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    if (!session) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum bulunamadı. Lütfen giriş yapın.",
+      };
+    }
+
+    const [settings, subscription, plans] = await Promise.all([
+      runtime.clinic.getSettings(session.accessToken).catch(() => null),
+      runtime.subscription.getCurrent(session.accessToken).catch(() => null),
+      runtime.subscription.listPlans(session.accessToken).catch(() => []),
+    ]);
+
+    return {
+      success: true,
+      data: {
+        workspaceId: session.clinicId,
+        clinicName: settings?.name?.trim() || "Klinik",
+        subscription,
+        plans,
+      },
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Paket bilgileri yüklenemedi.";
+    if (msg.includes("unauthenticated")) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
+    return { success: false, error: msg };
+  }
+}
+
+export async function changeSubscriptionPlanAction(
+  planId: string
+): Promise<ActionResult<Subscription>> {
+  try {
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    if (!session) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
+
+    const updated = await runtime.subscription.changeTier(planId, session.accessToken);
+    revalidatePath("/app");
+    revalidatePath("/app/packages");
+    revalidatePath("/app/plans");
+    revalidatePath("/app/plans/[id]", "page");
+    return { success: true, data: updated };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Paket güncellenemedi.";
+    return { success: false, error: msg };
+  }
+}
