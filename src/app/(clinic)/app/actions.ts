@@ -814,3 +814,29 @@ export async function changeSubscriptionPlanAction(
     return { success: false, error: msg };
   }
 }
+
+export async function purchaseCreditAddonAction(
+  packId: string
+): Promise<ActionResult<Subscription>> {
+  try {
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    if (!session) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
+
+    const updated = await runtime.subscription.purchaseAddon(packId, session.accessToken);
+    revalidatePath("/app");
+    revalidatePath("/app/packages");
+    revalidatePath("/app/plans");
+    revalidatePath("/app/plans/[id]", "page");
+    return { success: true, data: updated };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Ek paket yüklenemedi.";
+    return { success: false, error: msg };
+  }
+}

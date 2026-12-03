@@ -38,6 +38,8 @@ type RawSubscription = {
   plans_created_count?: number;
   web_presentations_created_count?: number;
   plan_quota?: number;
+  base_plan_quota?: number;
+  bonus_plan_quota?: number;
   quota_remaining?: number;
   web_presentation_quota?: number;
   web_quota_remaining?: number;
@@ -93,6 +95,8 @@ function toSubscription(raw: RawSubscription): Subscription {
     cancelAtPeriodEnd: Boolean(raw.cancel_at_period_end),
     plansUsed: raw.plans_created_count ?? 0,
     quota: raw.plan_quota ?? -1,
+    baseQuota: raw.base_plan_quota ?? raw.plan?.plan_quota,
+    bonusQuota: raw.bonus_plan_quota ?? 0,
     remaining: raw.quota_remaining ?? -1,
     webUsed: raw.web_presentations_created_count ?? 0,
     webQuota: raw.web_presentation_quota ?? raw.plan?.web_presentation_quota ?? 0,
@@ -122,6 +126,16 @@ export class SubscriptionHttpGateway implements SubscriptionReader, Subscription
       method: "POST",
       accessToken,
       body: { plan_id: planId },
+    });
+    return toSubscription(raw);
+  }
+
+  async purchaseAddon(packId: string, accessToken?: string): Promise<Subscription> {
+    const raw = await this.http.request<RawSubscription>({
+      path: "/v1/subscriptions/addons",
+      method: "POST",
+      accessToken,
+      body: { pack_id: packId },
     });
     return toSubscription(raw);
   }

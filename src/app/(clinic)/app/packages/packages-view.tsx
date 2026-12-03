@@ -4,6 +4,7 @@ import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  CalendarClock,
   Check,
   Coins,
   Crown,
@@ -11,10 +12,13 @@ import {
   Globe,
   Loader2,
   Lock,
+  Plus,
   Sparkles,
+  Zap,
 } from "lucide-react";
 
 import {
+  CREDIT_ADDON_PACKS,
   PLAN_ID_FREE_TRIAL,
   Tier,
   isFreeStarterPlan,
@@ -22,10 +26,11 @@ import {
   subscriptionDisplayName,
   usageOf,
   type BillingInterval,
+  type CreditAddonPack,
   type PlanCatalogItem,
   type Subscription,
 } from "@/modules/subscription/domain/subscription";
-import { changeSubscriptionPlanAction } from "../actions";
+import { changeSubscriptionPlanAction, purchaseCreditAddonAction } from "../actions";
 import { PageHeaderPortal } from "../header-context-slot";
 
 function formatMinor(minor: number, currency: string): string {
@@ -46,17 +51,21 @@ interface PackagesViewProps {
   plans: PlanCatalogItem[];
 }
 
+type PackagesTab = BillingInterval | "addons";
+
 export function PackagesView({ clinicName = "Klinik", initialSubscription, plans }: PackagesViewProps) {
   const router = useRouter();
   const [subscription, setSubscription] = useState<Subscription | null>(initialSubscription);
-  const [interval, setInterval] = useState<BillingInterval>(
+  const [activeTab, setActiveTab] = useState<PackagesTab>(
     initialSubscription?.interval === "year" &&
       !isFreeStarterPlan(initialSubscription.planId)
       ? "year"
       : "month"
   );
+  const interval: BillingInterval = activeTab === "year" ? "year" : "month";
   const [isPending, startTransition] = useTransition();
   const [switchingPlanId, setSwitchingPlanId] = useState<string | null>(null);
+  const [loadingAddonId, setLoadingAddonId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -107,6 +116,34 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
     });
   };
 
+  const handlePurchaseAddon = (pack: CreditAddonPack) => {
+    setFeedback(null);
+    setLoadingAddonId(pack.id);
+    startTransition(async () => {
+      const res = await purchaseCreditAddonAction(pack.id);
+      setLoadingAddonId(null);
+      if (res.unauthenticated) {
+        window.location.replace("/login");
+        return;
+      }
+      if (!res.success || !res.data) {
+        setFeedback({
+          type: "error",
+          text: res.error || "Ek kredi paketi yüklenirken bir hata oluştu.",
+        });
+        return;
+      }
+      setSubscription(res.data);
+      setFeedback({
+        type: "success",
+        text: `+${pack.credits} ek kredi bu aya özel mevcut paketinize yüklendi.`,
+      });
+      router.refresh();
+    });
+  };
+
+  const bonusQuota = subscription?.bonusQuota ?? 0;
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       <PageHeaderPortal>
@@ -117,19 +154,22 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
           </h1>
         </div>
 
-        {/* Aylık / Yıllık Geçiş */}
+        {/* Aylık / Yıllık / Ek Paketler Geçiş */}
         <div
           role="tablist"
-          aria-label="Faturalandırma dönemi"
+          aria-label="Paket ve ek kredi sekmeleri"
           className="inline-flex shrink-0 rounded-2xl bg-slate-100 p-1 ring-1 ring-slate-900/[0.04]"
         >
           <button
             type="button"
             role="tab"
-            aria-selected={interval === "month"}
-            onClick={() => setInterval("month")}
+            aria-selected={activeTab === "month"}
+            onClick={() => {
+              setFeedback(null);
+              setActiveTab("month");
+            }}
             className={`cursor-pointer rounded-xl px-4 py-1.5 text-xs font-bold transition ${
-              interval === "month"
+              activeTab === "month"
                 ? "bg-white text-[#0b1f4d] shadow-xs"
                 : "text-slate-500 hover:text-[#0b1f4d]"
             }`}
@@ -139,18 +179,36 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
           <button
             type="button"
             role="tab"
-            aria-selected={interval === "year"}
-            onClick={() => setInterval("year")}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold transition ${
-              interval === "year"
+            aria-selected={activeTab === "year"}
+            onClick={() => {
+              setFeedback(null);
+              setActiveTab("year");
+            }}
+            className={`cursor-pointer rounded-xl px-4 py-1.5 text-xs font-bold transition ${
+              activeTab === "year"
                 ? "bg-white text-[#0b1f4d] shadow-xs"
                 : "text-slate-500 hover:text-[#0b1f4d]"
             }`}
           >
-            <span>Yıllık</span>
-            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-              2 Ay Bedava
-            </span>
+            Yıllık
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "addons"}
+            data-testid="tab-addons"
+            onClick={() => {
+              setFeedback(null);
+              setActiveTab("addons");
+            }}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold transition ${
+              activeTab === "addons"
+                ? "bg-white text-[#0b1f4d] shadow-xs"
+                : "text-slate-500 hover:text-[#0b1f4d]"
+            }`}
+          >
+            <Zap className="size-3.5 text-amber-500" strokeWidth={2.3} />
+            <span>Ek Paketler</span>
           </button>
         </div>
       </PageHeaderPortal>
@@ -220,6 +278,11 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
               <p className="text-lg font-black tabular-nums leading-tight text-[#0b1f4d]">
                 {usage.unlimited ? "Sınırsız" : `${usage.remaining} kredi`}
               </p>
+              {bonusQuota > 0 && !usage.unlimited && (
+                <p className="mt-0.5 text-[10px] font-bold text-emerald-600">
+                  +{bonusQuota} ek kredi (bu ay)
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -240,7 +303,153 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
         </div>
       )}
 
-      {/* 2 Paket Kartı: Communication Paket & Professional Paket */}
+      {activeTab === "addons" ? (
+        <section data-testid="addons-panel" className="space-y-5">
+          {/* Bilgi bandı */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/90 px-5 py-4 shadow-xs">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
+                <CalendarClock className="size-4.5" strokeWidth={2.1} />
+              </span>
+              <div>
+                <h2 className="text-sm font-extrabold text-[#0b1f4d]">
+                  Tek Seferlik Aylık Ek Kredi Paketleri
+                </h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                  Yüklenen ek krediler mevcut paketinize <strong className="font-bold text-slate-700">yalnızca bu kullanım ayı için</strong> tek seferlik eklenir ve otomatik yenilenmez.
+                </p>
+              </div>
+            </div>
+            {!isFree && subscription && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-600">
+                <CalendarClock className="size-3.5 text-[#0b1f4d]" />
+                Bu dönem kalan: {Math.max(0, subscription.usageDaysRemaining)} gün
+              </span>
+            )}
+          </div>
+
+          {/* 3 Ek Kredi Kartı */}
+          <div className="grid gap-5 md:grid-cols-3">
+            {CREDIT_ADDON_PACKS.map((pack) => {
+              const perCreditMinor = Math.round(pack.priceMinor / pack.credits);
+              const isUnlimitedPlan = Boolean(usage?.unlimited);
+              const canPurchase = !isFree && !isUnlimitedPlan;
+              const isThisLoading = loadingAddonId === pack.id;
+
+              return (
+                <article
+                  key={pack.id}
+                  data-testid={`addon-${pack.id}`}
+                  aria-disabled={isFree || undefined}
+                  className={`relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] p-6 transition ${
+                    isFree
+                      ? "bg-white/75 text-[#0b1f4d] opacity-60 saturate-50 shadow-xs ring-1 ring-slate-200/80"
+                      : pack.popular
+                        ? "bg-white text-[#0b1f4d] shadow-[0_18px_44px_-24px_rgba(11,31,77,0.22)] ring-2 ring-[#0b1f4d]"
+                        : "bg-white text-[#0b1f4d] shadow-[0_14px_36px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/[0.06]"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-slate-100 text-[#0b1f4d]">
+                        <Plus className="size-5" strokeWidth={2.5} />
+                      </span>
+                      {pack.popular ? (
+                        <span className="rounded-full bg-[#0b1f4d] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                          En Popüler
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500">
+                          Tek Seferlik
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-5 text-xl font-black tracking-tight text-[#0b1f4d]">
+                      {pack.label}
+                    </h3>
+
+                    {/* Sabit Fiyat Alanı */}
+                    <div className="mt-4">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-3xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
+                          {formatMinor(pack.priceMinor, pack.currency)}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-400">
+                          / tek seferlik
+                        </span>
+                      </div>
+
+                      <p className="mt-1 text-[11px] font-bold tabular-nums text-slate-500">
+                        {formatMinor(perCreditMinor, pack.currency)} / kredi
+                      </p>
+                    </div>
+
+                    <ul className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                      <li className="flex items-center gap-2">
+                        <Check
+                          className="size-3.5 shrink-0 text-emerald-600"
+                          strokeWidth={2.6}
+                        />
+                        <span>Bu aya özel +{pack.credits} tedavi planı kredisi</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check
+                          className="size-3.5 shrink-0 text-emerald-600"
+                          strokeWidth={2.6}
+                        />
+                        <span>Anında mevcut kotanıza tanımlanır</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check
+                          className="size-3.5 shrink-0 text-emerald-600"
+                          strokeWidth={2.6}
+                        />
+                        <span>
+                          {isCurrentPro
+                            ? "PDF + 3D + Web Sunumu ile kullanılabilir"
+                            : "Mevcut paket özellikleriyle kullanılabilir"}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isPending || !canPurchase}
+                    onClick={() => handlePurchaseAddon(pack)}
+                    data-testid={`buy-${pack.id}`}
+                    className="mt-6 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0b1f4d] text-xs font-extrabold text-white shadow-md shadow-[#0b1f4d]/20 transition hover:bg-[#132f6e] disabled:cursor-not-allowed disabled:opacity-55"
+                  >
+                    {isThisLoading ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" />
+                        <span>Yükleniyor...</span>
+                      </>
+                    ) : isFree ? (
+                      <>
+                        <Lock className="size-3.5" />
+                        <span>Önce Paket Seçin</span>
+                      </>
+                    ) : isUnlimitedPlan ? (
+                      <>
+                        <Check className="size-3.5" />
+                        <span>Sınırsız Paket</span>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="size-3.5" />
+                        <span>Tek Seferlik Yükle ({formatMinor(pack.priceMinor, pack.currency)})</span>
+                      </>
+                    )}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
+      /* 2 Paket Kartı: Communication Paket & Professional Paket */
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 1. Communication Paket */}
         <article
@@ -276,7 +485,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
             <div className="mt-6 flex items-baseline gap-1.5">
               <span className="text-4xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
                 {formatMinor(
-                  commPlan?.priceMinor ?? (interval === "year" ? 75000 : 7500),
+                  commPlan?.priceMinor ?? (interval === "year" ? 60000 : 6000),
                   commPlan?.currency ?? "USD"
                 )}
               </span>
@@ -475,6 +684,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
           </button>
         </article>
       </div>
+      )}
     </div>
   );
 }

@@ -44,6 +44,51 @@ export const EXTRA_PDF_PACKS: readonly ExtraPdfPack[] = [
   { pdfs: 25, listPriceMinor: 4000, discountPercent: 50, currency: "USD" },
 ];
 
+export type CreditAddonPackId = "addon_10" | "addon_30" | "addon_60";
+
+/** Tek seferlik aylık ek kredi paketleri (tüm paketler için sabit fiyatlı, USD cent). */
+export type CreditAddonPack = {
+  id: CreditAddonPackId;
+  credits: number;
+  label: string;
+  description: string;
+  priceMinor: number;
+  currency: string;
+  popular?: boolean;
+};
+
+export const CREDIT_ADDON_PACKS: readonly CreditAddonPack[] = [
+  {
+    id: "addon_10",
+    credits: 10,
+    label: "+10 Ek Kredi",
+    description: "Yoğun haftalar için hızlı tek seferlik kredi takviyesi.",
+    priceMinor: 3000,
+    currency: "USD",
+  },
+  {
+    id: "addon_30",
+    credits: 30,
+    label: "+30 Ek Kredi",
+    description: "Aylık artışlar için en çok tercih edilen ek kredi paketi.",
+    priceMinor: 6000,
+    currency: "USD",
+    popular: true,
+  },
+  {
+    id: "addon_60",
+    credits: 60,
+    label: "+60 Ek Kredi",
+    description: "Yüksek hacimli dönemler için en avantajlı birim maliyet.",
+    priceMinor: 9000,
+    currency: "USD",
+  },
+];
+
+export function findCreditAddonPack(packId: string): CreditAddonPack | undefined {
+  return CREDIT_ADDON_PACKS.find((p) => p.id === packId);
+}
+
 export type ExtraWebPack = {
   count: number;
   /** Liste fiyatı (cent). */
@@ -96,6 +141,8 @@ export type Subscription = {
   cancelAtPeriodEnd: boolean;
   plansUsed: number;
   quota: number;
+  baseQuota?: number;
+  bonusQuota?: number;
   remaining: number;
   webUsed: number;
   webQuota: number;

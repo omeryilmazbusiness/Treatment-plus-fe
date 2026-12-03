@@ -17,4 +17,5 @@ export type UpgradeRequestInput = {
 export interface SubscriptionWriter {
   requestUpgrade(input: UpgradeRequestInput): Promise<void>;
   changeTier(planId: string, accessToken?: string): Promise<Subscription>;
+  purchaseAddon(packId: string, accessToken?: string): Promise<Subscription>;
 }
