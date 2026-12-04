@@ -135,6 +135,7 @@ export function ClinicSettingsView({
   const [statusMessage, setStatusMessage] = useState("");
   const [uploadingKind, setUploadingKind] = useState<string | null>(null);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [brokenMediaKeys, setBrokenMediaKeys] = useState<Record<string, boolean>>({});
 
   const isDirty = !isDeepEqual(settings, savedSettings);
 
@@ -631,7 +632,9 @@ export function ClinicSettingsView({
                     fit: "object-cover",
                   },
                 ] as const
-              ).map((item) => (
+              ).map((item) => {
+                const isBroken = Boolean(item.key && brokenMediaKeys[item.key]);
+                return (
                 <div key={item.kind} className={`${softCard} flex flex-col`}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -639,18 +642,36 @@ export function ClinicSettingsView({
                       <p className="text-[11px] text-slate-400">{item.subtitle}</p>
                     </div>
                     {item.key ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        <Check className="size-3" /> Hazır
-                      </span>
+                      isBroken ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                          <AlertCircle className="size-3" /> Bulunamadı
+                        </span>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          <Check className="size-3" /> Hazır
+                        </span>
+                      )
                     ) : null}
                   </div>
                   <div className="mt-3 flex h-40 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/[0.05]">
-                    {item.key ? (
+                    {item.key && !isBroken ? (
                       <img
                         src={getMediaUrl(item.key)!}
                         alt={item.title}
+                        onError={() =>
+                          setBrokenMediaKeys((prev) =>
+                            prev[item.key] ? prev : { ...prev, [item.key]: true }
+                          )
+                        }
                         className={`size-full ${item.fit}`}
                       />
+                    ) : isBroken ? (
+                      <div className="flex flex-col items-center gap-1.5 px-4 text-center">
+                        <ImageIcon className="size-7 text-amber-400" strokeWidth={1.6} />
+                        <span className="text-[11px] font-medium text-slate-500">
+                          Görsel depoda bulunamadı, tekrar yükleyin
+                        </span>
+                      </div>
                     ) : (
                       <ImageIcon className="size-8 text-slate-300" strokeWidth={1.5} />
                     )}
@@ -686,7 +707,8 @@ export function ClinicSettingsView({
                     ) : null}
                   </div>
                 </div>
-              ))}
+                );
+              })}
               </div>
             </div>
           )}

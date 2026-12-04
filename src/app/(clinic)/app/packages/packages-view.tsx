@@ -12,7 +12,6 @@ import {
   Globe,
   Loader2,
   Lock,
-  Plus,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -427,23 +426,19 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-slate-100 text-[#0b1f4d]">
-                        <Plus className="size-5" strokeWidth={2.5} />
-                      </span>
+                      <h3 className="text-xl font-black tracking-tight text-[#0b1f4d]">
+                        {pack.label}
+                      </h3>
                       {pack.popular ? (
-                        <span className="rounded-full bg-[#0b1f4d] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                        <span className="shrink-0 rounded-full bg-[#0b1f4d] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">
                           En Popüler
                         </span>
                       ) : (
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500">
+                        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500">
                           Tek Seferlik
                         </span>
                       )}
                     </div>
-
-                    <h3 className="mt-5 text-xl font-black tracking-tight text-[#0b1f4d]">
-                      {pack.label}
-                    </h3>
 
                     {/* Sabit Fiyat Alanı */}
                     <div className="mt-4">

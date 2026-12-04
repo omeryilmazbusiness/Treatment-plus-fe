@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Treatment Plus",
     short_name: "Treatment+",
     description: "Klinik tedavi planı ve 3D hasta sunum platformu",
-    start_url: "/",
+    start_url: "/app",
     display: "standalone",
     background_color: "#172647",
     theme_color: "#172647",
