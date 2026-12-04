@@ -27,6 +27,8 @@ import {
 } from "./types";
 import type { Treatment } from "@/modules/catalog/domain/catalog";
 import { formatMoney, money, type Currency } from "@/shared/money";
+import { localizeTreatmentName } from "@/ui/i18n/dictionaries/treatments";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 
 function generateStudioItemId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -157,6 +159,7 @@ export function TreatmentsModule({
   onDiscountsChange,
   onLockReady,
 }: TreatmentsModuleProps) {
+  const { locale: uiLocale } = useUiLocale();
   const [selectedTeeth, setSelectedTeeth] = useState<string[]>([]);
   const [note, setNote] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -247,29 +250,29 @@ export function TreatmentsModule({
             return {
               id: String(t.id),
               code: t.code || "",
-              name: t.name,
+              name: localizeTreatmentName(t.code, t.name, uiLocale),
               price,
               type: inferTreatmentType(t.name, t.code),
             };
           })
       : [
-          { id: "demo-tr01", code: "TR01", name: "Kompozit Dolgu (Estetik)", price: 1500, type: "filling" as const },
-          { id: "demo-tr02", code: "TR02", name: "Kanal Tedavisi (Endodonti)", price: 3500, type: "root_canal" as const },
-          { id: "demo-tr03", code: "TR03", name: "Zirkonyum Porselen Kron", price: 4800, type: "crown" as const },
-          { id: "demo-tr04", code: "TR04", name: "Dental İmplant Tedavisi", price: 14000, type: "implant" as const },
-          { id: "demo-tr05", code: "TR05", name: "Panoramik Röntgen (Paket İçi)", price: 0, type: "xray" as const },
-          { id: "demo-tr06", code: "TR06", name: "Diş Çekimi (Cerrahi Ekstraksiyon)", price: 1800, type: "extraction" as const },
-          { id: "demo-tr07", code: "TR07", name: "Multi-Unit Abutment & İyileşme Başlığı", price: 3200, type: "abutment" as const },
-          { id: "demo-tr08", code: "TR08", name: "Fissür Örtücü (Koruyucu Sealant)", price: 900, type: "fissure" as const },
-          { id: "demo-tr09", code: "TR09", name: "Lamina Veneer (Yaprak Porselen)", price: 6500, type: "veneer" as const },
-          { id: "demo-tr10", code: "TR10", name: "Kalıcı Zirkonyum Köprü Protezi", price: 14400, type: "bridge" as const },
-          { id: "demo-tr11", code: "TR11", name: "Diş Taşı Temizliği (Detertraj & Polisaj)", price: 1600, type: "scaling" as const },
-          { id: "demo-tr12", code: "TR12", name: "Ofis Tipi Diş Beyazlatma (Bleaching)", price: 4200, type: "whitening" as const },
-          { id: "demo-tr13", code: "TR13", name: "Sinüs Lifting & Kemik Grefti", price: 8500, type: "sinus_graft" as const },
+          { id: "demo-tr01", code: "TR01", name: localizeTreatmentName("TR01", "Kompozit Dolgu (Estetik)", uiLocale), price: 1500, type: "filling" as const },
+          { id: "demo-tr02", code: "TR02", name: localizeTreatmentName("TR02", "Kanal Tedavisi (Endodonti)", uiLocale), price: 3500, type: "root_canal" as const },
+          { id: "demo-tr03", code: "TR03", name: localizeTreatmentName("TR03", "Zirkonyum Porselen Kron", uiLocale), price: 4800, type: "crown" as const },
+          { id: "demo-tr04", code: "TR04", name: localizeTreatmentName("TR04", "Dental İmplant Tedavisi", uiLocale), price: 14000, type: "implant" as const },
+          { id: "demo-tr05", code: "TR05", name: localizeTreatmentName("TR05", "Panoramik Röntgen (Paket İçi)", uiLocale), price: 0, type: "xray" as const },
+          { id: "demo-tr06", code: "TR06", name: localizeTreatmentName("TR06", "Diş Çekimi (Cerrahi Ekstraksiyon)", uiLocale), price: 1800, type: "extraction" as const },
+          { id: "demo-tr07", code: "TR07", name: localizeTreatmentName("TR07", "Multi-Unit Abutment & İyileşme Başlığı", uiLocale), price: 3200, type: "abutment" as const },
+          { id: "demo-tr08", code: "TR08", name: localizeTreatmentName("TR08", "Fissür Örtücü (Koruyucu Sealant)", uiLocale), price: 900, type: "fissure" as const },
+          { id: "demo-tr09", code: "TR09", name: localizeTreatmentName("TR09", "Lamina Veneer (Yaprak Porselen)", uiLocale), price: 6500, type: "veneer" as const },
+          { id: "demo-tr10", code: "TR10", name: localizeTreatmentName("TR10", "Kalıcı Zirkonyum Köprü Protezi", uiLocale), price: 14400, type: "bridge" as const },
+          { id: "demo-tr11", code: "TR11", name: localizeTreatmentName("TR11", "Diş Taşı Temizliği (Detertraj & Polisaj)", uiLocale), price: 1600, type: "scaling" as const },
+          { id: "demo-tr12", code: "TR12", name: localizeTreatmentName("TR12", "Ofis Tipi Diş Beyazlatma (Bleaching)", uiLocale), price: 4200, type: "whitening" as const },
+          { id: "demo-tr13", code: "TR13", name: localizeTreatmentName("TR13", "Sinüs Lifting & Kemik Grefti", uiLocale), price: 8500, type: "sinus_graft" as const },
         ];
 
     return baseList;
-  }, [treatmentsCatalog, priceMap]);
+  }, [treatmentsCatalog, priceMap, uiLocale]);
 
   // Filtered clinic treatments
   const filteredClinicTreatments = useMemo(() => {

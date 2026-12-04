@@ -36,6 +36,9 @@ import type { Patient, Plan } from "@/modules/plan/domain/plan";
 import type { Subscription, UpgradeOffer } from "@/modules/subscription/domain/subscription";
 import { formatMoney, money } from "@/shared/money";
 import { CountrySelect } from "@/ui/country-select";
+import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
+import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
+import { localeToIntl, useUiLocale } from "@/ui/i18n/locale-provider";
 
 import { PlansCard, SetupProgressChip } from "./dashboard-widgets";
 import { PageHeaderPortal } from "./header-context-slot";
@@ -60,22 +63,21 @@ function getInitials(name: string): string {
   return (first.charAt(0) + last.charAt(0)).toUpperCase();
 }
 
-function getGreeting(): string {
+function getGreeting(d: { goodMorning: string; goodAfternoon: string; goodEvening: string }): string {
   const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return "Günaydın";
-  if (hour >= 12 && hour < 18) return "İyi Günler";
-  return "İyi Akşamlar";
+  if (hour >= 5 && hour < 12) return d.goodMorning;
+  if (hour >= 12 && hour < 18) return d.goodAfternoon;
+  return d.goodEvening;
 }
 
-function formatPlanDate(iso?: string): string {
+function formatPlanDate(iso?: string, intlLocale = "tr-TR"): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("tr-TR", {
+  return new Intl.DateTimeFormat(intlLocale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
-    timeZone: "Europe/Istanbul",
   }).format(d);
 }
 
@@ -186,6 +188,10 @@ export function DashboardClient({
   upgradeOffer,
 }: DashboardClientProps) {
   const router = useRouter();
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
+  const dashExtra = PANEL_VIEWS_DICT[locale].dashboardExtra;
+  const intlLocale = localeToIntl(locale);
   const [patients, setPatients] = useState<Patient[]>(initialPatients);
 
   // Plans / drafts tabs
@@ -229,12 +235,12 @@ export function DashboardClient({
       ).toLowerCase();
       const title = (p.title || "").toLowerCase();
       const dateRaw = (p.updatedAt || p.createdAt || "").toLowerCase();
-      const dateFmt = formatPlanDate(p.updatedAt || p.createdAt).toLowerCase();
+      const dateFmt = formatPlanDate(p.updatedAt || p.createdAt, intlLocale).toLowerCase();
       if (planFilter === "patient") return patientName.includes(q);
       if (planFilter === "date") return dateRaw.includes(q) || dateFmt.includes(q);
       return patientName.includes(q) || title.includes(q) || dateRaw.includes(q) || dateFmt.includes(q);
     });
-  }, [tabPlans, planSearch, planFilter, patients]);
+  }, [tabPlans, planSearch, planFilter, patients, intlLocale]);
 
   // Modals state
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -348,9 +354,11 @@ export function DashboardClient({
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
       <PageHeaderPortal>
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-400">{getGreeting()}</p>
+          <p className="text-xs font-medium text-slate-400">
+            {getGreeting(dict.dashboard)}
+          </p>
           <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
-            {doctorName || initialSettings.name || "Hoş Geldiniz"}
+            {doctorName || initialSettings.name || dict.nav.overview}
           </h1>
         </div>
 
@@ -362,7 +370,7 @@ export function DashboardClient({
           />
           <ActionButton
             icon={UserPlus}
-            label="Yeni Hasta"
+            label={dict.dashboard.newPatient}
             onClick={() => {
               setModalError("");
               setShowPatientModal(true);
@@ -370,7 +378,7 @@ export function DashboardClient({
           />
           <ActionButton
             icon={PlusCircle}
-            label="Yeni Plan"
+            label={dict.dashboard.newPlan}
             primary
             onClick={() => openPlanModal()}
           />
@@ -392,14 +400,14 @@ export function DashboardClient({
                 <TabButton
                   active={activeTab === "plans"}
                   icon={FileText}
-                  label="Planlar"
+                  label={dict.dashboard.tabPlans}
                   count={readyPlans.length}
                   onClick={() => setTab("plans")}
                 />
                 <TabButton
                   active={activeTab === "drafts"}
                   icon={PencilLine}
-                  label="Taslaklar"
+                  label={dict.dashboard.filterDraft}
                   count={draftPlans.length}
                   onClick={() => setTab("drafts")}
                 />
@@ -408,7 +416,7 @@ export function DashboardClient({
               <TabButton
                 active={activeTab === "patients"}
                 icon={Users}
-                label="Hastalar"
+                label={dict.dashboard.tabPatients}
                 count={patients.length}
                 onClick={() => setTab("patients")}
               />
@@ -421,8 +429,8 @@ export function DashboardClient({
                     <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 sm:left-3.5" />
                     <input
                       type="search"
-                      aria-label="Hasta ara"
-                      placeholder="Hasta ara…"
+                      aria-label={dict.dashboard.searchPlaceholder}
+                      placeholder={dict.dashboard.searchPlaceholder}
                       value={patientSearch}
                       onChange={(e) => setPatientSearch(e.target.value)}
                       className={`h-11 w-full rounded-2xl bg-slate-50 pl-9 text-xs text-[#0b1f4d] placeholder:text-slate-500 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20 sm:pl-10 sm:pr-9 sm:text-sm sm:placeholder:text-slate-400 ${
@@ -528,14 +536,8 @@ export function DashboardClient({
                     <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 sm:left-3.5" />
                     <input
                       type="search"
-                      aria-label="Plan veya hasta ara"
-                      placeholder={
-                        planFilter === "patient"
-                          ? "Hasta ara…"
-                          : planFilter === "date"
-                            ? "Tarih ara…"
-                            : "Ara…"
-                      }
+                      aria-label={dashExtra.searchPlansPlaceholder}
+                      placeholder={dashExtra.searchPlansPlaceholder}
                       value={planSearch}
                       onChange={(e) => setPlanSearch(e.target.value)}
                       className={`h-11 w-full rounded-2xl bg-slate-50 pl-9 text-xs text-[#0b1f4d] placeholder:text-slate-500 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20 sm:pl-10 sm:pr-9 sm:text-sm sm:placeholder:text-slate-400 ${
@@ -645,7 +647,7 @@ export function DashboardClient({
                         p.patient?.name ||
                         patients.find((x) => x.id === p.patientId)?.name ||
                         "İsimsiz Hasta";
-                      const date = formatPlanDate(p.updatedAt || p.createdAt);
+                      const date = formatPlanDate(p.updatedAt || p.createdAt, intlLocale);
                       const numericDate = formatPlanDateNumeric(p.updatedAt || p.createdAt);
                       return (
                         <Link
@@ -736,17 +738,19 @@ export function DashboardClient({
                 className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200/70 transition hover:bg-amber-100"
               >
                 <AlertCircle className="size-3.5" strokeWidth={2} />
-                <span>{missingFields.length} eksik</span>
+                <span>
+                  {missingFields.length} {dashExtra.missingCount}
+                </span>
               </Link>
             )}
             <Link
               href="/app/clinic"
-              aria-label="Profili Düzenle"
-              title="Profili Düzenle"
+              aria-label={dashExtra.edit}
+              title={dashExtra.edit}
               className="tp-btn hidden h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-slate-600 ring-1 ring-slate-900/[0.06] hover:text-[#0b1f4d] hover:ring-slate-900/15 sm:inline-flex"
             >
               <Pencil className="size-3.5" strokeWidth={1.9} />
-              <span>Düzenle</span>
+              <span>{dashExtra.edit}</span>
             </Link>
           </div>
         </div>
@@ -788,7 +792,7 @@ export function DashboardClient({
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-slate-950">
-                    Yeni Hasta<span className="hidden sm:inline"> Ekle</span>
+                    {dict.dashboard.patientModalTitle}
                   </h3>
                 </div>
               </div>
@@ -811,47 +815,47 @@ export function DashboardClient({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                  Hasta Adı ve Soyadı *
+                  {dict.dashboard.patientNameLabel} *
                 </label>
                 <div className="relative mt-1.5">
-                  <User className="pointer-events-none absolute left-3.5 top-3 size-4 text-slate-400" />
+                  <User className="pointer-events-none absolute start-3.5 top-3 size-4 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Örn: Ayşe Demir"
+                    placeholder={dict.dashboard.patientNamePlaceholder}
                     value={newPatientName}
                     onChange={(e) => setNewPatientName(e.target.value)}
                     required
                     autoFocus
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-hidden"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 ps-10 pe-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                  Telefon / İletişim Bilgisi
+                  {dict.dashboard.patientContactLabel}
                 </label>
                 <div className="relative mt-1.5">
-                  <Phone className="pointer-events-none absolute left-3.5 top-3 size-4 text-slate-400" />
+                  <Phone className="pointer-events-none absolute start-3.5 top-3 size-4 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Örn: +90 532 000 00 00"
+                    placeholder={dict.dashboard.patientContactPlaceholder}
                     value={newPatientContact}
                     onChange={(e) => setNewPatientContact(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-hidden"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 ps-10 pe-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                  Ülke
+                  {dict.dashboard.patientCountryLabel}
                 </label>
                 <div className="mt-1.5">
                   <CountrySelect
                     value={newPatientCountry}
                     onChange={setNewPatientCountry}
-                    placeholder="Ülke seçin"
+                    placeholder={dict.dashboard.patientCountryLabel}
                   />
                 </div>
               </div>
@@ -862,7 +866,7 @@ export function DashboardClient({
                   onClick={() => setShowPatientModal(false)}
                   className="tp-btn cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 >
-                  Vazgeç
+                  {dict.common.cancel}
                 </button>
                 <button
                   type="submit"
@@ -870,13 +874,7 @@ export function DashboardClient({
                   className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-br from-[#0b1f4d] to-[#132a5c] px-6 py-2.5 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
                 >
                   <span>
-                    {isPending ? (
-                      "Kaydediliyor..."
-                    ) : (
-                      <>
-                        <span className="hidden sm:inline">Hastayı </span>Kaydet
-                      </>
-                    )}
+                    {isPending ? dict.common.saving : dict.dashboard.createPatientCta}
                   </span>
                   <Check className="size-3.5" />
                 </button>

@@ -4,6 +4,8 @@ import React, { useEffect } from "react";
 import { CheckCircle2, FileText, Loader2, ShieldAlert, X } from "lucide-react";
 
 import type { TermsDocument } from "@/app/terms/actions";
+import { AUTH_DICT } from "@/ui/i18n/dictionaries/auth";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 
 export interface TermsModalProps {
   readonly open: boolean;
@@ -20,8 +22,11 @@ export function TermsModal({
   loading = false,
   onClose,
   onAccept,
-  acceptLabel = "Okudum, Kabul Ediyorum",
+  acceptLabel,
 }: TermsModalProps) {
+  const { locale } = useUiLocale();
+  const dict = AUTH_DICT[locale].termsModal;
+  const resolvedAcceptLabel = acceptLabel ?? dict.acceptLabel;
   useEffect(() => {
     if (!open || !onClose) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -55,15 +60,17 @@ export function TermsModal({
                 id="terms-modal-title"
                 className="text-base font-bold text-slate-900 sm:text-lg"
               >
-                {terms?.title ?? "Üyelik ve Kullanım Sözleşmesi"}
+                {terms?.title ?? dict.fallbackTitle}
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 {terms && (
                   <>
                     <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 font-semibold text-blue-700">
-                      Sürüm {terms.version}
+                      {dict.versionPrefix} {terms.version}
                     </span>
-                    <span>Yürürlük: {terms.effective_date}</span>
+                    <span>
+                      {dict.effectivePrefix} {terms.effective_date}
+                    </span>
                   </>
                 )}
               </div>
@@ -74,7 +81,7 @@ export function TermsModal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Sözleşmeyi kapat"
+              aria-label={dict.closeLabel}
               className="cursor-pointer rounded-xl p-2.5 text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-slate-700 sm:p-1.5"
             >
               <X className="h-5 w-5" />
@@ -87,11 +94,11 @@ export function TermsModal({
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-slate-400">
               <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-              <span className="text-xs font-medium">Sözleşme metni yükleniyor...</span>
+              <span className="text-xs font-medium">{dict.loading}</span>
             </div>
           ) : !terms ? (
             <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
-              Sözleşme metni şu anda yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyin.
+              {dict.loadError}
             </div>
           ) : (
             <>
@@ -138,7 +145,7 @@ export function TermsModal({
               onClick={onClose}
               className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 sm:w-auto"
             >
-              Kapat
+              {dict.closeLabel}
             </button>
           )}
           {onAccept && terms && (
@@ -148,7 +155,7 @@ export function TermsModal({
               className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#172647] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 sm:w-auto"
             >
               <CheckCircle2 className="h-4 w-4" />
-              <span>{acceptLabel}</span>
+              <span>{resolvedAcceptLabel}</span>
             </button>
           )}
         </div>

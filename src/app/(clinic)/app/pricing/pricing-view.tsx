@@ -16,6 +16,10 @@ import {
   X,
 } from "lucide-react";
 
+import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
+import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
+import { localizeTreatmentName } from "@/ui/i18n/dictionaries/treatments";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { PageHeaderPortal } from "../header-context-slot";
 
 import {
@@ -47,6 +51,9 @@ export function PricingView({
   initialTreatments = [],
   initialPriceList = null,
 }: PricingViewProps) {
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
+  const priceDict = PANEL_VIEWS_DICT[locale].pricing;
   const [treatmentsList, setTreatmentsList] = useState<Treatment[]>(initialTreatments || []);
   const [priceMap, setPriceMap] = useState<Map<string, number>>(() => {
     const m = new Map<string, number>();
@@ -86,10 +93,15 @@ export function PricingView({
   const filteredTreatments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return treatmentsList;
-    return treatmentsList.filter(
-      (t) => t.name.toLowerCase().includes(q) || t.code.toLowerCase().includes(q)
-    );
-  }, [treatmentsList, searchQuery]);
+    return treatmentsList.filter((t) => {
+      const localized = localizeTreatmentName(t.code, t.name, locale).toLowerCase();
+      return (
+        localized.includes(q) ||
+        t.name.toLowerCase().includes(q) ||
+        t.code.toLowerCase().includes(q)
+      );
+    });
+  }, [treatmentsList, searchQuery, locale]);
 
   const submitNewTreatment = async (params: {
     name: string;
@@ -329,10 +341,10 @@ export function PricingView({
       <PageHeaderPortal>
         <div className="min-w-0">
           <p className="text-xs font-medium text-slate-400">
-            {initialSettings.name?.trim() || "Klinik"}
+            {initialSettings.name?.trim() || dict.nav.clinic}
           </p>
           <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
-            Fiyatlar
+            {dict.pages.pricingTitle}
           </h1>
         </div>
 
@@ -340,7 +352,7 @@ export function PricingView({
           {isSavingPrices ? (
             <div className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-100/80 px-3 text-xs font-semibold text-slate-500">
               <Loader2 className="size-3.5 animate-spin" />
-              <span>Kaydediliyor…</span>
+              <span>{dict.common.saving}</span>
             </div>
           ) : null}
         </div>
@@ -379,18 +391,18 @@ export function PricingView({
                 className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end"
               >
                 <div className="sm:col-span-5">
-                  <label className={labelCls}>Yeni işlem</label>
+                  <label className={labelCls}>{priceDict.newTreatment}</label>
                   <input
                     ref={treatNameInputRef}
                     type="text"
                     value={newTreatName}
                     onChange={(e) => setNewTreatName(e.target.value)}
-                    placeholder="Tedavi adı"
+                    placeholder={priceDict.treatmentNamePlaceholder}
                     className={fieldCls}
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className={labelCls}>Kod</label>
+                  <label className={labelCls}>{priceDict.code}</label>
                   <input
                     type="text"
                     value={newTreatCode}
@@ -401,7 +413,7 @@ export function PricingView({
                 </div>
                 <div className="sm:col-span-3">
                   <label className={labelCls}>
-                    Fiyat ({currencySymbol})
+                    {priceDict.price} ({currencySymbol})
                   </label>
                   <div className="mt-1.5">
                     <PriceInput
@@ -422,7 +434,7 @@ export function PricingView({
                     ) : (
                       <Plus className="size-4" />
                     )}
-                    Ekle
+                    {priceDict.add}
                   </button>
                 </div>
               </form>
@@ -431,19 +443,19 @@ export function PricingView({
             <div className={softCard}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="İşlem veya kod ara"
-                    className="h-11 w-full rounded-2xl bg-white pl-10 pr-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:ring-[#0b1f4d]/20"
+                    placeholder={priceDict.searchPlaceholder}
+                    className="h-11 w-full rounded-2xl bg-white ps-10 pe-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:ring-[#0b1f4d]/20"
                   />
                   {searchQuery ? (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-700"
+                      className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-700"
                     >
                       <X className="size-3.5" />
                     </button>
@@ -451,7 +463,7 @@ export function PricingView({
                 </div>
                 {totalChanges > 0 ? (
                   <p className="text-xs font-semibold text-amber-700">
-                    {totalChanges} bekleyen değişiklik
+                    {totalChanges}
                   </p>
                 ) : null}
               </div>
@@ -460,7 +472,7 @@ export function PricingView({
               <div className="mt-4 space-y-2.5 md:hidden">
                 {filteredTreatments.length === 0 ? (
                   <div className="rounded-2xl bg-white px-4 py-10 text-center text-sm text-slate-400 ring-1 ring-slate-900/[0.05]">
-                    {searchQuery ? "Sonuç yok" : "Henüz işlem eklenmedi"}
+                    {priceDict.noResults}
                   </div>
                 ) : (
                   filteredTreatments.map((t) => {
@@ -473,6 +485,7 @@ export function PricingView({
                     const isActive = t.isActive ?? true;
                     const isAnimated = hasTreatmentAnimation(t.name, t.code);
                     const isToggling = togglingIds.has(treatId);
+                    const displayName = localizeTreatmentName(t.code, t.name, locale);
 
                     return (
                       <div
@@ -534,11 +547,11 @@ export function PricingView({
                               disabled={isPendingDelete}
                               onClick={() => {
                                 setEditingTreatmentId(treatId);
-                                setEditingTreatmentName(t.name);
+                                setEditingTreatmentName(displayName);
                               }}
-                              className="inline-flex max-w-full items-center gap-1.5 text-left text-sm font-semibold leading-snug text-[#0b1f4d] disabled:cursor-default"
+                              className="inline-flex max-w-full items-center gap-1.5 text-start text-sm font-semibold leading-snug text-[#0b1f4d] disabled:cursor-default"
                             >
-                              <span>{t.name}</span>
+                              <span>{displayName}</span>
                               <Pencil className="size-3 shrink-0 text-slate-400" />
                             </button>
                           )}
@@ -552,7 +565,7 @@ export function PricingView({
                             </span>
                             {isAnimated ? (
                               <span
-                                title="3D animasyonlu tedavi — silinemez, pasife alınabilir"
+                                title="3D"
                                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-600 ring-1 ring-indigo-200/70"
                               >
                                 <Film className="size-2.5" />
@@ -565,7 +578,7 @@ export function PricingView({
                             type="button"
                             role="switch"
                             aria-checked={isActive}
-                            aria-label={`${t.name} — ${isActive ? "Aktif" : "Pasif"}`}
+                            aria-label={displayName}
                             disabled={isPendingDelete || isToggling}
                             onClick={() =>
                               void handleToggleActive(treatId, isActive)
@@ -593,13 +606,13 @@ export function PricingView({
                                 handlePriceChange(treatId, val)
                               }
                               disabled={isPendingDelete}
-                              className="w-full max-w-[160px] rounded-xl bg-slate-50 px-3 py-2 text-right text-base font-semibold tabular-nums text-[#0b1f4d] outline-hidden ring-1 ring-slate-900/[0.05] focus:bg-white focus:ring-[#0b1f4d]/20 disabled:opacity-50"
+                              className="w-full max-w-[160px] rounded-xl bg-slate-50 px-3 py-2 text-end text-base font-semibold tabular-nums text-[#0b1f4d] outline-hidden ring-1 ring-slate-900/[0.05] focus:bg-white focus:ring-[#0b1f4d]/20 disabled:opacity-50"
                             />
                           </div>
 
                           {isAnimated ? (
                             <span
-                              title="Animasyonlu tedavi silinemez, yalnızca pasife alınabilir"
+                              title="3D"
                               className="inline-flex size-9 items-center justify-center rounded-xl text-slate-300"
                             >
                               <Lock className="size-4" />
@@ -611,14 +624,14 @@ export function PricingView({
                               className="inline-flex h-9 items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-semibold text-slate-700"
                             >
                               <Undo2 className="size-3.5" />
-                              Geri
+                              {dict.common.back}
                             </button>
                           ) : (
                             <button
                               type="button"
                               onClick={() => handleMarkDelete(treatId)}
                               className="inline-flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                              title="Sil"
+                              title={dict.common.delete}
                             >
                               <Trash2 className="size-4" />
                             </button>
@@ -631,16 +644,18 @@ export function PricingView({
               </div>
 
               <div className="mt-4 hidden overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/[0.05] md:block">
-                <table className="w-full text-left text-sm">
+                <table className="w-full text-start text-sm">
                   <thead className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     <tr>
-                      <th className="px-4 py-3 w-24">Kod</th>
-                      <th className="px-4 py-3">İşlem</th>
-                      <th className="px-4 py-3 w-44 text-right">
-                        Fiyat ({currencySymbol})
+                      <th className="px-4 py-3 w-24">{priceDict.colCode}</th>
+                      <th className="px-4 py-3">{priceDict.colTreatment}</th>
+                      <th className="px-4 py-3 w-44 text-end">
+                        {priceDict.colPrice} ({currencySymbol})
                       </th>
-                      <th className="px-4 py-3 w-28 text-center">Durum</th>
-                      <th className="px-4 py-3 w-24 text-right" />
+                      <th className="px-4 py-3 w-28 text-center">
+                        {priceDict.colStatus}
+                      </th>
+                      <th className="px-4 py-3 w-24 text-end" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
@@ -650,9 +665,7 @@ export function PricingView({
                           colSpan={5}
                           className="px-4 py-12 text-center text-sm text-slate-400"
                         >
-                          {searchQuery
-                            ? "Sonuç yok"
-                            : "Henüz işlem eklenmedi"}
+                          {priceDict.noResults}
                         </td>
                       </tr>
                     ) : (
@@ -729,11 +742,15 @@ export function PricingView({
                                     disabled={isPendingDelete}
                                     onClick={() => {
                                       setEditingTreatmentId(treatId);
-                                      setEditingTreatmentName(t.name);
+                                      setEditingTreatmentName(
+                                        localizeTreatmentName(t.code, t.name, locale)
+                                      );
                                     }}
-                                    className="group inline-flex max-w-full items-center gap-1.5 text-left font-semibold text-[#0b1f4d] disabled:cursor-default"
+                                    className="group inline-flex max-w-full items-center gap-1.5 text-start font-semibold text-[#0b1f4d] disabled:cursor-default"
                                   >
-                                    <span className="truncate">{t.name}</span>
+                                    <span className="truncate">
+                                      {localizeTreatmentName(t.code, t.name, locale)}
+                                    </span>
                                     <Pencil className="size-3 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100" />
                                   </button>
                                   {isAnimated ? (

@@ -21,6 +21,9 @@ import {
   type SetupOverview,
   type SetupStepKey,
 } from "@/modules/clinic/domain/setup";
+import { AUTH_DICT } from "@/ui/i18n/dictionaries/auth";
+import { PanelDocumentLocale, useUiLocale } from "@/ui/i18n/locale-provider";
+import { PanelLanguageSwitcher } from "@/ui/i18n/panel-language-switcher";
 import { Mark } from "@/ui/mark";
 
 import { deferSetupAction, type SetupCatalog } from "./actions";
@@ -91,6 +94,10 @@ function cx(...parts: Array<string | false | null | undefined>): string {
 function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="setup-night relative isolate min-h-dvh text-white">
+      <PanelDocumentLocale />
+      <div className="fixed top-4 right-4 z-50">
+        <PanelLanguageSwitcher tone="dark" />
+      </div>
       <div aria-hidden className="setup-aurora fixed inset-0 -z-10" />
       {children}
     </div>
@@ -129,8 +136,10 @@ function LanguageStep({
   onSelect: (l: Locale) => void;
   onNext: () => void;
 }) {
+  const { setLocale: setUiLocale } = useUiLocale();
   const current =
     GREETINGS.find((g) => g.locale === locale) ?? GREETINGS[0]!;
+  const setupDict = AUTH_DICT[locale].setup;
 
   return (
     <div className="space-y-6" data-testid="setup-language">
@@ -140,7 +149,7 @@ function LanguageStep({
           {clinicName ? `, ${clinicName}` : ""}
         </h2>
         <p className="mt-1.5 text-sm text-white/55">
-          Kurulum dilini seçerek devam edin.
+          {setupDict.languageSubtitle}
         </p>
       </div>
 
@@ -153,7 +162,10 @@ function LanguageStep({
               type="button"
               lang={g.lang}
               dir={g.dir}
-              onClick={() => onSelect(g.locale)}
+              onClick={() => {
+                onSelect(g.locale);
+                setUiLocale(g.locale);
+              }}
               data-testid={`setup-lang-${g.locale}`}
               aria-pressed={active}
               className={cx(

@@ -9,6 +9,9 @@ import {
   acceptCurrentTermsAction,
   type TermsDocument,
 } from "@/app/terms/actions";
+import { isLocale } from "@/shared/locale";
+import { AUTH_DICT } from "@/ui/i18n/dictionaries/auth";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 
 export interface TermsGateModalProps {
   readonly terms: TermsDocument;
@@ -16,6 +19,9 @@ export interface TermsGateModalProps {
 
 export function TermsGateModal({ terms }: TermsGateModalProps) {
   const router = useRouter();
+  const { locale } = useUiLocale();
+  const dict = AUTH_DICT[locale].termsGate;
+  const common = AUTH_DICT[locale].common;
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
@@ -25,17 +31,15 @@ export function TermsGateModal({ terms }: TermsGateModalProps) {
 
   const handleAccept = () => {
     if (!checked) {
-      setError("Devam etmek için Üyelik ve Kullanım Sözleşmesi'ni onaylamanız gerekir.");
+      setError(dict.errorUnchecked);
       return;
     }
     setError(null);
     startTransition(async () => {
-      const res = await acceptCurrentTermsAction(
-        terms.version,
-        terms.locale === "en" ? "en" : "tr"
-      );
+      const targetLocale = isLocale(terms.locale) ? terms.locale : locale;
+      const res = await acceptCurrentTermsAction(terms.version, targetLocale);
       if (!res.success) {
-        setError(res.error ?? "Onay kaydedilemedi. Lütfen tekrar deneyin.");
+        setError(res.error ?? dict.errorGeneric);
         return;
       }
       setAccepted(true);
@@ -59,7 +63,7 @@ export function TermsGateModal({ terms }: TermsGateModalProps) {
             </div>
             <div>
               <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                Güncel Sözleşme Onayı Gerekli · Sürüm {terms.version}
+                {dict.badgePrefix} {terms.version}
               </span>
               <h2
                 id="terms-gate-title"
@@ -68,7 +72,7 @@ export function TermsGateModal({ terms }: TermsGateModalProps) {
                 {terms.title}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                Platformu kullanmaya devam edebilmek için güncel üyelik ve fikri mülkiyet sözleşmesini inceleyip onaylamanız gerekmektedir.
+                {dict.subtitle}
               </p>
             </div>
           </div>
@@ -126,7 +130,8 @@ export function TermsGateModal({ terms }: TermsGateModalProps) {
               className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-[#172647] focus:ring-blue-600"
             />
             <span className="leading-relaxed">
-              <strong>{terms.title}</strong> (Sürüm {terms.version}) metnini, fikri mülkiyetin korunması ve yetkisiz/tekrarlı kullanımlarda hukuki yaptırımlar dahil tüm maddeleriyle okudum ve kabul ediyorum.
+              {dict.checkboxPrefix}
+              <strong>{terms.title}</strong> ({terms.version}) {dict.checkboxSuffix}
             </span>
           </label>
 
@@ -137,7 +142,7 @@ export function TermsGateModal({ terms }: TermsGateModalProps) {
                 className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:w-auto"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Çıkış Yap</span>
+                <span>{common.logout}</span>
               </button>
             </form>
 
@@ -150,12 +155,12 @@ export function TermsGateModal({ terms }: TermsGateModalProps) {
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Kaydediliyor...</span>
+                  <span>{dict.submitting}</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>Onayla ve Devam Et</span>
+                  <span>{dict.submit}</span>
                 </>
               )}
             </button>

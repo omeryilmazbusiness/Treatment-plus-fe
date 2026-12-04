@@ -14,12 +14,14 @@ import {
   UserCheck,
 } from "lucide-react";
 
+import { PANEL_DICT, type PanelDictionary } from "@/ui/i18n/dictionaries/panel";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { readLastPlanPath, writeLastPlanPath } from "./tabs-store";
 
 type NavLeaf = {
   href: string;
-  label: string;
-  short: string;
+  labelKey: keyof PanelDictionary["nav"];
+  shortKey: keyof PanelDictionary["nav"];
   icon: typeof LayoutDashboard;
   exact?: boolean;
 };
@@ -27,15 +29,15 @@ type NavLeaf = {
 const TOP_ITEMS: NavLeaf[] = [
   {
     href: "/app",
-    label: "Genel Bakış",
-    short: "Genel",
+    labelKey: "overview",
+    shortKey: "overviewShort",
     icon: LayoutDashboard,
     exact: true,
   },
   {
     href: "/app/plans",
-    label: "Tedavi Planları",
-    short: "Planlar",
+    labelKey: "plans",
+    shortKey: "plansShort",
     icon: FileText,
   },
 ];
@@ -43,27 +45,27 @@ const TOP_ITEMS: NavLeaf[] = [
 const SETTINGS_CHILDREN: NavLeaf[] = [
   {
     href: "/app/clinic",
-    label: "Klinik",
-    short: "Klinik",
+    labelKey: "clinic",
+    shortKey: "clinic",
     icon: Building2,
     exact: true,
   },
   {
     href: "/app/doctors",
-    label: "Hekimler",
-    short: "Hekimler",
+    labelKey: "doctors",
+    shortKey: "doctors",
     icon: UserCheck,
   },
   {
     href: "/app/pricing",
-    label: "Fiyatlar",
-    short: "Fiyatlar",
+    labelKey: "pricing",
+    shortKey: "pricing",
     icon: Coins,
   },
   {
     href: "/app/packages",
-    label: "Paket",
-    short: "Paket",
+    labelKey: "packages",
+    shortKey: "packages",
     icon: Package,
   },
 ];
@@ -88,6 +90,8 @@ function NavLink({
   nested?: boolean;
   className?: string;
 }) {
+  const { locale } = useUiLocale();
+  const nav = PANEL_DICT[locale].nav;
   const active = isActive(pathname, item.href, item.exact);
   const Icon = item.icon;
 
@@ -95,11 +99,11 @@ function NavLink({
     <Link
       href={hrefOverride ?? item.href}
       onClick={onClick}
-      aria-label={item.label}
-      title={item.label}
+      aria-label={nav[item.labelKey]}
+      title={nav[item.labelKey]}
       aria-current={active ? "page" : undefined}
       className={`tp-nav-item group relative flex flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-3 sm:px-2 lg:flex-row lg:justify-start lg:gap-3.5 lg:py-3 ${
-        nested ? "lg:ml-3 lg:px-3 lg:py-2.5" : "lg:px-4"
+        nested ? "lg:ms-3 lg:px-3 lg:py-2.5" : "lg:px-4"
       } ${
         active
           ? "bg-white/[0.08] text-white"
@@ -107,7 +111,7 @@ function NavLink({
       } ${className}`}
     >
       {active && (
-        <span className="tp-nav-indicator absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-[#8eb4ff] sm:inset-x-6 lg:inset-x-auto lg:bottom-2 lg:left-0 lg:top-2 lg:h-auto lg:w-1" />
+        <span className="tp-nav-indicator absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-[#8eb4ff] sm:inset-x-6 lg:inset-x-auto lg:bottom-2 lg:start-0 lg:top-2 lg:h-auto lg:w-1" />
       )}
       <Icon
         className={`shrink-0 ${nested ? "size-4 lg:size-[1.125rem]" : "size-5"}`}
@@ -118,7 +122,7 @@ function NavLink({
           nested ? "text-[13px] text-white/80" : "text-[15px]"
         }`}
       >
-        {item.label}
+        {nav[item.labelKey]}
       </span>
     </Link>
   );
@@ -126,6 +130,8 @@ function NavLink({
 
 function ClinicNavContent() {
   const pathname = usePathname();
+  const { locale } = useUiLocale();
+  const nav = PANEL_DICT[locale].nav;
   const isChildActive = SETTINGS_CHILDREN.some((item) =>
     isActive(pathname, item.href, item.exact),
   );
@@ -189,8 +195,8 @@ function ClinicNavContent() {
       <div className="relative flex-1 lg:flex lg:flex-none lg:flex-col">
         <Link
           href="/app/settings"
-          aria-label="Ayarlar"
-          title="Ayarlar"
+          aria-label={nav.settings}
+          title={nav.settings}
           aria-current={mobileSettingsHighlighted ? "page" : undefined}
           className={`tp-nav-item group relative flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-3 sm:px-2 lg:hidden ${
             mobileSettingsHighlighted
@@ -210,8 +216,8 @@ function ClinicNavContent() {
         <button
           type="button"
           onClick={() => setDesktopOpen((prev) => !prev)}
-          aria-label="Ayarlar"
-          title="Ayarlar"
+          aria-label={nav.settings}
+          title={nav.settings}
           aria-expanded={desktopOpen}
           aria-controls="settings-submenu"
           className={`tp-nav-item group relative hidden w-full cursor-pointer items-center gap-3.5 rounded-xl px-4 py-3 lg:flex ${
@@ -223,16 +229,16 @@ function ClinicNavContent() {
           }`}
         >
           {settingsHighlighted && (
-            <span className="tp-nav-indicator absolute bottom-2 left-0 top-2 w-1 rounded-full bg-[#8eb4ff]" />
+            <span className="tp-nav-indicator absolute bottom-2 start-0 top-2 w-1 rounded-full bg-[#8eb4ff]" />
           )}
           <Settings
             className="size-5 shrink-0"
             strokeWidth={settingsHighlighted || isChildActive ? 2 : 1.7}
           />
-          <span className="font-semibold text-[15px]">Ayarlar</span>
+          <span className="font-semibold text-[15px]">{nav.settings}</span>
           <ChevronDown
             aria-hidden
-            className={`ml-auto size-4 shrink-0 text-white/50 transition-transform duration-200 ${
+            className={`ms-auto size-4 shrink-0 text-white/50 transition-transform duration-200 ${
               desktopOpen ? "rotate-180 text-white/80" : ""
             }`}
           />
@@ -246,7 +252,7 @@ function ClinicNavContent() {
           }`}
         >
           <div className="overflow-hidden">
-            <div className="relative ml-5 mt-1 flex flex-col gap-1 border-l border-white/10 pl-1">
+            <div className="relative ms-5 mt-1 flex flex-col gap-1 border-s border-white/10 ps-1">
               {SETTINGS_CHILDREN.map((item) => (
                 <NavLink key={item.href} item={item} pathname={pathname} nested />
               ))}

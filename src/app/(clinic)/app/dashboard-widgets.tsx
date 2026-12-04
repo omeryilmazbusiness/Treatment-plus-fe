@@ -27,6 +27,9 @@ import {
   type Subscription,
   type UpgradeOffer,
 } from "@/modules/subscription/domain/subscription";
+import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
+import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 
 function formatMinor(minor: number, currency: string): string {
   try {
@@ -53,6 +56,8 @@ export function SetupProgressChip({
   doneCount: number;
   totalSteps: number;
 }) {
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
   // Tamamlanmış kurulumu göstermiyoruz; yalnızca eksik adımlar kaldığında görünür.
   if (percent >= 100) return null;
 
@@ -66,8 +71,8 @@ export function SetupProgressChip({
       href="/setup"
       data-testid="setup-progress"
       data-percent={percent}
-      title="Kuruluma devam et"
-      aria-label={`Kurulum yüzde ${percent} tamamlandı. Kuruluma devam et`}
+      title={dict.dashboard.setupChipLabel}
+      aria-label={`${dict.dashboard.setupChipLabel} ${percent}%`}
       className="tp-btn group inline-flex h-9 items-center gap-1.5 rounded-2xl bg-white/90 px-2.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur hover:shadow-[0_14px_32px_-14px_rgba(11,31,77,0.18)] sm:h-11 sm:gap-2.5 sm:px-3.5"
     >
       <span className="relative flex size-7 shrink-0 items-center justify-center sm:size-8">
@@ -87,9 +92,11 @@ export function SetupProgressChip({
         </svg>
       </span>
       <span className="flex flex-col items-start leading-tight">
-        <span className="text-xs font-bold tabular-nums text-[#0b1f4d] sm:text-sm">Kurulum %{percent}</span>
+        <span className="text-xs font-bold tabular-nums text-[#0b1f4d] sm:text-sm">
+          {percent}%
+        </span>
         <span className="hidden text-[11px] font-medium text-slate-400 sm:inline">
-          {doneCount}/{totalSteps} · Devam et
+          {doneCount}/{totalSteps} · {dict.dashboard.setupChipLabel}
         </span>
       </span>
       <ArrowRight
@@ -110,17 +117,21 @@ export function PlansCard({
   subscription: Subscription | null;
   upgradeOffer: UpgradeOffer | null;
 }) {
+  const { locale } = useUiLocale();
+  const d = PANEL_VIEWS_DICT[locale].dashboardExtra;
+  const pkg = PANEL_VIEWS_DICT[locale].packages;
+
   if (!subscription) {
     return (
-      <section data-testid="plans-card" aria-label="Kredi Paneli" className="flex h-full flex-1 flex-col">
+      <section data-testid="plans-card" aria-label={d.remainingCredits} className="flex h-full flex-1 flex-col">
         <div className="relative flex flex-1 flex-col justify-center rounded-[1.75rem] border border-slate-200/80 bg-white p-6 text-center shadow-xs">
-          <h3 className="text-sm font-bold text-[#0b1f4d]">Kredi Paneli</h3>
-          <p className="mt-1.5 text-xs text-slate-400">Paket bilgisi şu anda alınamadı.</p>
+          <h3 className="text-sm font-bold text-[#0b1f4d]">{d.noPackage}</h3>
+          <p className="mt-1.5 text-xs text-slate-400">{d.noActivePackage}</p>
           <Link
             href="/app/packages"
             className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2.5 text-xs font-bold text-white"
           >
-            Paketleri İncele
+            {d.selectAndUpgrade}
             <ArrowRight className="size-3.5" />
           </Link>
         </div>
@@ -195,18 +206,14 @@ export function PlansCard({
                   darkTheme ? "text-white" : "text-[#0b1f4d]"
                 }`}
               >
-                {subscriptionDisplayName(subscription)}
+                {isFree ? d.noPackage : subscriptionDisplayName(subscription)}
               </p>
               <p
                 className={`mt-0.5 hidden text-xs font-medium sm:block ${
                   darkTheme ? "text-slate-300/80" : "text-slate-500"
                 }`}
               >
-                {isTrial
-                  ? "Yeni üye hediyesi · 3 ücretsiz hak"
-                  : isFree
-                    ? "Henüz aktif paket yok"
-                    : "Aylık Kredi Paneli"}
+                {isFree ? d.noActivePackage : d.remainingCredits}
               </p>
             </div>
           </div>
@@ -234,7 +241,7 @@ export function PlansCard({
                       : "bg-emerald-500"
               }`}
             />
-            {isTrial ? "Deneme" : isFree ? "Paket Yok" : statusLabel(subscription.status)}
+            {isFree ? d.noPackageBadge : statusLabel(subscription.status)}
           </span>
         </div>
 
@@ -257,7 +264,7 @@ export function PlansCard({
                   className={`size-3.5 ${pro ? "text-sky-400" : "text-[#0b1f4d]"}`}
                   strokeWidth={2.2}
                 />
-                Kalan Kredi
+                {d.remainingCredits}
               </span>
               <span
                 data-testid="plan-usage"
@@ -266,7 +273,6 @@ export function PlansCard({
                     ? "bg-white/[0.08] text-slate-200"
                     : "bg-slate-100 text-slate-600"
                 }`}
-                title="Kullanılan / toplam kredi"
               >
                 {usage.unlimited ? usage.used : `${displayUsed}/${usage.quota}`}
               </span>
@@ -278,12 +284,11 @@ export function PlansCard({
                 className={`text-4xl font-black leading-none tracking-tighter tabular-nums sm:text-[3.5rem] ${
                   darkTheme ? "text-white" : "text-[#0b1f4d]"
                 }`}
-                title="Kalan kredi"
               >
                 {usage.unlimited ? (
                   <>
                     <InfinityIcon className="inline size-12" strokeWidth={2.4} />
-                    <span className="sr-only">Sınırsız</span>
+                    <span className="sr-only">{d.unlimited}</span>
                   </>
                 ) : (
                   usage.remaining
@@ -295,7 +300,7 @@ export function PlansCard({
                     darkTheme ? "text-slate-300/80" : "text-slate-500"
                   }`}
                 >
-                  {isTrial ? "ücretsiz hak kaldı" : "kredi kaldı"}
+                  {d.creditsLeft}
                 </span>
               )}
             </div>
@@ -358,14 +363,14 @@ export function PlansCard({
               <span>
                 {usage.quota === 0 ? (
                   <span role="alert" className={`font-bold ${darkTheme ? "text-rose-400" : "text-rose-600"}`}>
-                    Krediniz bulunmuyor
+                    {d.noCredits}
                   </span>
                 ) : usage.level === "full" ? (
                   <span role="alert" className={`font-bold ${darkTheme ? "text-rose-400" : "text-rose-600"}`}>
-                    Krediniz doldu
+                    {d.noCredits}
                   </span>
                 ) : (
-                  `${displayUsed} kredi kullanıldı`
+                  `${displayUsed} ${d.creditsUsed}`
                 )}
               </span>
               {!isFree && (
@@ -390,9 +395,7 @@ export function PlansCard({
                 className={`size-3.5 shrink-0 ${darkTheme ? "text-emerald-400" : "text-emerald-600"}`}
                 strokeWidth={2.6}
               />
-              <span>
-                PDF<span className="hidden sm:inline"> Planı</span>
-              </span>
+              <span>{d.pdfPlan}</span>
             </div>
             <div
               className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold ${
@@ -417,15 +420,7 @@ export function PlansCard({
               ) : (
                 <Lock className="size-3.5 shrink-0" strokeWidth={2.2} />
               )}
-              <span>
-                {pro ? (
-                  <>
-                    Web<span className="hidden sm:inline"> Sunumu</span>
-                  </>
-                ) : (
-                  "Sunum Kilitli"
-                )}
-              </span>
+              <span>{pro ? d.presentationActive : d.presentationLocked}</span>
             </div>
           </div>
         </div>
@@ -446,17 +441,17 @@ export function PlansCard({
             {pro ? (
               <>
                 <Sparkles className="size-3.5 text-sky-300" />
-                <span>Paket Detayları</span>
+                <span>{d.managePackage}</span>
               </>
             ) : isFree ? (
               <>
                 <Crown className="size-3.5 text-sky-300" />
-                <span>Paket Seç ve Yükselt</span>
+                <span>{d.selectAndUpgrade}</span>
               </>
             ) : (
               <>
                 <Crown className="size-3.5 text-sky-300" />
-                <span>Professional Pakete Yükselt</span>
+                <span>{pkg.upgradePro}</span>
               </>
             )}
             <ArrowRight className="size-3.5" strokeWidth={2.4} />
@@ -467,7 +462,7 @@ export function PlansCard({
               darkTheme ? "text-slate-400" : "text-slate-400"
             }`}
           >
-            1 tedavi planı = 1 kredi
+            {d.creditHint}
           </p>
         </div>
 

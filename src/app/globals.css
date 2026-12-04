@@ -37,9 +37,10 @@ html {
 }
 
 /* Arapça: Noto Sans Arabic, bitişik harf yapısını bozan aralık/büyük harf dönüşümü kapalı */
-.font-arabic {
-  font-family: var(--font-noto-arabic), var(--font-inter), ui-sans-serif, system-ui,
-    sans-serif;
+.font-arabic,
+html[lang="ar"] body {
+  font-family: var(--font-noto-arabic), var(--font-ibm-sans), var(--font-inter),
+    ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Landing: gradyan vurgu metinleri (açık ve koyu zemin) */

@@ -20,6 +20,8 @@ import {
 import type { ClinicDoctor } from "@/modules/clinic/domain/clinic";
 import type { Patient, Plan } from "@/modules/plan/domain/plan";
 import { formatMoney, money } from "@/shared/money";
+import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
+import { localeToIntl, useUiLocale } from "@/ui/i18n/locale-provider";
 import { PageHeaderPortal } from "../header-context-slot";
 import { CreatePlanModal } from "./create-plan-modal";
 import { PlanShareModal } from "./plan-share-modal";
@@ -33,15 +35,14 @@ interface Props {
   allowsWebPresentation?: boolean;
 }
 
-function formatPlanDate(iso?: string): string {
+function formatPlanDate(iso?: string, intlLocale = "tr-TR"): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("tr-TR", {
+  return new Intl.DateTimeFormat(intlLocale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
-    timeZone: "Europe/Istanbul",
   }).format(d);
 }
 
@@ -66,6 +67,9 @@ export function PlansListClient({
   allowsWebPresentation = false,
 }: Props) {
   const router = useRouter();
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
+  const intlLocale = localeToIntl(locale);
   const [patients, setPatients] = useState<Patient[]>(initialPatients);
   const [showModal, setShowModal] = useState(false);
   const [sharePlan, setSharePlan] = useState<Plan | null>(null);
@@ -116,21 +120,21 @@ export function PlansListClient({
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
       <PageHeaderPortal>
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-400">Klinik</p>
+          <p className="text-xs font-medium text-slate-400">{dict.nav.clinic}</p>
           <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
-            Tedavi Planları
+            {dict.plans.title}
           </h1>
         </div>
 
         <button
           type="button"
           onClick={openCreate}
-          aria-label="Yeni Plan"
-          title="Yeni Plan"
+          aria-label={dict.dashboard.newPlan}
+          title={dict.dashboard.newPlan}
           className="tp-btn tp-btn-primary inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#0b1f4d] text-xs font-semibold text-white shadow-lg shadow-[#0b1f4d]/25 sm:h-11 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
         >
           <PlusCircle className="size-5 sm:size-4" strokeWidth={1.9} />
-          <span className="hidden sm:inline">Yeni Plan</span>
+          <span className="hidden sm:inline">{dict.dashboard.newPlan}</span>
         </button>
       </PageHeaderPortal>
 
@@ -156,7 +160,7 @@ export function PlansListClient({
               <p className="hidden text-xl font-bold tabular-nums text-[#0b1f4d] sm:block">
                 {plans.length}
               </p>
-              <p className="text-[11px] font-medium text-slate-400 sm:text-xs">Toplam</p>
+              <p className="text-[11px] font-medium text-slate-400 sm:text-xs">{dict.common.all}</p>
             </div>
           </button>
           <button
@@ -177,7 +181,7 @@ export function PlansListClient({
               <p className="hidden text-xl font-bold tabular-nums text-emerald-700 sm:block">
                 {readyCount}
               </p>
-              <p className="text-[11px] font-medium text-emerald-600/70 sm:text-xs">Hazır</p>
+              <p className="text-[11px] font-medium text-emerald-600/70 sm:text-xs">{dict.plans.status.ready}</p>
             </div>
           </button>
           <button
@@ -198,7 +202,7 @@ export function PlansListClient({
               <p className="hidden text-xl font-bold tabular-nums text-amber-700 sm:block">
                 {draftCount}
               </p>
-              <p className="text-[11px] font-medium text-amber-600/70 sm:text-xs">Taslak</p>
+              <p className="text-[11px] font-medium text-amber-600/70 sm:text-xs">{dict.plans.status.draft}</p>
             </div>
           </button>
         </div>
@@ -208,23 +212,23 @@ export function PlansListClient({
         {/* Search + filter */}
         <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-8 sm:py-4">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
-              aria-label="Plan ara"
-              placeholder="Ara…"
+              aria-label={dict.plans.searchPlaceholder}
+              placeholder={dict.plans.searchPlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className={`h-11 w-full rounded-2xl bg-slate-50 pl-9 text-xs text-[#0b1f4d] placeholder:text-slate-500 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20 sm:pl-10 sm:pr-9 sm:text-sm sm:placeholder:text-slate-400 ${
-                searchTerm ? "pr-8" : "pr-3"
+              className={`h-11 w-full rounded-2xl bg-slate-50 ps-9 text-xs text-[#0b1f4d] placeholder:text-slate-500 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20 sm:ps-10 sm:pe-9 sm:text-sm sm:placeholder:text-slate-400 ${
+                searchTerm ? "pe-8" : "pe-3"
               }`}
             />
             {searchTerm ? (
               <button
                 type="button"
-                aria-label="Temizle"
+                aria-label={dict.common.close}
                 onClick={() => setSearchTerm("")}
-                className="tp-icon-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="tp-icon-btn absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
                 <X className="size-4" />
               </button>
@@ -235,9 +239,9 @@ export function PlansListClient({
             <Filter className="size-4 text-slate-300" strokeWidth={1.8} />
             {(
               [
-                { id: "all" as const, label: "Tümü" },
-                { id: "ready" as const, label: "Hazır" },
-                { id: "draft" as const, label: "Taslak" },
+                { id: "all" as const, label: dict.common.all },
+                { id: "ready" as const, label: dict.plans.status.ready },
+                { id: "draft" as const, label: dict.plans.status.draft },
               ] as const
             ).map((opt) => {
               const active = statusFilter === opt.id;
@@ -274,7 +278,7 @@ export function PlansListClient({
                   className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 py-2.5 text-base font-semibold text-white shadow-md shadow-[#0b1f4d]/25"
                 >
                   <PlusCircle className="size-4" strokeWidth={2.2} />
-                  Yeni Plan
+                  {dict.dashboard.newPlan}
                 </button>
               ) : null}
             </div>
@@ -282,8 +286,8 @@ export function PlansListClient({
             filteredPlans.map((p) => {
               const m = money(p.totalsGrand, p.currency);
               const isReady = p.status?.toLowerCase() !== "draft";
-              const patientName = p.patient?.name || "İsimsiz Hasta";
-              const date = formatPlanDate(p.updatedAt || p.createdAt);
+              const patientName = p.patient?.name || "—";
+              const date = formatPlanDate(p.updatedAt || p.createdAt, intlLocale);
               const numericDate = formatPlanDateNumeric(p.updatedAt || p.createdAt);
 
               return (

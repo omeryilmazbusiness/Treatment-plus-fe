@@ -12,39 +12,44 @@ import {
 import Link from "next/link";
 
 import { logoutClinicAction } from "@/app/login/actions";
+import { PANEL_DICT, type PanelDictionary } from "@/ui/i18n/dictionaries/panel";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { PageHeaderPortal } from "../header-context-slot";
 import { clearTabs } from "../tabs-store";
 
 interface SettingsItem {
   href: string;
-  label: string;
+  labelKey: keyof PanelDictionary["nav"];
   icon: LucideIcon;
 }
 
 const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     href: "/app/clinic",
-    label: "Klinik",
+    labelKey: "clinic",
     icon: Building2,
   },
   {
     href: "/app/doctors",
-    label: "Hekimler",
+    labelKey: "doctors",
     icon: UserCheck,
   },
   {
     href: "/app/pricing",
-    label: "Fiyatlar",
+    labelKey: "pricing",
     icon: Coins,
   },
   {
     href: "/app/packages",
-    label: "Paketler",
+    labelKey: "packages",
     icon: Package,
   },
 ];
 
 export function SettingsClient() {
+  const { locale } = useUiLocale();
+  const nav = PANEL_DICT[locale].nav;
+
   return (
     <div
       data-testid="settings-hub"
@@ -52,9 +57,9 @@ export function SettingsClient() {
     >
       <PageHeaderPortal>
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-400">Klinik</p>
+          <p className="text-xs font-medium text-slate-400">{nav.clinic}</p>
           <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
-            Ayarlar
+            {nav.settings}
           </h1>
         </div>
       </PageHeaderPortal>
@@ -73,7 +78,7 @@ export function SettingsClient() {
                   <Icon className="size-5" strokeWidth={1.8} />
                 </span>
                 <p className="min-w-0 flex-1 truncate text-sm font-bold text-[#0b1f4d]">
-                  {item.label}
+                  {nav[item.labelKey]}
                 </p>
                 <ChevronRight className="size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#0b1f4d]" />
               </Link>
@@ -88,7 +93,7 @@ export function SettingsClient() {
               className="tp-btn flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-600 ring-1 ring-rose-200/70 transition hover:bg-rose-100/70"
             >
               <LogOut className="size-4 shrink-0" strokeWidth={2} />
-              <span>Oturumu Kapat</span>
+              <span>{nav.logoutLong}</span>
             </button>
           </form>
         </div>

@@ -30,6 +30,9 @@ import {
   type Subscription,
 } from "@/modules/subscription/domain/subscription";
 import { changeSubscriptionPlanAction, purchaseCreditAddonAction } from "../actions";
+import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
+import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { PageHeaderPortal } from "../header-context-slot";
 
 function formatMinor(minor: number, currency: string): string {
@@ -141,6 +144,10 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
     });
   };
 
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
+  const pkgDict = PANEL_VIEWS_DICT[locale].packages;
+  const dashExtra = PANEL_VIEWS_DICT[locale].dashboardExtra;
   const bonusQuota = subscription?.bonusQuota ?? 0;
 
   return (
@@ -149,14 +156,14 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
         <div className="min-w-0">
           <p className="text-xs font-medium text-slate-400">{clinicName}</p>
           <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
-            Paketler
+            {dict.pages.packagesTitle}
           </h1>
         </div>
 
         {/* Aylık / Yıllık / Ek Paketler Geçiş (Masaüstü üst barda) */}
         <div
           role="tablist"
-          aria-label="Paket ve ek kredi sekmeleri"
+          aria-label={dict.pages.packagesTitle}
           className="hidden shrink-0 rounded-2xl bg-slate-100 p-1 ring-1 ring-slate-900/[0.04] sm:inline-flex"
         >
           <button
@@ -173,7 +180,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
                 : "text-slate-500 hover:text-[#0b1f4d]"
             }`}
           >
-            Aylık
+            {dict.pages.monthly}
           </button>
           <button
             type="button"
@@ -189,7 +196,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
                 : "text-slate-500 hover:text-[#0b1f4d]"
             }`}
           >
-            Yıllık
+            {dict.pages.yearly}
           </button>
           <button
             type="button"
@@ -207,7 +214,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
             }`}
           >
             <Zap className="size-3.5 text-amber-500" strokeWidth={2.3} />
-            <span>Ek Paketler</span>
+            <span>{pkgDict.addonsTab}</span>
           </button>
         </div>
       </PageHeaderPortal>
@@ -227,11 +234,11 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
             </div>
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                Mevcut Paketiniz
+                {pkgDict.currentPackageLabel}
               </p>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
                 <span className="text-base font-black text-[#0b1f4d]">
-                  {subscriptionDisplayName(subscription)}
+                  {isFree ? pkgDict.noPackageSelected : subscriptionDisplayName(subscription)}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
@@ -245,22 +252,17 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
                   {isCurrentPro ? (
                     <>
                       <Globe className="size-3" />
-                      PDF + Web Sunumu Açık
-                    </>
-                  ) : isFree && subscription.planId === PLAN_ID_FREE_TRIAL ? (
-                    <>
-                      <Sparkles className="size-3" />
-                      3 Ücretsiz Deneme Hakkı · Paket Seçilmedi
+                      {pkgDict.pdfAndWebBadge}
                     </>
                   ) : isFree ? (
                     <>
                       <Lock className="size-3" />
-                      Aktif Paket Yok
+                      {pkgDict.noActivePackageBadge}
                     </>
                   ) : (
                     <>
                       <FileText className="size-3" />
-                      Sadece PDF (Web Sunumu Kilitli)
+                      {pkgDict.pdfOnlyBadge}
                     </>
                   )}
                 </span>
@@ -270,16 +272,18 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
 
           <div className="hidden items-center gap-3 rounded-2xl bg-slate-50 px-4 py-2.5 ring-1 ring-slate-900/[0.04] sm:flex">
             <Coins className="size-4 text-[#0b1f4d]" strokeWidth={2.1} />
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Kalan Kredi
+                {pkgDict.remainingCreditsLabel}
               </p>
               <p className="text-lg font-black tabular-nums leading-tight text-[#0b1f4d]">
-                {usage.unlimited ? "Sınırsız" : `${usage.remaining} kredi`}
+                {usage.unlimited
+                  ? dashExtra.unlimited
+                  : `${usage.remaining} ${pkgDict.creditUnit}`}
               </p>
               {bonusQuota > 0 && !usage.unlimited && (
                 <p className="mt-0.5 text-[10px] font-bold text-emerald-600">
-                  +{bonusQuota} ek kredi (bu ay)
+                  +{bonusQuota} {pkgDict.creditUnit}
                 </p>
               )}
             </div>
@@ -305,7 +309,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
       {/* Mobil: Aylık / Yıllık / Ek Paketler Geçiş (Paket kartlarının hemen üstünde) */}
       <div
         role="tablist"
-        aria-label="Paket ve ek kredi sekmeleri"
+        aria-label={dict.pages.packagesTitle}
         className="flex w-full rounded-2xl bg-white p-1.5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.16)] ring-1 ring-slate-900/[0.05] sm:hidden"
       >
         <button
@@ -322,7 +326,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
               : "text-slate-500 hover:text-[#0b1f4d]"
           }`}
         >
-          Aylık
+          {dict.pages.monthly}
         </button>
         <button
           type="button"
@@ -338,7 +342,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
               : "text-slate-500 hover:text-[#0b1f4d]"
           }`}
         >
-          Yıllık
+          {dict.pages.yearly}
         </button>
         <button
           type="button"
@@ -355,7 +359,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
           }`}
         >
           <Zap className="size-3.5 shrink-0 text-amber-400" strokeWidth={2.3} />
-          <span>Ek Paketler</span>
+          <span>{pkgDict.addonsTab}</span>
         </button>
       </div>
 
@@ -537,20 +541,20 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
               {isCurrentComm ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#0b1f4d] px-3 py-1 text-[11px] font-bold text-white">
                   <Check className="size-3" strokeWidth={2.6} />
-                  Aktif Paket
+                  {pkgDict.activePlanBtn}
                 </span>
               ) : (
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
-                  Sadece PDF
+                  {pkgDict.pdfOnlyBadge}
                 </span>
               )}
             </div>
 
             <h2 className="mt-6 text-2xl font-black tracking-tight text-[#0b1f4d]">
-              Communication Paket
+              {pkgDict.commTitle}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              Kurumsal PDF tedavi planları oluşturmak isteyen klinikler için ideal başlangıç paketi.
+              {pkgDict.commDesc}
             </p>
 
             <div className="mt-6 flex items-baseline gap-1.5">
@@ -561,57 +565,37 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
                 )}
               </span>
               <span className="text-sm font-semibold text-slate-400">
-                / {interval === "year" ? "yıl" : "ay"}
+                {interval === "year" ? pkgDict.perYear : pkgDict.perMonth}
               </span>
             </div>
             <p className="mt-1 text-xs font-bold text-slate-500">
-              Aylık {commPlan?.quota ?? 30} tedavi planı kredisi
+              {pkgDict.monthlyQuota30}
             </p>
 
             <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm">
-              <li className="flex items-start gap-2.5 text-slate-700">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>24 Sayfa Kurumsal PDF Tedavi Planı oluşturma</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-700">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>3D diş tedavisi simülasyonu</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-700">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>Klinik markası, hekim biyografisi ve odontogram</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-700">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>Seans planlaması ve fiyat dökümü tabloları</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-400">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                  <Lock className="size-3" strokeWidth={2.2} />
-                </span>
-                <span>İnteraktif Web Sunumu oluşturma (Kilitli)</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-400">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                  <Lock className="size-3" strokeWidth={2.2} />
-                </span>
-                <span>Hasta portalı &amp; dijital onay takibi (Kilitli)</span>
-              </li>
+              {pkgDict.commFeatures.map((feat) => (
+                <li key={feat} className="flex items-start gap-2.5 text-slate-700">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                    <Check className="size-3.5" strokeWidth={2.5} />
+                  </span>
+                  <span>{feat}</span>
+                </li>
+              ))}
+              {pkgDict.commLocked.map((feat) => (
+                <li key={feat} className="flex items-start gap-2.5 text-slate-400">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                    <Lock className="size-3" strokeWidth={2.2} />
+                  </span>
+                  <span>{feat}</span>
+                </li>
+              ))}
             </ul>
           </div>
 
           <button
             type="button"
             disabled={isPending || (isCurrentComm && subscription?.planId === commPlanId)}
-            onClick={() => handleSelectPlan(commPlanId, "Communication Paket")}
+            onClick={() => handleSelectPlan(commPlanId, pkgDict.commTitle)}
             data-testid="select-communication"
             className={`mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
               isCurrentComm && subscription?.planId === commPlanId
@@ -622,16 +606,16 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
             {switchingPlanId === commPlanId ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                <span>Güncelleniyor...</span>
+                <span>{dict.common.saving}</span>
               </>
             ) : isCurrentComm && subscription?.planId === commPlanId ? (
               <>
                 <Check className="size-4" strokeWidth={2.5} />
-                <span>Mevcut Paketiniz</span>
+                <span>{pkgDict.activePlanBtn}</span>
               </>
             ) : (
               <>
-                <span>Communication Paketi Seç</span>
+                <span>{pkgDict.selectComm}</span>
                 <ArrowRight className="size-4" strokeWidth={2.2} />
               </>
             )}
@@ -658,21 +642,21 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
               {isCurrentPro ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#f0c56a] px-3 py-1 text-[11px] font-extrabold text-[#4a3406]">
                   <Check className="size-3" strokeWidth={2.6} />
-                  Aktif Paket
+                  {pkgDict.activePlanBtn}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-amber-200 ring-1 ring-white/20">
                   <Sparkles className="size-3" />
-                  PDF + Web Sunumu
+                  {pkgDict.pdfAndWebBadge}
                 </span>
               )}
             </div>
 
             <h2 className="mt-6 text-2xl font-black tracking-tight text-white">
-              Professional Paket
+              {pkgDict.proTitle}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              Hem kurumsal PDF hem de interaktif 3D web sunumu ile hasta dönüşümünü en üst düzeye çıkarın.
+              {pkgDict.proDesc}
             </p>
 
             <div className="mt-6 flex items-baseline gap-1.5">
@@ -683,51 +667,29 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
                 )}
               </span>
               <span className="text-sm font-semibold text-slate-300/80">
-                / {interval === "year" ? "yıl" : "ay"}
+                {interval === "year" ? pkgDict.perYear : pkgDict.perMonth}
               </span>
             </div>
             <p className="mt-1 text-xs font-bold text-amber-200">
-              Aylık {proPlan?.quota ?? 60} tedavi planı kredisi
+              {pkgDict.monthlyQuota60}
             </p>
 
             <ul className="mt-6 space-y-3 border-t border-white/10 pt-6 text-sm">
-              <li className="flex items-start gap-2.5 text-slate-100">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>Communication Paketteki tüm PDF ve 3D özellikleri dahil</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-100">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>İnteraktif Web Sunumu oluşturma ve link paylaşımı</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-100">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>3D diş tedavisi simülasyonu ve mobil hasta deneyimi</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-100">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>Canlı hasta görüntüleme takibi ve dijital imza onayı</span>
-              </li>
-              <li className="flex items-start gap-2.5 text-slate-100">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                </span>
-                <span>WhatsApp, QR kod ve tek tıkla sunum paylaşımı</span>
-              </li>
+              {pkgDict.proFeatures.map((feat) => (
+                <li key={feat} className="flex items-start gap-2.5 text-slate-100">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
+                    <Check className="size-3.5" strokeWidth={2.5} />
+                  </span>
+                  <span>{feat}</span>
+                </li>
+              ))}
             </ul>
           </div>
 
           <button
             type="button"
             disabled={isPending || (isCurrentPro && subscription?.planId === proPlanId)}
-            onClick={() => handleSelectPlan(proPlanId, "Professional Paket")}
+            onClick={() => handleSelectPlan(proPlanId, pkgDict.proTitle)}
             data-testid="select-professional"
             className={`relative mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 ${
               isCurrentPro && subscription?.planId === proPlanId
@@ -738,17 +700,17 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
             {switchingPlanId === proPlanId ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                <span>Güncelleniyor...</span>
+                <span>{dict.common.saving}</span>
               </>
             ) : isCurrentPro && subscription?.planId === proPlanId ? (
               <>
                 <Check className="size-4" strokeWidth={2.5} />
-                <span>Mevcut Paketiniz</span>
+                <span>{pkgDict.activePlanBtn}</span>
               </>
             ) : (
               <>
                 <Crown className="size-4" strokeWidth={2.2} />
-                <span>Professional Pakete Yükselt</span>
+                <span>{pkgDict.upgradePro}</span>
                 <ArrowRight className="size-4" strokeWidth={2.2} />
               </>
             )}
