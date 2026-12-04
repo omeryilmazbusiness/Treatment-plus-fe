@@ -114,7 +114,7 @@ async function HeroFreeTrialBanner({
           {freeTrial.badge}
         </span>
 
-        <span className="text-grad-gold block text-4xl leading-tight font-extrabold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
+        <span className="text-grad-gold block bg-gradient-to-r from-[#fde68a] via-[#fbbf24] to-[#f59e0b] bg-clip-text text-4xl leading-tight font-extrabold tracking-[-0.03em] text-transparent [-webkit-text-fill-color:transparent] sm:text-5xl lg:text-6xl">
           {title}
         </span>
 

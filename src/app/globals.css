@@ -50,6 +50,7 @@ html[lang="ar"] body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  -webkit-text-fill-color: transparent;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   padding-block-end: 0.08em;
