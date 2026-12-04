@@ -64,6 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="tr"
+      data-scroll-behavior="smooth"
       className={`${sans.variable} ${serif.variable} ${arabic.variable} ${landing.variable}`}
     >
       <body className="antialiased">{children}</body>
