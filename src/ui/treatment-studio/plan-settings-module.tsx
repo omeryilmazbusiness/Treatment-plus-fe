@@ -83,7 +83,7 @@ function CollapsibleSetting({
         <span className="min-w-0 flex-1 text-sm font-semibold text-[#0b1f4d]">
           {title}
         </span>
-        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-900/[0.06]">
+        <span className="max-w-[120px] shrink-0 truncate rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-900/[0.06] sm:max-w-none">
           {valueLabel}
         </span>
         <ChevronDown
@@ -220,7 +220,7 @@ export function PlanSettingsModule({
               Eşleşen hekim bulunamadı.
             </p>
           ) : (
-            <div className="tp-scrollbar flex max-h-[380px] flex-col gap-2 overflow-y-auto pr-1.5">
+            <div className="tp-scrollbar flex max-h-[260px] flex-col gap-2 overflow-y-auto pr-1.5 lg:max-h-[380px]">
               {filteredDoctors.map((doc, idx) => {
                 const isPrimary =
                   doctors[0]?.name.trim().toLowerCase() ===
@@ -306,7 +306,7 @@ export function PlanSettingsModule({
         </aside>
 
         {/* Sağ sütun: Açılır-kapanır Belge Ayarları (Dil, Para Birimi, Tema) */}
-        <div className="space-y-4 p-5 sm:p-6">
+        <div className="space-y-4 p-4 sm:p-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#0b1f4d] text-white shadow-xs">
               <SlidersHorizontal className="size-4" strokeWidth={2} />

@@ -9,7 +9,7 @@ export default function UltimateShowcasePage() {
   return (
     <div className="min-h-dvh bg-slate-50 font-sans">
       {/* Örnek Modu Üst Çubuğu */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-slate-950/95 text-white backdrop-blur-md">
+      <header className="relative z-40 border-b border-slate-200/90 bg-slate-950/95 text-white backdrop-blur-md md:sticky md:top-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Mark framed className="h-8 w-8 ring-1 ring-white/15" />
@@ -23,7 +23,7 @@ export default function UltimateShowcasePage() {
             </div>
           </Link>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-2.5">
             <Link
               href="/#packages"
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
@@ -33,10 +33,11 @@ export default function UltimateShowcasePage() {
             </Link>
             <Link
               href="/ornekler/classic"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20 sm:px-3.5"
             >
               <FileText className="h-3.5 w-3.5" />
-              <span>Communication (PDF Şablonu)</span>
+              <span className="sm:hidden">PDF Örneği</span>
+              <span className="hidden sm:inline">Communication (PDF Şablonu)</span>
             </Link>
             <Link
               href="/register"

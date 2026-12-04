@@ -27,7 +27,7 @@ export function LandingTrust({ copy, clients = DEFAULT_CLIENTS }: LandingTrustPr
             <li key={item.label} className="flex flex-col items-center">
               <span
                 dir="ltr"
-                className="text-grad-light text-6xl leading-none font-extrabold tracking-[-0.04em] sm:text-7xl"
+                className="text-grad-light text-5xl leading-none font-extrabold tracking-[-0.04em] sm:text-7xl"
               >
                 {item.value}
               </span>
@@ -50,7 +50,7 @@ export function LandingTrust({ copy, clients = DEFAULT_CLIENTS }: LandingTrustPr
             <p className="text-[11px] font-semibold tracking-[0.2em] text-slate-400 uppercase">
               {copy.clientsTitle}
             </p>
-            <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-14 gap-y-8">
+            <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-6 sm:gap-x-14 sm:gap-y-8">
               {clients.map((client) => (
                 <li key={client.id}>
                   <a
@@ -65,7 +65,7 @@ export function LandingTrust({ copy, clients = DEFAULT_CLIENTS }: LandingTrustPr
                       alt={client.name}
                       width={client.logoWidth}
                       height={client.logoHeight}
-                      className="h-14 w-auto sm:h-16"
+                      className="h-10 w-auto sm:h-16"
                     />
                   </a>
                 </li>

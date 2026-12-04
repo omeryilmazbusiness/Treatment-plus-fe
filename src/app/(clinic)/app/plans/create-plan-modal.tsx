@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -191,10 +192,10 @@ export function CreatePlanModal({
     });
   };
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
-    <div className="tp-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-4 backdrop-blur-sm">
+  return createPortal(
+    <div className="tp-backdrop-enter fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/30 p-4 backdrop-blur-sm">
       <button
         type="button"
         aria-label="Kapat"
@@ -209,7 +210,7 @@ export function CreatePlanModal({
         className="tp-modal-enter relative z-10 flex max-h-[min(90dvh,640px)] w-full max-w-[460px] flex-col rounded-[1.75rem] bg-white shadow-[0_24px_70px_-20px_rgba(11,31,77,0.3)] ring-1 ring-slate-900/[0.06]"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between px-6 pt-6 pb-2">
+        <div className="flex shrink-0 items-center justify-between px-4 pt-5 pb-2 sm:px-6 sm:pt-6">
           <h3
             id="create-plan-title"
             className="text-lg font-bold tracking-tight text-[#0b1f4d]"
@@ -219,7 +220,7 @@ export function CreatePlanModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 sm:size-8"
             aria-label="Kapat"
           >
             <X className="size-4" />
@@ -228,7 +229,7 @@ export function CreatePlanModal({
 
         {/* Body */}
         <div
-          className={`min-h-0 flex-1 space-y-5 px-6 py-4 [scrollbar-width:thin] ${
+          className={`min-h-0 flex-1 space-y-5 px-4 py-4 [scrollbar-width:thin] sm:px-6 ${
             patientPickerOpen || countryPickerOpen ? "overflow-visible" : "overflow-y-auto"
           }`}
         >
@@ -327,7 +328,7 @@ export function CreatePlanModal({
                         className="h-7 w-full bg-transparent pl-6 pr-2 text-xs text-[#0b1f4d] placeholder:text-slate-400 outline-hidden"
                       />
                     </div>
-                    <div className="max-h-56 overflow-y-auto p-1.5 [scrollbar-width:thin]">
+                    <div className="max-h-44 overflow-y-auto p-1.5 [scrollbar-width:thin] sm:max-h-56">
                       {filteredPatients.length === 0 ? (
                         <p className="py-5 text-center text-xs text-slate-400">
                           Sonuç bulunamadı
@@ -440,7 +441,7 @@ export function CreatePlanModal({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 px-6 pb-6 pt-2">
+        <div className="shrink-0 px-4 pb-5 pt-2 sm:px-6 sm:pb-6">
           <button
             type="button"
             onClick={handleCreate}
@@ -465,6 +466,7 @@ export function CreatePlanModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

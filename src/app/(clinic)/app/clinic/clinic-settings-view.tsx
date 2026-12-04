@@ -326,7 +326,7 @@ export function ClinicSettingsView({
     "mt-1.5 w-full rounded-2xl bg-slate-50 px-3.5 py-2.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20";
   const labelCls = "block text-xs font-semibold text-slate-500";
   const softCard =
-    "rounded-[1.75rem] bg-slate-50/70 p-5 ring-1 ring-slate-900/[0.04] sm:p-6";
+    "rounded-[1.75rem] bg-slate-50/70 p-4 ring-1 ring-slate-900/[0.04] sm:p-6";
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
@@ -346,7 +346,7 @@ export function ClinicSettingsView({
             </div>
           ) : saveStatus !== "idle" ? (
             <div
-              className={`inline-flex h-9 max-w-[260px] items-center gap-1.5 truncate rounded-xl px-3 text-xs font-semibold ${
+              className={`inline-flex h-9 max-w-[150px] items-center gap-1.5 truncate rounded-xl px-3 text-xs font-semibold sm:max-w-[260px] ${
                 saveStatus === "success"
                   ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
                   : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
@@ -363,10 +363,10 @@ export function ClinicSettingsView({
         </div>
       </PageHeaderPortal>
 
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] sm:rounded-[2.25rem] lg:min-h-0">
 
         {/* Stepped tabs */}
-        <div className="relative px-6 pt-4 sm:px-8">
+        <div className="relative px-4 pt-3 sm:px-8 sm:pt-4">
           <div className="mb-3 h-1 overflow-hidden rounded-full bg-slate-100">
             <div
               className="h-full rounded-full bg-[#0b1f4d] transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
@@ -376,7 +376,7 @@ export function ClinicSettingsView({
           <div
             role="tablist"
             aria-label="Klinik profil adımları"
-            className="flex gap-1 overflow-x-auto pb-1"
+            className="no-scrollbar flex gap-1 overflow-x-auto pb-1"
           >
             {STEPS.map((step, i) => {
               const Icon = step.icon;
@@ -389,7 +389,7 @@ export function ClinicSettingsView({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleTabChange(step.id)}
-                  className={`tp-tab group inline-flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${active
+                  className={`tp-tab group inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-semibold sm:gap-2.5 sm:px-3.5 sm:py-2.5 sm:text-sm ${active
                     ? "bg-[#0b1f4d] text-white shadow-[0_10px_28px_-14px_rgba(11,31,77,0.45)]"
                     : done
                       ? "bg-slate-50 text-[#0b1f4d] ring-1 ring-slate-900/[0.04]"
@@ -397,7 +397,7 @@ export function ClinicSettingsView({
                     }`}
                 >
                   <span
-                    className={`flex size-7 items-center justify-center rounded-xl text-xs font-bold tabular-nums ${active
+                    className={`hidden size-7 items-center justify-center rounded-xl text-xs font-bold tabular-nums sm:flex ${active
                       ? "bg-white/15 text-white"
                       : done
                         ? "bg-[#0b1f4d]/10 text-[#0b1f4d]"
@@ -423,7 +423,7 @@ export function ClinicSettingsView({
         {/* Panel */}
         <div
           key={activeTab}
-          className="tp-panel-enter flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-6 py-6 sm:px-8 lg:py-5"
+          className="tp-panel-enter flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-4 py-4 sm:px-8 sm:py-6 lg:py-5"
         >
           {/* 1. PROFİL */}
           {activeTab === "general" && (
@@ -530,9 +530,10 @@ export function ClinicSettingsView({
           {/* 2. MEDYA */}
           {activeTab === "media" && (
             <div className="mx-auto w-full max-w-6xl space-y-4">
-              <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-xs text-slate-600">
-                <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#0b1f4d]" />
+              <div className="block rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-xs leading-relaxed text-slate-600 sm:flex sm:items-start sm:gap-2.5">
+                <AlertCircle className="mt-0.5 hidden size-4 shrink-0 text-[#0b1f4d] sm:block" />
                 <span>
+                  <AlertCircle className="-mt-0.5 mr-1.5 inline-block size-4 text-[#0b1f4d] sm:hidden" />
                   <strong className="font-semibold text-[#0b1f4d]">PDF Görünürlük Bilgisi:</strong>{" "}
                   <strong>Laboratuvar</strong>, <strong>Ödül &amp; Sertifika</strong> ve{" "}
                   <strong>Otel &amp; Konaklama</strong> bölümleri yalnızca fotoğraf yüklendiğinde PDF sunumuna dahil edilir; fotoğraf yüklenmeyen bölümler PDF&apos;te gösterilmez.

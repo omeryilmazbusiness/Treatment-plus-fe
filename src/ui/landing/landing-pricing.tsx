@@ -47,7 +47,7 @@ interface PlanCardProps {
 function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardProps) {
   return (
     <article
-      className={`relative flex flex-col overflow-hidden rounded-[2rem] p-7 sm:p-9 ${
+      className={`relative flex flex-col overflow-hidden rounded-3xl p-5 sm:rounded-[2rem] sm:p-9 ${
         featured
           ? "bg-gradient-to-br from-[#0d1430] via-[#141c4a] to-[#231a58] text-white shadow-[0_40px_80px_-30px_rgba(37,60,160,0.65)]"
           : "bg-white text-[#1d1d1f] shadow-[0_24px_60px_-34px_rgba(30,41,90,0.35)] ring-1 ring-black/5"
@@ -61,7 +61,7 @@ function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardPro
       ) : null}
 
       <div className="relative flex items-center justify-between gap-3">
-        <SoftIcon icon={Icon} tone={featured ? "brand-dark" : "brand"} className="h-10 w-10" />
+        <SoftIcon icon={Icon} tone={featured ? "brand-dark" : "brand"} className="h-8 w-8 sm:h-10 sm:w-10" />
         {featured ? (
           <span className="rounded-full bg-gradient-to-r from-violet-500 to-blue-500 px-3 py-1 text-[11px] font-bold text-white">
             {recommended}
@@ -70,30 +70,33 @@ function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardPro
       </div>
 
       <p
-        className={`relative mt-7 text-[11px] font-semibold tracking-[0.18em] uppercase ${
+        className={`relative mt-3.5 text-[10px] font-semibold tracking-[0.18em] uppercase sm:mt-7 sm:text-[11px] ${
           featured ? "text-sky-300" : "text-blue-600"
         }`}
       >
         {plan.tag}
       </p>
-      <h3 className="relative mt-2 text-3xl font-extrabold tracking-[-0.03em] sm:text-[2rem]">
+      <h3 className="relative mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:mt-2 sm:text-[2rem]">
         {plan.name}
       </h3>
       <p
-        className={`relative mt-3 text-[15px] leading-relaxed ${
+        className={`relative mt-3 hidden text-[15px] leading-relaxed sm:block ${
           featured ? "text-slate-300" : "text-slate-500"
         }`}
       >
         {plan.subtitle}
       </p>
 
-      <ul className="relative mt-7 flex-1 space-y-3.5">
-        {plan.perks.map((perk) => (
-          <li key={perk} className="flex items-start gap-3 text-sm leading-snug">
+      <ul className="relative mt-4 flex-1 space-y-2 sm:mt-7 sm:space-y-3.5">
+        {plan.perks.map((perk, idx) => (
+          <li
+            key={perk}
+            className={`${idx >= 3 ? "hidden sm:flex" : "flex"} items-start gap-2 text-xs leading-snug sm:gap-3 sm:text-sm`}
+          >
             <SoftIcon
               icon={Check}
               tone={featured ? "sky" : "brand"}
-              className="mt-px h-5 w-5"
+              className="mt-px h-4 w-4 shrink-0 sm:h-5 sm:w-5"
             />
             <span className={featured ? "text-slate-200" : "text-slate-700"}>{perk}</span>
           </li>
@@ -102,7 +105,7 @@ function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardPro
 
       <Link
         href={href}
-        className={`group relative mt-9 inline-flex w-fit items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${
+        className={`group relative mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 sm:mt-9 sm:w-fit sm:py-3 sm:text-sm ${
           featured
             ? "bg-white text-[#0d1430] hover:bg-sky-50"
             : "bg-[#1d1d1f] text-white hover:bg-blue-600"

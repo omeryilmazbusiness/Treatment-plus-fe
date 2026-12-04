@@ -471,7 +471,7 @@ export function SessionsModule({
                       handleUpdateVisitField(visit.id, "title", e.target.value)
                     }
                     placeholder="Seans Başlığı..."
-                    className="min-w-[12rem] rounded-lg border border-transparent bg-transparent px-2 py-0.5 text-sm font-bold text-slate-900 transition hover:bg-white hover:border-slate-200 focus:bg-white focus:border-slate-300 focus:outline-hidden disabled:opacity-90"
+                    className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-0.5 text-sm font-bold text-slate-900 transition hover:border-slate-200 hover:bg-white focus:border-slate-300 focus:bg-white focus:outline-hidden disabled:opacity-90 sm:flex-none sm:min-w-[12rem]"
                   />
 
                   {/* Seans Tarihi */}
@@ -486,7 +486,7 @@ export function SessionsModule({
                   />
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:justify-end">
                   <div className="text-right">
                     <span className="text-[11px] text-slate-400 font-medium">
                       Ara Toplam:{" "}
@@ -501,7 +501,7 @@ export function SessionsModule({
                       <button
                         type="button"
                         onClick={() => handleAddItem(visit.id)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#0b1f4d] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#142e6b]"
+                        className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl bg-[#0b1f4d] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#142e6b]"
                       >
                         <Plus className="size-3.5" />
                         <span>Tedavi Ekle</span>
@@ -559,9 +559,9 @@ export function SessionsModule({
                             className="p-3 sm:px-5 sm:py-3 transition hover:bg-slate-50/50"
                           >
                             {/* Ana Satır */}
-                            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[minmax(180px,2.6fr)_68px_minmax(108px,1.2fr)_60px_minmax(96px,1fr)_minmax(90px,0.95fr)_28px] md:items-center md:gap-2.5">
+                            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-[minmax(180px,2.6fr)_68px_minmax(108px,1.2fr)_60px_minmax(96px,1fr)_minmax(90px,0.95fr)_28px] md:items-center md:gap-2.5">
                               {/* Tedavi Seçimi */}
-                              <div className="min-w-0">
+                              <div className="col-span-2 min-w-0 md:col-span-1">
                                 <label className="block text-[10px] font-bold text-slate-400 md:hidden mb-1">
                                   Tedavi
                                 </label>
@@ -688,7 +688,7 @@ export function SessionsModule({
                               </div>
 
                               {/* Satır Toplamı (Tutar) */}
-                              <div className="min-w-0 text-right">
+                              <div className="min-w-0 text-left md:text-right">
                                 <label className="block text-[10px] font-bold text-slate-400 md:hidden mb-1">
                                   Tutar
                                 </label>
@@ -698,12 +698,12 @@ export function SessionsModule({
                               </div>
 
                               {/* Sil Butonu */}
-                              <div className="flex items-center justify-end md:justify-center">
+                              <div className="flex items-end justify-end md:items-center md:justify-center">
                                 {!isLocked && (
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveItem(item.id)}
-                                    className="cursor-pointer rounded-lg p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                                    className="cursor-pointer rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 md:p-1"
                                     title="Satırı Sil"
                                   >
                                     <Trash2 className="size-4" />
@@ -718,7 +718,7 @@ export function SessionsModule({
                                 data-tooth-picker
                                 className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 shadow-xs"
                               >
-                                <div className="flex items-center justify-between mb-2.5">
+                                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                                   <div className="text-xs font-bold text-slate-800">
                                     FDI Diş Numaralandırma Şeması
                                     <span className="ml-2 font-normal text-slate-500 text-[11px]">
@@ -740,8 +740,8 @@ export function SessionsModule({
                                     <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                                       Üst Çene (Maksilla)
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-1">
-                                      <div className="flex items-center gap-1">
+                                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-1">
+                                      <div className="grid w-full grid-cols-8 gap-1 sm:flex sm:w-auto sm:items-center">
                                         {QUICK_TEETH.upper.slice(0, 8).map((tooth) => {
                                           const isPicked = (item.teeth || []).includes(tooth);
                                           return (
@@ -751,7 +751,7 @@ export function SessionsModule({
                                               onClick={() =>
                                                 handleToggleToothForItem(item.id, tooth)
                                               }
-                                              className={`size-7 rounded-lg text-[11px] font-bold transition shadow-2xs cursor-pointer ${
+                                              className={`h-8 w-full cursor-pointer rounded-lg text-[11px] font-bold shadow-2xs transition sm:size-7 ${
                                                 isPicked
                                                   ? "bg-slate-900 text-white"
                                                   : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-200 hover:text-slate-900"
@@ -763,7 +763,7 @@ export function SessionsModule({
                                         })}
                                       </div>
                                       <div className="h-6 w-px bg-slate-300 mx-1 hidden sm:block" />
-                                      <div className="flex items-center gap-1">
+                                      <div className="grid w-full grid-cols-8 gap-1 sm:flex sm:w-auto sm:items-center">
                                         {QUICK_TEETH.upper.slice(8).map((tooth) => {
                                           const isPicked = (item.teeth || []).includes(tooth);
                                           return (
@@ -773,7 +773,7 @@ export function SessionsModule({
                                               onClick={() =>
                                                 handleToggleToothForItem(item.id, tooth)
                                               }
-                                              className={`size-7 rounded-lg text-[11px] font-bold transition shadow-2xs cursor-pointer ${
+                                              className={`h-8 w-full cursor-pointer rounded-lg text-[11px] font-bold shadow-2xs transition sm:size-7 ${
                                                 isPicked
                                                   ? "bg-slate-900 text-white"
                                                   : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-200 hover:text-slate-900"
@@ -792,8 +792,8 @@ export function SessionsModule({
                                     <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                                       Alt Çene (Mandibula)
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-1">
-                                      <div className="flex items-center gap-1">
+                                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-1">
+                                      <div className="grid w-full grid-cols-8 gap-1 sm:flex sm:w-auto sm:items-center">
                                         {QUICK_TEETH.lower.slice(0, 8).map((tooth) => {
                                           const isPicked = (item.teeth || []).includes(tooth);
                                           return (
@@ -803,7 +803,7 @@ export function SessionsModule({
                                               onClick={() =>
                                                 handleToggleToothForItem(item.id, tooth)
                                               }
-                                              className={`size-7 rounded-lg text-[11px] font-bold transition shadow-2xs cursor-pointer ${
+                                              className={`h-8 w-full cursor-pointer rounded-lg text-[11px] font-bold shadow-2xs transition sm:size-7 ${
                                                 isPicked
                                                   ? "bg-slate-900 text-white"
                                                   : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-200 hover:text-slate-900"
@@ -815,7 +815,7 @@ export function SessionsModule({
                                         })}
                                       </div>
                                       <div className="h-6 w-px bg-slate-300 mx-1 hidden sm:block" />
-                                      <div className="flex items-center gap-1">
+                                      <div className="grid w-full grid-cols-8 gap-1 sm:flex sm:w-auto sm:items-center">
                                         {QUICK_TEETH.lower.slice(8).map((tooth) => {
                                           const isPicked = (item.teeth || []).includes(tooth);
                                           return (
@@ -825,7 +825,7 @@ export function SessionsModule({
                                               onClick={() =>
                                                 handleToggleToothForItem(item.id, tooth)
                                               }
-                                              className={`size-7 rounded-lg text-[11px] font-bold transition shadow-2xs cursor-pointer ${
+                                              className={`h-8 w-full cursor-pointer rounded-lg text-[11px] font-bold shadow-2xs transition sm:size-7 ${
                                                 isPicked
                                                   ? "bg-slate-900 text-white"
                                                   : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-200 hover:text-slate-900"
@@ -884,7 +884,7 @@ export function SessionsModule({
 
       {/* Sağ Kolonlar: İndirimler & Fatura Özeti (Sticky Sidebar) */}
       <div className="lg:col-span-4 2xl:col-span-3">
-        <div className="sticky top-6 space-y-4">
+        <div className="space-y-4 lg:sticky lg:top-6">
           {/* İndirimler & İskontolar Kartı */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -936,7 +936,7 @@ export function SessionsModule({
                       }
                       className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-hidden"
                     />
-                    <div className="w-24 shrink-0">
+                    <div className="w-20 shrink-0 sm:w-24">
                       <PriceInput
                         disabled={isLocked}
                         placeholder="Tutar"

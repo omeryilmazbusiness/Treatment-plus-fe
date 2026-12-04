@@ -398,8 +398,14 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       data-testid={testId}
-      className="grid gap-1.5 rounded-[14px] bg-white/[0.08] p-1.5"
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      className={cx(
+        "grid gap-1.5 rounded-[14px] bg-white/[0.08] p-1.5",
+        options.length === 4
+          ? "grid-cols-2 sm:grid-cols-4"
+          : options.length === 3
+            ? "grid-cols-3"
+            : "grid-cols-2"
+      )}
     >
       {options.map((opt) => {
         const active = opt.value === value;

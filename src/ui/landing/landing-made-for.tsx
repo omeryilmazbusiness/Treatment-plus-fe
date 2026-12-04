@@ -59,7 +59,7 @@ function MapTile({ children }: { readonly children: React.ReactNode }) {
 
 function TourismScene({ youLabel, coverTitle, patientName }: SceneProps) {
   return (
-    <div className="relative mx-auto h-[270px] w-full max-w-[440px]">
+    <div className="relative mx-auto h-[225px] w-full max-w-[440px] sm:h-[270px]">
       <MapTile>
         <svg viewBox="0 0 400 180" className="h-full w-full" preserveAspectRatio="none">
           <path
@@ -100,7 +100,7 @@ function TourismScene({ youLabel, coverTitle, patientName }: SceneProps) {
 
 function LocalScene({ youLabel, coverTitle, patientName }: SceneProps) {
   return (
-    <div className="relative mx-auto h-[270px] w-full max-w-[440px]">
+    <div className="relative mx-auto h-[225px] w-full max-w-[440px] sm:h-[270px]">
       <MapTile>
         <svg viewBox="0 0 400 180" className="h-full w-full" preserveAspectRatio="none">
           <rect width="400" height="180" fill="#e3e9f3" />

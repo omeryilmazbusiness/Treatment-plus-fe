@@ -1092,7 +1092,7 @@ export function InteractiveMouthExplorer() {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        className="relative my-3 h-[290px] w-full cursor-grab overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_center,rgba(30,58,138,0.28)_0%,rgba(2,6,23,0.92)_75%)] active:cursor-grabbing"
+        className="relative my-3 h-[290px] w-full cursor-grab touch-pan-y overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_center,rgba(30,58,138,0.28)_0%,rgba(2,6,23,0.92)_75%)] active:cursor-grabbing"
       >
         {webglReady ? (
           <Canvas
@@ -1167,9 +1167,11 @@ export function InteractiveMouthExplorer() {
           </div>
         </div>
 
-        <div className="space-y-2.5">
-          {renderFdiRow(UPPER_ARCH_FDI, "Üst Sağ (Q1)", "Üst Sol (Q2)")}
-          {renderFdiRow(LOWER_ARCH_FDI, "Alt Sağ (Q4)", "Alt Sol (Q3)")}
+        <div className="no-scrollbar -mx-1 overflow-x-auto px-1 touch-pan-x sm:mx-0 sm:overflow-visible sm:px-0">
+          <div className="min-w-[520px] space-y-2.5 sm:min-w-0">
+            {renderFdiRow(UPPER_ARCH_FDI, "Üst Sağ (Q1)", "Üst Sol (Q2)")}
+            {renderFdiRow(LOWER_ARCH_FDI, "Alt Sağ (Q4)", "Alt Sol (Q3)")}
+          </div>
         </div>
       </div>
 

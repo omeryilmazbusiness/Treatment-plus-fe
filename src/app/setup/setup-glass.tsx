@@ -107,8 +107,8 @@ export function GlassField({
 }) {
   return (
     <div className="px-4">
-      <div className="flex min-h-[46px] items-center gap-3">
-        <label htmlFor={id} className="w-[104px] shrink-0 text-[13px] font-medium text-white/90">
+      <div className="flex flex-col py-2 sm:min-h-[46px] sm:flex-row sm:items-center sm:gap-3 sm:py-0">
+        <label htmlFor={id} className="text-[12px] font-medium text-white/75 sm:w-[104px] sm:shrink-0 sm:text-[13px] sm:text-white/90">
           {label}
         </label>
         <div className="min-w-0 flex-1">{children}</div>
@@ -117,7 +117,7 @@ export function GlassField({
         <p
           id={`${id}-error`}
           role="alert"
-          className="-mt-1 pb-2 ps-[116px] text-[11px] font-medium text-rose-300"
+          className="pb-2 ps-0 text-[11px] font-medium text-rose-300 sm:-mt-1 sm:ps-[116px]"
         >
           {error}
         </p>
@@ -136,7 +136,7 @@ export const GlassInput = forwardRef<
       aria-invalid={invalid || undefined}
       aria-describedby={invalid && props.id ? `${props.id}-error` : undefined}
       className={cx(
-        "h-[46px] w-full bg-transparent text-[14px] text-white outline-none placeholder:text-white/35 disabled:text-white/40",
+        "h-10 w-full bg-transparent text-[16px] text-white outline-none placeholder:text-white/35 disabled:text-white/40 sm:h-[46px] sm:text-[14px]",
         invalid && "text-rose-300",
         className
       )}

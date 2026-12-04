@@ -1282,7 +1282,7 @@ export function OdontogramCanvas({
   };
 
   return (
-    <div className="relative flex h-[540px] w-full flex-col justify-between overflow-hidden rounded-[2rem] border border-slate-800/90 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 p-5 shadow-[0_32px_80px_-20px_rgba(15,23,42,0.65)] ring-1 ring-white/10">
+    <div className="relative flex h-[460px] w-full flex-col justify-between overflow-hidden rounded-[2rem] border border-slate-800/90 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 p-4 shadow-[0_32px_80px_-20px_rgba(15,23,42,0.65)] ring-1 ring-white/10 sm:h-[540px] sm:p-5">
       {/* Dekoratif Medikal Grid & Işıma */}
       <div
         aria-hidden="true"
@@ -1303,7 +1303,7 @@ export function OdontogramCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        className="relative mb-2 flex-1 cursor-grab overflow-hidden rounded-2xl active:cursor-grabbing"
+        className="relative mb-2 flex-1 cursor-grab touch-pan-y overflow-hidden rounded-2xl active:cursor-grabbing"
       >
         {webglReady ? (
           <Canvas
@@ -1352,7 +1352,7 @@ export function OdontogramCanvas({
 
         {/* Alt Bant: 4 Aşamalı İnteraktif Tedavi Zaman Çizelgesi */}
         <div className="absolute right-2.5 bottom-2 left-2.5 z-10 rounded-xl border border-white/10 bg-slate-950/80 p-2 backdrop-blur-md">
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {stages.map((st, idx) => {
               const isCurrent = idx === activeStageIndex;
               return (

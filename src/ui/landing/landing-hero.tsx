@@ -79,7 +79,7 @@ export function LandingHero({ copy }: LandingHeroProps) {
       />
 
       <div className="mx-auto max-w-6xl px-4 pt-28 text-center sm:px-6 sm:pt-32">
-        <h1 className="text-[2.5rem] leading-[1.05] font-extrabold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.5rem] rtl:leading-[1.3]">
+        <h1 className="text-[2rem] leading-[1.08] font-extrabold tracking-[-0.035em] text-balance sm:text-6xl sm:leading-[1.05] lg:text-[4.5rem] rtl:leading-[1.3]">
           <span className="block">{copy.titlePrefix}</span>
           <span className="text-grad-dark block">{copy.titleHighlight}</span>
         </h1>
@@ -89,7 +89,7 @@ export function LandingHero({ copy }: LandingHeroProps) {
           <Link
             href="/register"
             data-testid="hero-free-trial-banner"
-            className="group relative inline-flex flex-col items-center gap-3 overflow-hidden rounded-3xl border border-amber-300/35 bg-gradient-to-r from-amber-400/15 via-white/[0.08] to-sky-400/15 px-5 py-3.5 text-start shadow-[0_20px_50px_-18px_rgba(251,191,36,0.45)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300/60 hover:shadow-[0_24px_56px_-16px_rgba(251,191,36,0.6)] sm:flex-row sm:gap-4 sm:rounded-full sm:py-2.5 sm:ps-3 sm:pe-3"
+            className="group relative inline-flex w-full max-w-sm flex-col items-center gap-3 overflow-hidden rounded-3xl border border-amber-300/35 bg-gradient-to-r from-amber-400/15 via-white/[0.08] to-sky-400/15 px-4 py-3.5 text-start shadow-[0_20px_50px_-18px_rgba(251,191,36,0.45)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300/60 hover:shadow-[0_24px_56px_-16px_rgba(251,191,36,0.6)] sm:w-auto sm:max-w-none sm:flex-row sm:gap-4 sm:rounded-full sm:px-5 sm:py-2.5 sm:ps-3 sm:pe-3"
           >
             <span className="flex items-center gap-2.5">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-[#1b1404] shadow-md shadow-amber-500/30">
@@ -110,7 +110,7 @@ export function LandingHero({ copy }: LandingHeroProps) {
               </span>
             </span>
 
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 px-4 py-2 text-xs font-extrabold text-[#1b1404] shadow-md shadow-amber-500/25 transition group-hover:brightness-105">
+            <span className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 px-4 py-2 text-xs font-extrabold text-[#1b1404] shadow-md shadow-amber-500/25 transition group-hover:brightness-105 sm:w-auto">
               <span>{copy.freeTrial.cta}</span>
               <ArrowRight
                 aria-hidden="true"
@@ -126,7 +126,7 @@ export function LandingHero({ copy }: LandingHeroProps) {
       <div
         role="group"
         aria-label={scene.ariaLabel}
-        className="relative mx-auto mt-12 aspect-[1.5/1] w-[calc(100%-2rem)] max-w-[1120px] sm:mt-14 md:aspect-[2.5/1]"
+        className="relative mx-auto mt-10 aspect-[1.65/1] w-[calc(100%-2rem)] max-w-[1120px] sm:mt-14 md:aspect-[2.5/1]"
       >
         <LaptopFrame className="absolute start-[3%] top-0 w-[76%] md:start-[19%] md:w-[62%]">
           <div className="flex h-full">
@@ -192,10 +192,10 @@ export function LandingHero({ copy }: LandingHeroProps) {
         />
       </div>
 
-      <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-14 pb-20 text-center sm:px-6 sm:pt-16 sm:pb-24">
+      <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-8 pb-16 text-center sm:px-6 sm:pt-16 sm:pb-24">
         <nav
           aria-label={copy.plansAriaLabel}
-          className="relative isolate flex flex-wrap items-center justify-center gap-3"
+          className="relative isolate flex w-full max-w-sm flex-wrap items-center justify-center gap-3 sm:w-auto sm:max-w-none"
         >
           <span
             aria-hidden="true"
@@ -207,7 +207,7 @@ export function LandingHero({ copy }: LandingHeroProps) {
           />
           <Link
             href="/ornekler/classic"
-            className={`${GLASS_LINK} bg-white/10 shadow-[0_12px_32px_-12px_rgba(56,189,248,0.4),inset_0_1px_0_rgba(255,255,255,0.25)] ring-white/20 hover:bg-white/15`}
+            className={`${GLASS_LINK} w-full justify-center bg-white/10 shadow-[0_12px_32px_-12px_rgba(56,189,248,0.4),inset_0_1px_0_rgba(255,255,255,0.25)] ring-white/20 hover:bg-white/15 sm:w-auto`}
           >
             <span
               aria-hidden="true"
@@ -218,7 +218,7 @@ export function LandingHero({ copy }: LandingHeroProps) {
           </Link>
           <Link
             href="/ornekler/ultimate"
-            className={`${GLASS_LINK} bg-gradient-to-br from-violet-600/80 via-indigo-600/75 to-blue-600/80 shadow-[0_12px_36px_-10px_rgba(109,70,201,0.7),inset_0_1px_0_rgba(255,255,255,0.35)] ring-white/25 hover:shadow-[0_18px_44px_-10px_rgba(109,70,201,0.85),inset_0_1px_0_rgba(255,255,255,0.45)]`}
+            className={`${GLASS_LINK} w-full justify-center bg-gradient-to-br from-violet-600/80 via-indigo-600/75 to-blue-600/80 shadow-[0_12px_36px_-10px_rgba(109,70,201,0.7),inset_0_1px_0_rgba(255,255,255,0.35)] ring-white/25 hover:shadow-[0_18px_44px_-10px_rgba(109,70,201,0.85),inset_0_1px_0_rgba(255,255,255,0.45)] sm:w-auto`}
           >
             <span
               aria-hidden="true"

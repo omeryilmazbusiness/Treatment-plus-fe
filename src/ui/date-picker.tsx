@@ -151,6 +151,7 @@ export function DatePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
 
   const initialParts = parseIsoDate(value) ?? getTodayParts();
   const [viewYear, setViewYear] = useState(initialParts.year);
@@ -174,9 +175,11 @@ export function DatePicker({
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
         const popoverHeight = 340;
+        const popoverWidth = 280;
         const spaceBelow = window.innerHeight - rect.bottom;
         const spaceAbove = rect.top;
         setOpenUpward(spaceBelow < popoverHeight && spaceAbove > spaceBelow);
+        setAlignRight(rect.left + popoverWidth > window.innerWidth - 12);
       }
     }
     setIsOpen((prev) => !prev);
@@ -292,7 +295,9 @@ export function DatePicker({
 
       {isOpen && !disabled && (
         <div
-          className={`absolute left-0 z-50 w-[280px] rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xl shadow-slate-900/12 ring-1 ring-slate-900/5 ${
+          className={`absolute z-50 w-[280px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xl shadow-slate-900/12 ring-1 ring-slate-900/5 ${
+            alignRight ? "right-0 sm:left-0 sm:right-auto" : "left-0"
+          } ${
             openUpward ? "bottom-full mb-2" : "top-full mt-2"
           }`}
         >

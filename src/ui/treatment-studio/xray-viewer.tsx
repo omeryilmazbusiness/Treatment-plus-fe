@@ -133,15 +133,15 @@ function InteractiveSlider({
           {icon}
           {label}
         </span>
-        <div className="flex items-center gap-0.5 text-[11px] font-mono text-slate-600">
+        <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-600 md:gap-0.5">
           <button
             type="button"
             onClick={() => onChange(Math.max(min, value - step))}
             disabled={value <= min}
-            className="size-4 rounded hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center transition cursor-pointer"
+            className="flex size-7 cursor-pointer items-center justify-center rounded text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-20 md:size-4"
             title="Azalt"
           >
-            <Minus className="size-2.5 stroke-[2.5]" />
+            <Minus className="size-3 stroke-[2.5] md:size-2.5" />
           </button>
           <span className="font-bold text-slate-700 min-w-[34px] text-center">
             {value}
@@ -151,10 +151,10 @@ function InteractiveSlider({
             type="button"
             onClick={() => onChange(Math.min(max, value + step))}
             disabled={value >= max}
-            className="size-4 rounded hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center transition cursor-pointer"
+            className="flex size-7 cursor-pointer items-center justify-center rounded text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-20 md:size-4"
             title="Artır"
           >
-            <Plus className="size-2.5 stroke-[2.5]" />
+            <Plus className="size-3 stroke-[2.5] md:size-2.5" />
           </button>
         </div>
       </div>
@@ -640,7 +640,7 @@ export function XRayViewer({
       onClick={() => {
         if (!isLocked && !isBusy) fileInputRef.current?.click();
       }}
-      className={`relative w-full h-full min-h-[460px] md:min-h-[500px] flex-1 rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center p-6 text-center select-none group ${
+      className={`relative flex h-full min-h-[260px] w-full flex-1 select-none flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all group sm:min-h-[340px] md:min-h-[500px] ${
         isLocked || isBusy ? "cursor-default opacity-80" : "cursor-pointer"
       } ${
         isDragOver
@@ -725,11 +725,11 @@ export function XRayViewer({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onDoubleClick={handleDoubleClick}
-      className={`relative w-full h-full min-h-[460px] md:min-h-[500px] flex-1 overflow-hidden select-none bg-radial from-slate-900 via-slate-950 to-black flex items-center justify-center border border-slate-800 shadow-inner group rounded-2xl ${
+      className={`relative flex h-full min-h-[260px] w-full flex-1 select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-800 bg-radial from-slate-900 via-slate-950 to-black shadow-inner group sm:min-h-[340px] md:min-h-[500px] ${
         settings.zoom > 100
           ? isDragging
-            ? "cursor-grabbing"
-            : "cursor-grab"
+            ? "touch-none cursor-grabbing"
+            : "touch-none cursor-grab"
           : "cursor-default"
       }`}
     >
@@ -759,7 +759,7 @@ export function XRayViewer({
       </div>
 
       {/* Top Floating Glass HUD Bar: Sequence Navigation, Upload, Delete & Fullscreen */}
-      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 p-1 rounded-full bg-slate-900/85 backdrop-blur-md border border-slate-700/60 shadow-xl">
+      <div className="absolute top-3 left-1/2 z-20 flex max-w-[calc(100%-5.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-700/60 bg-slate-900/85 p-1 shadow-xl backdrop-blur-md">
         {/* Photo Sequence Navigation (if multiple photos) */}
         {filmList.length > 1 && (
           <div className="flex items-center gap-1 px-1">
@@ -821,7 +821,7 @@ export function XRayViewer({
             type="button"
             disabled={isBusy}
             onClick={handleDeleteCurrentFilm}
-            className="p-1.5 rounded-full text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+            className="cursor-pointer rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-rose-400 disabled:opacity-50 md:p-1.5"
             title="Bu Fotoğrafı Kaldır"
           >
             <Trash2 className="size-3.5" />
@@ -832,7 +832,7 @@ export function XRayViewer({
         <button
           type="button"
           onClick={() => setIsFullscreen(!isFullscreen)}
-          className="p-1.5 rounded-full text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+          className="cursor-pointer rounded-full p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white md:p-1.5"
           title={isFullscreen ? "Tam Ekrandan Çık (Esc)" : "Tam Ekran Büyüt"}
         >
           {isFullscreen ? (
@@ -890,7 +890,7 @@ export function XRayViewer({
 
       {/* Main Container */}
       <div className="grid grid-cols-1 items-stretch gap-4 rounded-2xl bg-slate-50/40 p-1 sm:p-2 xl:grid-cols-12">
-        <div className="flex h-full min-h-[420px] flex-col md:min-h-[460px] xl:col-span-8 2xl:col-span-9">
+        <div className="flex h-full min-h-[260px] flex-col sm:min-h-[340px] md:min-h-[460px] xl:col-span-8 2xl:col-span-9">
           {hasPhotos ? ViewportContent : EmptyStateContent}
         </div>
 
@@ -1071,8 +1071,8 @@ export function XRayViewer({
                 <span className="size-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
                 <h3 className="text-sm font-bold text-white flex items-center gap-2 truncate">
                   <span className="truncate">{patientName}</span>
-                  <span className="text-slate-400 font-normal">•</span>
-                  <span className="text-blue-400 shrink-0">Radyografi İnceleme</span>
+                  <span className="hidden font-normal text-slate-400 sm:inline">•</span>
+                  <span className="hidden shrink-0 text-blue-400 sm:inline">Radyografi İnceleme</span>
                   {filmList.length > 1 && (
                     <span className="text-xs font-mono font-bold text-slate-400 shrink-0">
                       ({activeFilmIndex + 1}/{filmList.length})
@@ -1088,7 +1088,7 @@ export function XRayViewer({
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
                 >
                   <RefreshCw className="size-3.5" />
-                  <span>Sıfırla</span>
+                  <span className="hidden sm:inline">Sıfırla</span>
                 </button>
                 <button
                   type="button"

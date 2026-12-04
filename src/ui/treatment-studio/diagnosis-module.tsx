@@ -319,14 +319,14 @@ export function DiagnosisModule({
   return (
     <div className="space-y-4">
       {/* 1. Odontogram + conditions */}
-      <div className="grid grid-cols-1 items-stretch gap-4 rounded-[1.5rem] bg-white p-4 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] sm:p-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-stretch gap-4 rounded-[1.5rem] bg-white p-2.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] sm:p-5 xl:grid-cols-12">
         <div className="flex h-full flex-col xl:col-span-8 2xl:col-span-9">
           <FdiOdontogram
             conditions={conditions}
             selectedTeeth={selectedTeeth}
             onToggleTooth={handleToggleTooth}
             readonly={isLocked}
-            className="flex h-full w-full select-none flex-col justify-between rounded-2xl bg-slate-50/70 p-4 transition-all sm:p-5"
+            className="flex h-full w-full select-none flex-col justify-between rounded-2xl bg-slate-50/70 p-2.5 transition-all sm:p-5"
           />
         </div>
 
@@ -492,7 +492,7 @@ export function DiagnosisModule({
           <button
             type="button"
             onClick={handleContinueToNotes}
-            className="tp-btn tp-btn-primary inline-flex h-11 items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/20"
+            className="tp-btn tp-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0b1f4d] px-5 text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/20 sm:w-auto"
           >
             İlerle
             <ArrowRight className="size-4" strokeWidth={2.2} />
@@ -616,7 +616,7 @@ export function DiagnosisModule({
                                   prev.filter((t) => !teeth.includes(t))
                                 );
                               }}
-                              className="tp-icon-btn flex size-5 cursor-pointer items-center justify-center rounded-full text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-white hover:text-rose-500"
+                              className="tp-icon-btn flex size-6 cursor-pointer items-center justify-center rounded-full text-slate-400 opacity-100 transition hover:bg-white hover:text-rose-500 md:size-5 md:text-slate-300 md:opacity-0 md:group-hover:opacity-100"
                               aria-label={`${cfg.labelTr} teşhislerini kaldır`}
                             >
                               <X className="size-3" strokeWidth={2.2} />

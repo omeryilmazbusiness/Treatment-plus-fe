@@ -126,6 +126,7 @@ export function FdiOdontogram({
   const handleToothPointerDown = useCallback(
     (tooth: string, e: React.PointerEvent) => {
       if (readonly || e.button !== 0) return;
+      if (e.pointerType === "touch") return;
       e.preventDefault();
       isDraggingRef.current = true;
       visitedTeethRef.current.clear();
@@ -144,9 +145,27 @@ export function FdiOdontogram({
     [readonly, onToggleTooth]
   );
 
+  const handleToothClick = useCallback(
+    (tooth: string, e: React.MouseEvent) => {
+      if (readonly) return;
+      // Desktop mouse/pen already handled via pointerdown drag-paint
+      if ((e.nativeEvent as PointerEvent).pointerType !== "touch" && e.detail !== 0) {
+        return;
+      }
+      const next = !selectedSetRef.current.has(tooth);
+      if (next) {
+        selectedSetRef.current.add(tooth);
+      } else {
+        selectedSetRef.current.delete(tooth);
+      }
+      onToggleTooth(tooth, next);
+    },
+    [readonly, onToggleTooth]
+  );
+
   const handleContainerPointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (readonly || e.button !== 0) return;
+      if (readonly || e.button !== 0 || e.pointerType === "touch") return;
       const target = (e.target as HTMLElement | null)?.closest("[data-tooth-fdi]");
       if (!target) {
         isDraggingRef.current = true;
@@ -199,12 +218,17 @@ export function FdiOdontogram({
       onPointerMove={handleContainerPointerMove}
       className={
         className ||
-        "w-full select-none rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all"
+        "w-full select-none rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs transition-all md:p-5"
       }
     >
       {/* Upper Jaw Arch Header */}
       <div className="mb-3">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+        <div className="mb-2 flex justify-center md:hidden">
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+            ← Kaydırın →
+          </span>
+        </div>
+        <div className="mb-2.5 hidden items-center justify-between gap-2 border-b border-slate-100 pb-2 md:flex">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-slate-900"></span>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -218,8 +242,11 @@ export function FdiOdontogram({
           </div>
         </div>
 
-        {/* Upper teeth grid */}
-        <div className="grid grid-cols-16 gap-0.5 sm:gap-1 items-end justify-items-center">
+        {/* Upper + Occlusal + Lower unified scroll container on mobile */}
+        <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1.5 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
+          <div className="min-w-[640px] md:min-w-0">
+            {/* Upper teeth grid */}
+            <div className="grid grid-cols-16 items-end justify-items-center gap-0.5 sm:gap-1">
           {UPPER_TEETH_FDI.map((tooth, idx) => {
             const isSelected = selectedSet.has(tooth);
             const condition = conditions[tooth] || "intact";
@@ -248,8 +275,9 @@ export function FdiOdontogram({
                 key={tooth}
                 data-tooth-fdi={tooth}
                 onPointerDown={(e) => handleToothPointerDown(tooth, e)}
+                onClick={(e) => handleToothClick(tooth, e)}
                 onPointerEnter={() => processDragOverTooth(tooth)}
-                className={`group relative flex flex-col items-center justify-end rounded-xl px-0.5 py-1.5 transition-all w-full touch-none ${
+                className={`group relative flex w-full flex-col items-center justify-end rounded-xl px-0.5 py-1.5 transition-all md:touch-none ${
                   readonly ? "cursor-default" : "cursor-pointer"
                 } ${
                   isSelected
@@ -310,7 +338,6 @@ export function FdiOdontogram({
             );
           })}
         </div>
-      </div>
 
       {/* Midline Occlusal Separator */}
       <div className="relative my-3 flex items-center justify-center">
@@ -323,7 +350,7 @@ export function FdiOdontogram({
       {/* Lower Jaw Arch */}
       <div>
         {/* Lower teeth grid */}
-        <div className="grid grid-cols-16 gap-0.5 sm:gap-1 items-start justify-items-center">
+        <div className="grid grid-cols-16 items-start justify-items-center gap-0.5 sm:gap-1">
           {LOWER_TEETH_FDI.map((tooth, idx) => {
             const isSelected = selectedSet.has(tooth);
             const condition = conditions[tooth] || "intact";
@@ -352,8 +379,9 @@ export function FdiOdontogram({
                 key={tooth}
                 data-tooth-fdi={tooth}
                 onPointerDown={(e) => handleToothPointerDown(tooth, e)}
+                onClick={(e) => handleToothClick(tooth, e)}
                 onPointerEnter={() => processDragOverTooth(tooth)}
-                className={`group relative flex flex-col items-center justify-start rounded-xl px-0.5 py-1.5 transition-all w-full touch-none ${
+                className={`group relative flex w-full flex-col items-center justify-start rounded-xl px-0.5 py-1.5 transition-all md:touch-none ${
                   readonly ? "cursor-default" : "cursor-pointer"
                 } ${
                   isSelected
@@ -414,21 +442,24 @@ export function FdiOdontogram({
             );
           })}
         </div>
+      </div>
+          </div>
+        </div>
+      </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 mt-2.5">
+      <div className="mt-2.5 hidden items-center justify-between border-t border-slate-100 pt-2.5 md:flex">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-slate-900"></span>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
               Alt Çene (Mandibula)
             </span>
           </div>
-          <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-400">
+          <div className="hidden items-center gap-3 text-[11px] font-semibold text-slate-400 md:flex">
             <span>Sağ (Q4)</span>
             <span className="text-slate-200">|</span>
             <span>Sol (Q3)</span>
           </div>
         </div>
-      </div>
     </div>
   );
 }

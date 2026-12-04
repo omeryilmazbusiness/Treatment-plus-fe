@@ -115,7 +115,7 @@ export function AppTabs() {
     <div
       role="tablist"
       aria-label="Açık ekranlar"
-      className={`flex min-w-0 flex-1 items-center gap-1.5 overflow-x-hidden px-1 py-1 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-1 py-1 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:overflow-x-hidden ${
         hydrated ? "opacity-100" : "opacity-0"
       }`}
     >
@@ -145,8 +145,8 @@ export function AppTabs() {
                 aria-label={`${title} sekmesini kapat`}
                 title="Kapat"
                 onClick={() => close(tab.id)}
-                className={`tp-icon-btn absolute -right-1 -top-1 flex size-4 cursor-pointer items-center justify-center rounded-full bg-slate-600/85 text-white hover:bg-rose-500 focus-visible:opacity-100 ${
-                  isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                className={`tp-icon-btn absolute -right-1 -top-1 flex size-5 cursor-pointer items-center justify-center rounded-full bg-slate-600/85 text-white hover:bg-rose-500 focus-visible:opacity-100 lg:size-4 ${
+                  isActive ? "opacity-100" : "opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
                 }`}
               >
                 <X className="size-2.5" strokeWidth={3} />

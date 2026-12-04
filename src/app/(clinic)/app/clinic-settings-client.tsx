@@ -603,7 +603,7 @@ export function ClinicSettingsClient({
 
           {/* SAĞ: CANLI A4 / PDF ŞABLON ÖNİZLEMESİ (5 SÜTUN) */}
           <div className="lg:col-span-5">
-            <div className="sticky top-6">
+            <div className="lg:sticky lg:top-6">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold tracking-wider text-ink-soft uppercase">
                   Canlı PDF Belge Önizlemesi
@@ -622,7 +622,7 @@ export function ClinicSettingsClient({
                 />
 
                 {/* PDF Header */}
-                <div className="mt-2 flex items-start justify-between border-b border-gray-100 pb-4">
+                <div className="mt-2 flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 pb-4">
                   <div className="flex items-center gap-3">
                     {settings.logoKey ? (
                       <div className="size-10 overflow-hidden rounded-lg border border-gray-200 bg-gray-50 p-1">
@@ -678,7 +678,7 @@ export function ClinicSettingsClient({
                 </div>
 
                 {/* Örnek Tedavi Tablosu (Önizleme İllüstrasyonu) */}
-                <div className="mt-4">
+                <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr

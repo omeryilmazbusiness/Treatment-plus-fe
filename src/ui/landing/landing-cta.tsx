@@ -20,7 +20,7 @@ export function LandingCta({
     <section
       id="cta"
       aria-labelledby="cta-title"
-      className="relative isolate overflow-hidden bg-[#070a14] py-24 text-white md:py-32 [background-image:radial-gradient(70%_70%_at_50%_45%,#1b2a5e_0%,#0d1430_50%,#070a14_100%)]"
+      className="relative isolate overflow-hidden bg-[#070a14] py-16 text-white sm:py-24 md:py-32 [background-image:radial-gradient(70%_70%_at_50%_45%,#1b2a5e_0%,#0d1430_50%,#070a14_100%)]"
     >
       <div className="landing-reveal mx-auto max-w-3xl px-4 text-center sm:px-6">
         <p className="text-[11px] font-semibold tracking-[0.22em] text-sky-300 uppercase">
@@ -38,7 +38,7 @@ export function LandingCta({
         </p>
 
         <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-5">
-          <PillLink href={registerHref} className="px-8 py-4 text-base">
+          <PillLink href={registerHref} className="w-full px-8 py-4 text-base sm:w-auto">
             {copy.register}
           </PillLink>
           <PillLink href={loginHref} variant="ghost-dark">

@@ -139,6 +139,8 @@ export function ThreeMouthCanvas({
   const [loading, setLoading] = useState(true);
   const [loadProgress, setLoadProgress] = useState(0);
   const [modelReadyTick, setModelReadyTick] = useState(0);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   // Initialize Three.js scene & load mouth.glb
   useEffect(() => {
@@ -147,9 +149,10 @@ export function ThreeMouthCanvas({
 
     let cancelled = false;
     setLoading(true);
+    setWebglUnavailable(false);
     setLoadProgress(0);
-    const width = Math.max(container.clientWidth || 0, 600);
-    const height = Math.max(container.clientHeight || 0, 500);
+    const width = container.clientWidth || 320;
+    const height = container.clientHeight || 300;
 
     // 1. Scene
     const scene = new THREE.Scene();
@@ -160,12 +163,19 @@ export function ThreeMouthCanvas({
     const camera = new THREE.PerspectiveCamera(39.6, width / height, 0.01, 100);
     cameraRef.current = camera;
 
-    // 3. Renderer with high clinical quality
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: "high-performance",
-      alpha: false,
-    });
+    // 3. Renderer with high clinical quality (graceful fallback if WebGL context is unavailable/blocked)
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: "default",
+        alpha: false,
+      });
+    } catch {
+      setWebglUnavailable(true);
+      setLoading(false);
+      return;
+    }
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -173,6 +183,17 @@ export function ThreeMouthCanvas({
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglUnavailable(true);
+      setLoading(false);
+    };
+    const handleContextRestored = () => {
+      setWebglUnavailable(false);
+    };
+    renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
+    renderer.domElement.addEventListener("webglcontextrestored", handleContextRestored, false);
 
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
@@ -188,7 +209,8 @@ export function ThreeMouthCanvas({
 
     // 5. Environment & Lights (Authored in Blender for mouth.glb)
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envTarget.texture;
     scene.environmentIntensity = 0.82;
 
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
@@ -341,8 +363,7 @@ export function ThreeMouthCanvas({
     let animId: number;
     const animate = () => {
       animId = requestAnimationFrame(animate);
-      const shouldDraw =
-        isActiveRef.current || isRecordingRef.current || Boolean(modelRootRef.current);
+      const shouldDraw = isActiveRef.current || isRecordingRef.current;
       if (shouldDraw) {
         controls.enabled = !isRecordingRef.current && isActiveRef.current;
         controls.update();
@@ -384,14 +405,20 @@ export function ThreeMouthCanvas({
       window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", handleResize);
       resizeObserver?.disconnect();
+      renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", handleContextRestored);
       if (cinematicsRef.current?.activeTimeline) {
         cinematicsRef.current.activeTimeline.kill();
       }
       clearSceneProps(scene, "prop_");
-      renderer.dispose();
+      controls.dispose();
+      envTarget.dispose();
       pmrem.dispose();
+      renderer.dispose();
+      rendererRef.current = null;
+      container.innerHTML = "";
     };
-  }, []);
+  }, [retryCount]);
 
   // Update active state ref & resize canvas when tab becomes active
   useEffect(() => {
@@ -560,13 +587,28 @@ export function ThreeMouthCanvas({
   }, [resetSignal]);
 
   return (
-    <div className="relative h-[420px] w-full select-none overflow-hidden rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 sm:h-[520px] lg:h-[600px]">
+    <div className="relative h-[300px] w-full select-none overflow-hidden rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 sm:h-[520px] lg:h-[600px]">
       <div
         ref={mountRef}
         className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full"
       />
 
-      {loading ? (
+      {webglUnavailable ? (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-slate-950/90 px-4 text-center text-white">
+          <Sparkles className="size-7 text-sky-400/80" />
+          <p className="text-xs font-semibold text-slate-300">
+            3D görünüm bu tarayıcıda şu an başlatılamadı.
+          </p>
+          <button
+            type="button"
+            onClick={() => setRetryCount((c) => c + 1)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15"
+          >
+            <RotateCcw className="size-3.5" />
+            Tekrar Dene
+          </button>
+        </div>
+      ) : loading ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/85 text-white">
           <div className="mb-3 size-10 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
           <span className="text-xs font-semibold tracking-wider text-slate-300">
@@ -581,7 +623,7 @@ export function ThreeMouthCanvas({
       ) : null}
 
       <div className="pointer-events-none absolute left-3 top-3 z-10 sm:left-4 sm:top-4">
-        <div className="pointer-events-auto flex max-w-[min(100%,20rem)] items-center gap-2.5">
+        <div className="pointer-events-auto flex max-w-[calc(100%-4.5rem)] items-center gap-2.5 sm:max-w-[min(100%,20rem)]">
           <span
             className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
               isRecording

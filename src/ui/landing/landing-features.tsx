@@ -74,7 +74,7 @@ export function LandingFeatures({ copy, coverTitle, patientName }: LandingFeatur
 
         <div className="mt-14 grid gap-4 md:grid-cols-5">
           {/* 1) Etkileşimli 3D diş */}
-          <article className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ece7fb] via-[#f1eefc] to-[#f6f4ff] p-7 sm:p-9 md:col-span-3">
+          <article className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ece7fb] via-[#f1eefc] to-[#f6f4ff] p-5 sm:p-9 md:col-span-3">
             <div className="grid items-center gap-2 sm:grid-cols-2">
               <div className="relative z-10">
                 <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-slate-700 ring-1 ring-white">
@@ -122,11 +122,11 @@ export function LandingFeatures({ copy, coverTitle, patientName }: LandingFeatur
         </div>
 
         {/* 5) Küçük özellik şeridi */}
-        <ul className="mt-4 grid gap-px overflow-hidden rounded-[2rem] bg-slate-200/70 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[2rem] bg-slate-200/70 lg:grid-cols-4">
           {copy.strip.map((item, index) => {
             const Icon = STRIP_ICONS[index] ?? Layers;
             return (
-              <li key={item} className="bg-[#f5f5f7] px-6 py-7">
+              <li key={item} className="bg-[#f5f5f7] px-4 py-5 sm:px-6 sm:py-7">
                 <SoftIcon icon={Icon} className="h-11 w-11" />
                 <h3 className="mt-5 text-base font-extrabold tracking-tight text-[#1d1d1f]">
                   {item}

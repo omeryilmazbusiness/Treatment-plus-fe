@@ -235,7 +235,7 @@ export function PlanShareModal({
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm transition-all duration-300">
-        <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-6">
         {/* Silme Onay Uyarısı */}
         {showRevokeConfirm && (
           <div
@@ -319,7 +319,7 @@ export function PlanShareModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition sm:size-8"
           >
             <X className="size-4" />
           </button>
@@ -334,12 +334,12 @@ export function PlanShareModal({
         {/* Content */}
         <div className="py-5 space-y-4">
           {/* 1. Kurumsal PDF Kartı */}
-          <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 transition hover:bg-slate-50">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 transition hover:bg-slate-50">
+            <div className="flex min-w-0 items-center gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
                 <FileText className="size-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4 className="text-xs font-bold text-slate-900">Kurumsal Teklif PDF&apos;i</h4>
                 <p className="text-[11px] text-slate-500">Resmi tedavi planı, seanslar ve fiyat dökümü</p>
               </div>
@@ -347,7 +347,7 @@ export function PlanShareModal({
             <a
               href={`/api/plans/${planId}/pdf?download=1`}
               download
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95"
             >
               <Download className="size-3.5" />
               <span>İndir</span>
@@ -356,7 +356,7 @@ export function PlanShareModal({
 
           {/* 2. İnteraktif Web Sunumu Kartı */}
           <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white shadow-xs">
                   <Globe className="size-5" />
@@ -449,7 +449,7 @@ export function PlanShareModal({
                     onClick={() => setShowRevokeConfirm(true)}
                     title="Paylaşım linkini sil"
                     aria-label="Paylaşım linkini sil"
-                    className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition active:scale-95 shadow-2xs disabled:opacity-50"
+                    className="flex size-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition active:scale-95 shadow-2xs disabled:opacity-50 sm:size-7"
                   >
                     {isPending ? (
                       <Loader2 className="size-3.5 animate-spin text-rose-500" />
@@ -460,13 +460,13 @@ export function PlanShareModal({
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex flex-col items-stretch gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs text-slate-500">Henüz aktif bir sunum bağlantısı yok.</span>
                 <button
                   type="button"
                   disabled={isPending}
                   onClick={handleCreateLink}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95 transition disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95 transition disabled:opacity-50"
                 >
                   {isPending ? (
                     <>
@@ -500,7 +500,7 @@ export function PlanShareModal({
           {/* Modal Başlığı */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white shadow-xs">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white shadow-xs">
                 <Share2 className="size-5" />
               </div>
               <div>
@@ -521,11 +521,11 @@ export function PlanShareModal({
 
           {/* 1. Link ve Kopyala Kısmı */}
           <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Sunum Bağlantısı
               </span>
-              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              <span className="hidden rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 sm:inline-block">
                 Şifresiz Doğrudan Erişim
               </span>
             </div>
@@ -579,19 +579,19 @@ export function PlanShareModal({
               Paylaşım Kanalları
             </span>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
               {/* WhatsApp */}
               <button
                 type="button"
                 onClick={() => {
                   window.open(whatsappUrl, "_blank");
                 }}
-                className="group flex flex-col items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 hover:border-emerald-300 p-4 transition cursor-pointer text-center shadow-2xs"
+                className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50/50 p-2.5 text-center shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-50 sm:p-4"
               >
-                <div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-2xs group-hover:scale-105 transition-transform">
-                  <WhatsAppIcon className="size-6" />
+                <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-2xs transition-transform group-hover:scale-105 sm:size-11 sm:rounded-2xl">
+                  <WhatsAppIcon className="size-5 sm:size-6" />
                 </div>
-                <div className="mt-2.5 font-bold text-xs text-slate-900">WhatsApp</div>
+                <div className="mt-1.5 text-[11px] font-bold text-slate-900 sm:mt-2.5 sm:text-xs">WhatsApp</div>
               </button>
 
               {/* Instagram */}
@@ -601,32 +601,32 @@ export function PlanShareModal({
                   handleCopyLink();
                   window.open("https://instagram.com", "_blank");
                 }}
-                className="group flex flex-col items-center justify-center rounded-2xl border border-pink-200 bg-pink-50/50 hover:bg-pink-50 hover:border-pink-300 p-4 transition cursor-pointer text-center shadow-2xs"
+                className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-pink-200 bg-pink-50/50 p-2.5 text-center shadow-2xs transition hover:border-pink-300 hover:bg-pink-50 sm:p-4"
               >
-                <div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white shadow-2xs group-hover:scale-105 transition-transform">
-                  <InstagramIcon className="size-6" />
+                <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white shadow-2xs transition-transform group-hover:scale-105 sm:size-11 sm:rounded-2xl">
+                  <InstagramIcon className="size-5 sm:size-6" />
                 </div>
-                <div className="mt-2.5 font-bold text-xs text-slate-900">Instagram</div>
+                <div className="mt-1.5 text-[11px] font-bold text-slate-900 sm:mt-2.5 sm:text-xs">Instagram</div>
               </button>
 
               {/* QR Kod */}
               <button
                 type="button"
                 onClick={() => setShowQrInline((prev) => !prev)}
-                className={`group flex flex-col items-center justify-center rounded-2xl border p-4 transition cursor-pointer text-center shadow-2xs ${
+                className={`group flex cursor-pointer flex-col items-center justify-center rounded-2xl border p-2.5 text-center shadow-2xs transition sm:p-4 ${
                   showQrInline
                     ? "border-slate-900 bg-slate-900 text-white"
                     : "border-slate-200 bg-slate-50/60 hover:bg-slate-100/80 text-slate-900"
                 }`}
               >
                 <div
-                  className={`flex size-11 items-center justify-center rounded-2xl shadow-2xs group-hover:scale-105 transition-transform ${
+                  className={`flex size-9 items-center justify-center rounded-xl shadow-2xs transition-transform group-hover:scale-105 sm:size-11 sm:rounded-2xl ${
                     showQrInline ? "bg-white text-slate-900" : "bg-slate-800 text-white"
                   }`}
                 >
-                  <QrCode className="size-6" />
+                  <QrCode className="size-5 sm:size-6" />
                 </div>
-                <div className={`mt-2.5 font-bold text-xs ${showQrInline ? "text-white" : "text-slate-900"}`}>
+                <div className={`mt-1.5 text-[11px] font-bold sm:mt-2.5 sm:text-xs ${showQrInline ? "text-white" : "text-slate-900"}`}>
                   QR Kod
                 </div>
               </button>

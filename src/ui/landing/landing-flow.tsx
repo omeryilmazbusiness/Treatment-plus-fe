@@ -43,7 +43,7 @@ export function LandingFlow({ copy, coverTitle, patientName }: LandingFlowProps)
           </div>
 
           {/* Diyagram: ltr çizilir; yalnızca yerleşim yönü sayfayı izler */}
-          <div className="lg:col-span-7" dir="ltr">
+          <div className="pe-3 pb-6 sm:pe-0 sm:pb-0 lg:col-span-7" dir="ltr">
             <div className="relative mx-auto aspect-[1.7/1] w-full max-w-[580px]">
               <svg
                 aria-hidden="true"
@@ -87,7 +87,7 @@ export function LandingFlow({ copy, coverTitle, patientName }: LandingFlowProps)
                         className="h-[70%] w-[70%]"
                       />
                     </span>
-                    <span className="text-[11px] font-semibold whitespace-nowrap text-slate-500">
+                    <span className="text-[10px] font-semibold whitespace-nowrap text-slate-500 sm:text-[11px]">
                       {label}
                     </span>
                   </div>
@@ -98,7 +98,7 @@ export function LandingFlow({ copy, coverTitle, patientName }: LandingFlowProps)
                 <span className="flex aspect-square w-full items-center justify-center">
                   <Mark className="h-[80%] w-[80%] drop-shadow-[0_10px_18px_rgba(60,70,160,0.25)]" />
                 </span>
-                <span className="text-[11px] font-semibold text-slate-500">Treatment+</span>
+                <span className="text-[10px] font-semibold text-slate-500 sm:text-[11px]">Treatment+</span>
               </div>
 
               <div className="absolute end-[0%] top-1/2 w-[28%] -translate-y-1/2">
@@ -109,7 +109,7 @@ export function LandingFlow({ copy, coverTitle, patientName }: LandingFlowProps)
                     className="h-full w-full"
                   />
                 </LaptopFrame>
-                <PhoneFrame className="absolute -end-[8%] -bottom-[24%] w-[34%]">
+                <PhoneFrame className="absolute end-0 -bottom-[24%] w-[34%] sm:-end-[8%]">
                   <PlanCover
                     title={coverTitle}
                     patient={patientName}

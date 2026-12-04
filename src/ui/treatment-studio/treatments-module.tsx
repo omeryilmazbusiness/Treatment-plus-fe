@@ -400,7 +400,7 @@ export function TreatmentsModule({
   return (
     <div className="space-y-4">
       {/* 1. Odontogram + soft treatment picker */}
-      <div className="grid grid-cols-1 items-stretch gap-4 rounded-[1.5rem] bg-white p-4 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] sm:p-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-stretch gap-4 rounded-[1.5rem] bg-white p-2.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] sm:p-5 xl:grid-cols-12">
         <div className="flex h-full flex-col xl:col-span-8 2xl:col-span-9">
           <FdiOdontogram
             conditions={conditions}
@@ -408,7 +408,7 @@ export function TreatmentsModule({
             onToggleTooth={handleToggleTooth}
             activeTreatments={activeTreatmentsMap}
             readonly={isLocked}
-            className="flex h-full w-full select-none flex-col justify-between rounded-2xl bg-slate-50/70 p-4 transition-all sm:p-5"
+            className="flex h-full w-full select-none flex-col justify-between rounded-2xl bg-slate-50/70 p-2.5 transition-all sm:p-5"
           />
         </div>
 
@@ -499,7 +499,7 @@ export function TreatmentsModule({
               </div>
             ) : null}
 
-            <div className="max-h-[340px] space-y-1 overflow-y-auto pr-0.5">
+            <div className="max-h-[260px] space-y-1 overflow-y-auto pr-0.5 sm:max-h-[340px]">
               {filteredClinicTreatments.length === 0 ? (
                 <div className="flex justify-center py-8">
                   <Search className="size-8 text-slate-200" strokeWidth={1.4} />
@@ -510,7 +510,7 @@ export function TreatmentsModule({
                     key={tr.id}
                     type="button"
                     onClick={() => void handleAddTreatmentItem(tr)}
-                    className="tp-btn group flex w-full items-center gap-2 rounded-xl bg-white px-2.5 py-2 text-left ring-1 ring-slate-900/[0.03] hover:ring-[#0b1f4d]/12"
+                    className="tp-btn group flex w-full items-center gap-2 rounded-xl bg-white px-2.5 py-2.5 text-left ring-1 ring-slate-900/[0.03] hover:ring-[#0b1f4d]/12 sm:py-2"
                     title={tr.name}
                   >
                     {tr.code ? (
@@ -604,7 +604,7 @@ export function TreatmentsModule({
                   key={item.id ? `${item.id}-${idx}` : `item-${idx}`}
                   className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-50/80 px-3.5 py-2.5"
                 >
-                  <div className="min-w-0 flex-1 flex flex-wrap items-center gap-2">
+                  <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {item.isPackage ? (
                         <span className="rounded-md bg-[#0b1f4d] px-1.5 py-0.5 text-[9px] font-bold text-white">
@@ -657,7 +657,7 @@ export function TreatmentsModule({
                     <button
                       type="button"
                       onClick={() => handleRemoveItem(item.id)}
-                      className="tp-icon-btn flex size-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-white hover:text-rose-500"
+                      className="tp-icon-btn flex size-9 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-white hover:text-rose-500 sm:size-7"
                       title="Sil"
                       aria-label="Sil"
                     >

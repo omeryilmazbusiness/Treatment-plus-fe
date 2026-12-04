@@ -517,15 +517,15 @@ export function TemplatePanel({
         ? createPortal(
             <div className="fixed inset-0 z-[100] flex flex-col bg-slate-200">
               <div className="sticky top-0 z-50 flex items-center justify-between gap-3 border-b border-slate-200/90 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 items-center justify-center rounded-xl bg-[#0b1f4d] text-white">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d] text-white">
                     <FileText className="size-4" />
                   </span>
-                  <div>
-                    <p className="text-sm font-bold text-[#0b1f4d]">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#0b1f4d]">
                       Örnek PDF Önizlemesi
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="truncate text-[11px] text-slate-400">
                       {activeTemplateName} · {activeLocaleLabel} · {activeCurrencyLabel}
                     </p>
                   </div>
@@ -541,8 +541,8 @@ export function TemplatePanel({
                 </button>
               </div>
 
-              <div className="relative z-0 isolate flex-1 overflow-y-auto px-4 py-8 sm:px-6">
-                <div className="mx-auto w-[210mm] max-w-full [&_.a4-booklet-container>*]:shadow-2xl [&_.a4-booklet-container>*]:ring-1 [&_.a4-booklet-container>*]:ring-black/10">
+              <div className="relative z-0 isolate flex-1 overflow-auto px-2 py-4 sm:px-6 sm:py-8">
+                <div className="mx-auto w-[210mm] md:max-w-full [&_.a4-booklet-container>*]:shadow-2xl [&_.a4-booklet-container>*]:ring-1 [&_.a4-booklet-container>*]:ring-black/10">
                   <A4Document data={livePdfData} />
                 </div>
               </div>

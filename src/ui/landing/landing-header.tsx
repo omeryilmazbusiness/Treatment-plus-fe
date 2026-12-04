@@ -65,13 +65,13 @@ export function LandingHeader({
           />
           <Link
             href={loginHref}
-            className="inline-flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-sm font-medium whitespace-nowrap text-white/80 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 sm:px-3"
+            className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-medium whitespace-nowrap text-white/90 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 sm:border-0 sm:bg-transparent sm:px-3 sm:py-2.5 sm:text-sm sm:text-white/80"
           >
             <LogIn
               aria-hidden="true"
-              className="h-[18px] w-[18px] text-sky-300 sm:h-4 sm:w-4 rtl:-scale-x-100"
+              className="h-4 w-4 text-sky-300 rtl:-scale-x-100"
             />
-            <span className="sr-only sm:not-sr-only">{copy.login}</span>
+            <span>{copy.login}</span>
           </Link>
         </div>
       </div>

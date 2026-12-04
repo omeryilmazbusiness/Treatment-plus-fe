@@ -33,7 +33,7 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
       <div className="pointer-events-none fixed -bottom-48 right-0 size-[28rem] rounded-full bg-slate-300/25 blur-3xl" />
 
       {/* Sol sabit menü — siyah drawer */}
-      <aside className="fixed inset-x-3 bottom-3 z-[55] rounded-2xl bg-[#0a0a0a] p-1.5 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.55)] lg:inset-y-0 lg:left-0 lg:right-auto lg:bottom-0 lg:flex lg:w-60 lg:flex-col lg:rounded-none lg:border-r lg:border-white/5 lg:p-4 lg:shadow-none">
+      <aside className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 rounded-2xl bg-[#0a0a0a] p-1.5 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.55)] lg:inset-y-0 lg:left-0 lg:right-auto lg:bottom-0 lg:z-[55] lg:flex lg:w-60 lg:flex-col lg:rounded-none lg:border-r lg:border-white/5 lg:p-4 lg:shadow-none">
         <Link
           href="/app"
           aria-label="Treatment+"
@@ -51,9 +51,9 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
         <SidebarLogoutButton />
       </aside>
 
-      <div className="relative flex min-h-dvh flex-col gap-3 px-3 pb-24 pt-3 lg:gap-4 lg:pb-5 lg:pl-[16.5rem] lg:pr-5 lg:pt-5">
+      <div className="relative flex min-h-dvh flex-col gap-3 px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-3 lg:gap-4 lg:pb-5 lg:pl-[16.5rem] lg:pr-5 lg:pt-5">
         {/* Üst bar — sayfa ile birlikte kayar, sabit kalmaz */}
-        <header className="relative z-20 flex min-h-16 w-full shrink-0 items-center gap-3 rounded-2xl border border-white/70 bg-white/85 px-4 py-2 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.18)] backdrop-blur-xl backdrop-saturate-150 sm:px-6 lg:h-[4.5rem]">
+        <header className="relative z-20 flex min-h-16 w-full shrink-0 items-center gap-2.5 rounded-2xl border border-white/70 bg-white/85 px-3 py-2.5 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.18)] backdrop-blur-xl backdrop-saturate-150 sm:gap-3 sm:px-6 sm:py-2 lg:h-[4.5rem]">
           <Link href="/app" className="flex shrink-0 items-center lg:hidden" aria-label="Treatment+">
             <Mark className="size-7" />
           </Link>

@@ -45,6 +45,18 @@ function formatPlanDate(iso?: string): string {
   }).format(d);
 }
 
+function formatPlanDateNumeric(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("tr-TR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Europe/Istanbul",
+  }).format(d);
+}
+
 export function PlansListClient({
   workspaceId,
   initialPlans,
@@ -113,59 +125,99 @@ export function PlansListClient({
         <button
           type="button"
           onClick={openCreate}
-          className="tp-btn tp-btn-primary inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/25"
+          aria-label="Yeni Plan"
+          title="Yeni Plan"
+          className="tp-btn tp-btn-primary inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#0b1f4d] text-xs font-semibold text-white shadow-lg shadow-[#0b1f4d]/25 sm:h-11 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
         >
-          <PlusCircle className="size-4" strokeWidth={1.9} />
-          Yeni Plan
+          <PlusCircle className="size-5 sm:size-4" strokeWidth={1.9} />
+          <span className="hidden sm:inline">Yeni Plan</span>
         </button>
       </PageHeaderPortal>
 
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] sm:rounded-[2.25rem] lg:min-h-0">
 
         {/* Soft metrics — icon led, frameless */}
-        <div className="grid grid-cols-3 gap-2 px-6 py-4 sm:px-8">
-          <div className="flex items-center gap-3 rounded-2xl bg-slate-50/80 px-4 py-3">
-            <FileText className="size-5 text-[#0b1f4d]" strokeWidth={1.8} />
-            <div>
-              <p className="text-xl font-bold tabular-nums text-[#0b1f4d]">
+        <div className="grid grid-cols-3 gap-2 px-4 py-3 sm:px-8 sm:py-4">
+          <button
+            type="button"
+            onClick={() => setStatusFilter("all")}
+            aria-pressed={statusFilter === "all"}
+            className={`flex cursor-pointer flex-col items-start gap-1 rounded-2xl bg-slate-50/80 px-3 py-2.5 text-left transition sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-3 ${
+              statusFilter === "all" ? "ring-2 ring-[#0b1f4d] sm:ring-0" : ""
+            }`}
+          >
+            <div className="flex items-center gap-1.5 sm:contents">
+              <FileText className="size-4 shrink-0 text-[#0b1f4d] sm:size-5" strokeWidth={1.8} />
+              <p className="text-base font-bold leading-tight tabular-nums text-[#0b1f4d] sm:hidden">
                 {plans.length}
               </p>
-              <p className="text-xs font-medium text-slate-400">Toplam</p>
             </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl bg-emerald-50/70 px-4 py-3">
-            <CheckCircle2 className="size-5 text-emerald-600" strokeWidth={1.8} />
-            <div>
-              <p className="text-xl font-bold tabular-nums text-emerald-700">
+            <div className="min-w-0">
+              <p className="hidden text-xl font-bold tabular-nums text-[#0b1f4d] sm:block">
+                {plans.length}
+              </p>
+              <p className="text-[11px] font-medium text-slate-400 sm:text-xs">Toplam</p>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter("ready")}
+            aria-pressed={statusFilter === "ready"}
+            className={`flex cursor-pointer flex-col items-start gap-1 rounded-2xl bg-emerald-50/70 px-3 py-2.5 text-left transition sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-3 ${
+              statusFilter === "ready" ? "ring-2 ring-emerald-500 sm:ring-0" : ""
+            }`}
+          >
+            <div className="flex items-center gap-1.5 sm:contents">
+              <CheckCircle2 className="size-4 shrink-0 text-emerald-600 sm:size-5" strokeWidth={1.8} />
+              <p className="text-base font-bold leading-tight tabular-nums text-emerald-700 sm:hidden">
                 {readyCount}
               </p>
-              <p className="text-xs font-medium text-emerald-600/70">Hazır</p>
             </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl bg-amber-50/70 px-4 py-3">
-            <Clock className="size-5 text-amber-500" strokeWidth={1.8} />
-            <div>
-              <p className="text-xl font-bold tabular-nums text-amber-700">
+            <div className="min-w-0">
+              <p className="hidden text-xl font-bold tabular-nums text-emerald-700 sm:block">
+                {readyCount}
+              </p>
+              <p className="text-[11px] font-medium text-emerald-600/70 sm:text-xs">Hazır</p>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter("draft")}
+            aria-pressed={statusFilter === "draft"}
+            className={`flex cursor-pointer flex-col items-start gap-1 rounded-2xl bg-amber-50/70 px-3 py-2.5 text-left transition sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-3 ${
+              statusFilter === "draft" ? "ring-2 ring-amber-500 sm:ring-0" : ""
+            }`}
+          >
+            <div className="flex items-center gap-1.5 sm:contents">
+              <Clock className="size-4 shrink-0 text-amber-500 sm:size-5" strokeWidth={1.8} />
+              <p className="text-base font-bold leading-tight tabular-nums text-amber-700 sm:hidden">
                 {draftCount}
               </p>
-              <p className="text-xs font-medium text-amber-600/70">Taslak</p>
             </div>
-          </div>
+            <div className="min-w-0">
+              <p className="hidden text-xl font-bold tabular-nums text-amber-700 sm:block">
+                {draftCount}
+              </p>
+              <p className="text-[11px] font-medium text-amber-600/70 sm:text-xs">Taslak</p>
+            </div>
+          </button>
         </div>
 
         <div className="relative h-px bg-slate-100" />
 
         {/* Search + filter */}
-        <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:px-8">
+        <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-8 sm:py-4">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
               aria-label="Plan ara"
-              placeholder="Hasta veya plan ara…"
+              placeholder="Ara…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
+              className={`h-11 w-full rounded-2xl bg-slate-50 pl-9 text-xs text-[#0b1f4d] placeholder:text-slate-500 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20 sm:pl-10 sm:pr-9 sm:text-sm sm:placeholder:text-slate-400 ${
+                searchTerm ? "pr-8" : "pr-3"
+              }`}
             />
             {searchTerm ? (
               <button
@@ -179,7 +231,7 @@ export function PlansListClient({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="hidden items-center gap-1.5 sm:flex">
             <Filter className="size-4 text-slate-300" strokeWidth={1.8} />
             {(
               [
@@ -194,7 +246,7 @@ export function PlansListClient({
                   key={opt.id}
                   type="button"
                   onClick={() => setStatusFilter(opt.id)}
-                  className={`tp-tab inline-flex h-11 items-center rounded-2xl px-4 text-sm font-semibold ${active
+                  className={`tp-tab inline-flex h-10 flex-1 items-center justify-center rounded-2xl px-3 text-xs font-semibold sm:h-11 sm:flex-none sm:px-4 sm:text-sm ${active
                     ? "bg-[#0b1f4d] text-white"
                     : "bg-slate-50 text-slate-500 hover:text-[#0b1f4d]"
                     }`}
@@ -207,7 +259,7 @@ export function PlansListClient({
         </div>
 
         {/* Soft plan cards */}
-        <div className="tp-stagger flex min-h-0 flex-1 flex-col gap-2.5 overflow-x-clip overflow-y-auto px-6 pb-6 sm:px-8">
+        <div className="tp-stagger flex min-h-0 flex-1 flex-col gap-2.5 overflow-x-clip overflow-y-auto px-4 pb-6 sm:px-8">
           {filteredPlans.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16">
               {searchTerm || statusFilter !== "all" ? (
@@ -232,14 +284,15 @@ export function PlansListClient({
               const isReady = p.status?.toLowerCase() !== "draft";
               const patientName = p.patient?.name || "İsimsiz Hasta";
               const date = formatPlanDate(p.updatedAt || p.createdAt);
+              const numericDate = formatPlanDateNumeric(p.updatedAt || p.createdAt);
 
               return (
                 <div
                   key={p.id}
-                  className="tp-card group flex min-w-0 items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04] sm:gap-4"
+                  className="tp-card group flex min-w-0 items-center gap-3 rounded-2xl bg-white px-3.5 py-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04] sm:gap-4 sm:px-4 sm:py-3.5"
                 >
                   <span
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${isReady
+                    className={`hidden size-11 shrink-0 items-center justify-center rounded-xl sm:flex ${isReady
                       ? "bg-emerald-50 text-emerald-500"
                       : "bg-amber-50 text-amber-500"
                       }`}
@@ -252,24 +305,28 @@ export function PlansListClient({
                   </span>
 
                   <Link href={`/app/plans/${p.id}`} className="min-w-0 flex-1">
-                    <p className="truncate text-base font-semibold text-[#0b1f4d]">
+                    <p className="truncate text-sm font-semibold text-[#0b1f4d] sm:text-base">
                       {p.title || "Tedavi Planı"}
                     </p>
-                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-sm text-slate-400">
+                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-xs text-slate-400 sm:text-sm">
                       <span className="truncate">{patientName}</span>
                       {p.patient?.contact ? (
-                        <>
+                        <span className="hidden items-center gap-1.5 sm:inline-flex">
                           <span className="text-slate-300">·</span>
                           <Phone className="size-3 shrink-0" />
                           <span className="truncate">{p.patient.contact}</span>
-                        </>
+                        </span>
                       ) : null}
                       {date ? (
                         <>
                           <span className="text-slate-300">·</span>
-                          <span className="shrink-0">{date}</span>
+                          <span className="shrink-0 tabular-nums sm:hidden">{numericDate}</span>
+                          <span className="hidden shrink-0 sm:inline">{date}</span>
                         </>
                       ) : null}
+                    </p>
+                    <p className="mt-1 text-xs font-bold tabular-nums text-[#0b1f4d] sm:hidden">
+                      {formatMoney(m).replace(/[,.]00(?=\D*$)/, "")}
                     </p>
                   </Link>
 
@@ -284,7 +341,7 @@ export function PlansListClient({
                         onClick={() => setSharePlan(p)}
                         aria-label="Paylaş"
                         title="Paylaş"
-                        className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d]"
+                        className="tp-icon-btn flex size-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] sm:size-9"
                       >
                         <FileText className="size-4" strokeWidth={1.9} />
                       </button>
@@ -293,7 +350,7 @@ export function PlansListClient({
                         href={`/app/plans/${p.id}`}
                         aria-label="Düzenle"
                         title="Düzenle"
-                        className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d]"
+                        className="tp-icon-btn flex size-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] sm:size-9"
                       >
                         <Pencil className="size-4" strokeWidth={1.9} />
                       </Link>
@@ -302,7 +359,7 @@ export function PlansListClient({
                       href={`/app/plans/${p.id}`}
                       aria-label="Belgeyi aç"
                       title="Belgeyi aç"
-                      className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-50 hover:text-[#0b1f4d]"
+                      className="tp-icon-btn hidden size-9 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-50 hover:text-[#0b1f4d] sm:flex"
                     >
                       <ChevronRight className="size-5 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d]" />
                     </Link>

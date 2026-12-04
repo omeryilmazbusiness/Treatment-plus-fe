@@ -785,7 +785,7 @@ export function TreatmentStudio({
           {backHref ? (
             <Link
               href={backHref}
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:border-slate-300 transition shadow-2xs mr-0.5"
+              className="mr-0.5 hidden size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-2xs transition hover:border-slate-300 hover:text-slate-900 sm:flex"
               title="Tedavi Planlarına Dön"
             >
               <ArrowLeft className="size-4" />
@@ -793,9 +793,9 @@ export function TreatmentStudio({
           ) : null}
 
           {/* Hasta & Plan Başlığı Rozeti */}
-          <div className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-700 shadow-2xs">
+          <div className="flex max-w-full min-w-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-700 shadow-2xs sm:gap-2 sm:px-3">
             <User className="size-3.5 shrink-0 text-slate-400" />
-            <span className="truncate font-semibold text-slate-900">{patient.name}</span>
+            <span className="max-w-[110px] truncate font-semibold text-slate-900 sm:max-w-none">{patient.name}</span>
             <span className="h-3.5 w-px shrink-0 bg-slate-200" />
             {onPlanTitleChange && !isPlanLocked ? (
               <input
@@ -807,7 +807,7 @@ export function TreatmentStudio({
                   onPlanTitleChange(e.target.value);
                 }}
                 placeholder="Plan Başlığı"
-                className="bg-transparent font-medium text-slate-700 hover:text-slate-900 focus:text-slate-900 focus:outline-none w-32 sm:w-44 transition placeholder:text-slate-400"
+                className="w-24 min-w-0 bg-transparent font-medium text-slate-700 hover:text-slate-900 focus:text-slate-900 focus:outline-none sm:w-44 transition placeholder:text-slate-400"
                 title="Plan Başlığını Düzenle"
               />
             ) : (
@@ -819,7 +819,11 @@ export function TreatmentStudio({
         </div>
 
         {/* Sağ: İstatistik & Durum Rozeti */}
-        <div className="flex shrink-0 items-center gap-2 flex-wrap">
+        <div
+          className={`shrink-0 flex-wrap items-center gap-2 ${
+            (isPlanLocked && onUnlockPlan) || saveError ? "flex" : "hidden sm:flex"
+          }`}
+        >
           <div className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
             <span>{visits.length} Seans</span>
             <span className="text-slate-300">•</span>
@@ -836,7 +840,9 @@ export function TreatmentStudio({
                 aria-label="Kilidi Aç"
               >
                 <Unlock className="size-3.5 text-amber-700" />
-                <span>Kilidi Aç (Düzenle)</span>
+                <span>
+                  Kilidi Aç <span className="hidden sm:inline">(Düzenle)</span>
+                </span>
               </button>
             ) : null
           ) : saveError ? (
@@ -851,7 +857,7 @@ export function TreatmentStudio({
               <span>Tekrar Dene</span>
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
+            <span className="hidden items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs sm:inline-flex">
               {isSavingActive ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin text-cyan-600" />
@@ -865,7 +871,9 @@ export function TreatmentStudio({
               ) : (
                 <>
                   <CheckCircle2 className="size-3.5 text-emerald-500" />
-                  <span>Otomatik Kaydedildi</span>
+                  <span>
+                    <span className="hidden sm:inline">Otomatik </span>Kaydedildi
+                  </span>
                 </>
               )}
             </span>
@@ -880,7 +888,7 @@ export function TreatmentStudio({
       {headerMeta}
 
       {/* Soft step rail — gated in draft mode, free tab bar when locked */}
-      <div className="rounded-[1.5rem] bg-white p-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04]">
+      <div className="rounded-[1.5rem] bg-white p-2 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] md:p-3">
         {!isPlanLocked ? (
           <div className="mb-2.5 h-1 overflow-hidden rounded-full bg-slate-100">
             <div
@@ -894,7 +902,7 @@ export function TreatmentStudio({
         <div
           role="tablist"
           aria-label="Tedavi planı adımları"
-          className="flex gap-1.5 overflow-x-auto scrollbar-none"
+          className="no-scrollbar flex gap-1.5 overflow-x-auto"
         >
           {STUDIO_STEPS.map((tab, i) => {
             const isActive = activeTab === tab.id;
@@ -908,9 +916,11 @@ export function TreatmentStudio({
                 role="tab"
                 aria-selected={isActive}
                 aria-disabled={locked}
+                aria-label={tab.title}
+                title={tab.title}
                 disabled={locked}
                 onClick={() => setActiveTab(tab.id)}
-                className={`tp-tab group inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold sm:text-sm ${isActive
+                className={`tp-tab group inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl px-2 py-2.5 text-xs font-semibold sm:text-sm md:px-3 ${isActive
                   ? "bg-[#0b1f4d] text-white shadow-[0_10px_28px_-14px_rgba(11,31,77,0.45)]"
                   : locked
                     ? "cursor-not-allowed text-slate-300"
@@ -924,7 +934,7 @@ export function TreatmentStudio({
                 ) : (
                   <Icon className="size-4 shrink-0 opacity-90" strokeWidth={1.9} />
                 )}
-                <span className="truncate">{tab.title}</span>
+                <span className="hidden truncate md:inline">{tab.title}</span>
               </button>
             );
           })}
@@ -1128,10 +1138,10 @@ export function TreatmentStudio({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="unlock-confirm-title"
-                className="tp-modal-enter w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-2xl"
+                className="tp-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-4 text-left shadow-2xl sm:p-6"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="mb-4 flex size-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-8 ring-amber-50/60">
+                <div className="mb-4 hidden size-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-8 ring-amber-50/60 sm:flex">
                   <Unlock className="size-5" />
                 </div>
 
@@ -1188,7 +1198,7 @@ export function TreatmentStudio({
                     type="button"
                     disabled={isUnlocking}
                     onClick={() => setShowUnlockConfirm(false)}
-                    className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+                    className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 sm:py-2"
                   >
                     Vazgeç
                   </button>
@@ -1196,7 +1206,7 @@ export function TreatmentStudio({
                     type="button"
                     disabled={isUnlocking}
                     onClick={handleConfirmUnlock}
-                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50 sm:py-2"
                   >
                     {isUnlocking ? (
                       <Loader2 className="size-3.5 animate-spin" />

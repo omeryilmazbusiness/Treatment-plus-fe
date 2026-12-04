@@ -131,10 +131,10 @@ export function DraftsModal({ isOpen, onClose, onApplyTemplate }: DraftsModalPro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-xs animate-in fade-in duration-200 sm:p-4">
+      <div className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white font-sans shadow-2xl">
         {/* Header matching Treatment+ branding */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/50">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-center gap-3">
             <div className="size-8 rounded-xl bg-blue-600 text-white font-black flex items-center justify-center text-xs shadow-2xs">
               T+
@@ -159,9 +159,9 @@ export function DraftsModal({ isOpen, onClose, onApplyTemplate }: DraftsModalPro
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:space-y-6 sm:p-6">
           {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-2xl w-fit">
+          <div className="no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl bg-slate-100/80 p-1.5 sm:w-fit sm:flex-wrap">
             {(
               [
                 { id: "all", label: "Tümü (All)" },
@@ -175,7 +175,7 @@ export function DraftsModal({ isOpen, onClose, onApplyTemplate }: DraftsModalPro
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   selectedCategory === cat.id
                     ? "bg-slate-900 text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -189,7 +189,7 @@ export function DraftsModal({ isOpen, onClose, onApplyTemplate }: DraftsModalPro
           {/* 2-Column Split: Visual Arch & Itemized Details vs Template List */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left 7 Cols: Arch Schematic & Items Breakdown */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className="order-2 space-y-4 lg:order-1 lg:col-span-7">
               {/* Odontogram Arch Schematic matching Treatment+ aesthetics */}
               <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-b from-slate-50 to-white p-5 shadow-2xs">
                 <div className="flex items-center justify-between mb-3 border-b border-slate-200/60 pb-2">
@@ -221,22 +221,22 @@ export function DraftsModal({ isOpen, onClose, onApplyTemplate }: DraftsModalPro
                 <div className="divide-y divide-slate-100 text-xs">
                   {/* Package Prices */}
                   {activeTemplate.packageUpperPrice && (
-                    <div className="flex items-center justify-between px-5 py-3 bg-slate-100/70">
+                    <div className="flex flex-col items-start gap-2 bg-slate-100/70 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                       <span className="font-bold text-slate-900">
                         {activeTemplate.title} — Üst Çene Paketi
                       </span>
-                      <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-black text-white shadow-2xs">
+                      <span className="shrink-0 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-black text-white shadow-2xs">
                         € {activeTemplate.packageUpperPrice.toLocaleString("tr-TR")}
                       </span>
                     </div>
                   )}
 
                   {activeTemplate.packageLowerPrice && (
-                    <div className="flex items-center justify-between px-5 py-3 bg-slate-100/70">
+                    <div className="flex flex-col items-start gap-2 bg-slate-100/70 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                       <span className="font-bold text-slate-900">
                         {activeTemplate.title} — Alt Çene Paketi
                       </span>
-                      <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-black text-white shadow-2xs">
+                      <span className="shrink-0 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-black text-white shadow-2xs">
                         € {activeTemplate.packageLowerPrice.toLocaleString("tr-TR")}
                       </span>
                     </div>
@@ -246,7 +246,7 @@ export function DraftsModal({ isOpen, onClose, onApplyTemplate }: DraftsModalPro
                   {activeTemplate.items
                     .filter((it) => it.type !== "package")
                     .map((item, idx) => (
-                      <div key={idx} className="flex items-center justify-between px-5 py-2.5 text-slate-700 hover:bg-slate-50/80 transition">
+                      <div key={idx} className="flex flex-col items-start gap-2 px-3.5 py-2.5 text-slate-700 transition hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                         <span className="font-medium text-slate-800">{item.label}</span>
                         <div className="flex flex-wrap items-center gap-1">
                           {item.teeth.map((t) => (
@@ -265,7 +265,7 @@ export function DraftsModal({ isOpen, onClose, onApplyTemplate }: DraftsModalPro
             </div>
 
             {/* Right 5 Cols: Template List Options */}
-            <div className="lg:col-span-5 space-y-2">
+            <div className="order-1 space-y-2 lg:order-2 lg:col-span-5">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 px-1">
                 Kayıtlı Klinik Şablonları ({filteredTemplates.length})
               </div>
@@ -319,24 +319,24 @@ export function DraftsModal({ isOpen, onClose, onApplyTemplate }: DraftsModalPro
         </div>
 
         {/* Modal Footer */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/90 px-6 py-4">
+        <div className="flex flex-col justify-between gap-3 border-t border-slate-100 bg-slate-50/90 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:py-4">
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <AlertCircle className="size-4 shrink-0 text-blue-600" />
             <span>{activeTemplate.notice || "Bu şablon kliniğinize özel paket fiyatlandırması ile yapılandırılmıştır."}</span>
           </div>
 
-          <div className="flex items-center justify-end gap-3">
+          <div className="flex w-full items-center justify-end gap-2.5 sm:w-auto sm:gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              className="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 sm:flex-none"
             >
               Vazgeç
             </button>
             <button
               type="button"
               onClick={handleApply}
-              className="flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-2.5 text-xs font-bold text-white shadow-md hover:bg-slate-800 transition cursor-pointer active:scale-95"
+              className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-95 sm:flex-none"
             >
               <span>Plana Ekle</span>
               <ArrowRight className="size-4" />

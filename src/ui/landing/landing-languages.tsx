@@ -46,7 +46,7 @@ export function LandingLanguages({ copy, locale }: LandingLanguagesProps) {
 
         <ul
           aria-label={copy.cardsAriaLabel}
-          className="mx-auto mt-12 grid max-w-4xl gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-4"
+          className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 sm:mt-12 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4"
         >
           {LOCALES.map((code) => {
             const meta = LOCALE_META[code];
@@ -55,10 +55,13 @@ export function LandingLanguages({ copy, locale }: LandingLanguagesProps) {
               <li
                 key={code}
                 lang={code}
-                dir={meta.dir}
-                className="group px-2 py-3 text-start sm:px-4"
+                className={`group rounded-2xl border p-3.5 text-left backdrop-blur-xs sm:rounded-none sm:border-0 sm:bg-transparent sm:px-4 sm:py-3 sm:text-start sm:backdrop-blur-none ${
+                  active
+                    ? "border-sky-400/35 bg-sky-400/[0.08]"
+                    : "border-white/10 bg-white/[0.04]"
+                }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2 sm:gap-2.5">
                   <span
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
@@ -77,13 +80,17 @@ export function LandingLanguages({ copy, locale }: LandingLanguagesProps) {
                   </span>
                 </div>
                 <p
-                  className={`mt-4 text-[1.7rem] leading-tight font-extrabold tracking-tight transition-colors duration-300 ${
+                  dir={meta.dir}
+                  className={`mt-2.5 text-lg leading-tight font-extrabold tracking-tight transition-colors duration-300 sm:mt-4 sm:text-[1.7rem] ${
                     active ? "text-grad-dark" : "text-white/90 group-hover:text-white"
                   }`}
                 >
                   {meta.nativeName}
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400 transition-colors duration-300 group-hover:text-slate-300">
+                <p
+                  dir={meta.dir}
+                  className="mt-1.5 text-xs leading-relaxed text-slate-400 transition-colors duration-300 group-hover:text-slate-300 sm:mt-2 sm:text-sm"
+                >
                   {GREETINGS[code]}
                 </p>
               </li>

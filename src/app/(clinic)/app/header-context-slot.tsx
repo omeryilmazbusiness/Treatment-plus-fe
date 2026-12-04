@@ -13,7 +13,7 @@ export function HeaderContextSlot() {
   return (
     <div
       id="tp-header-context"
-      className="flex min-w-0 flex-1 items-center justify-between gap-3"
+      className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3"
     />
   );
 }

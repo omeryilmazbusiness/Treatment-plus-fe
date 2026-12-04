@@ -460,7 +460,7 @@ html:has(.setup-aurora) {
 }
 
 .tp-page-enter {
-  animation: tp-page-in var(--tp-dur-enter) var(--tp-ease) both;
+  animation: tp-page-in var(--tp-dur-enter) var(--tp-ease) backwards;
 }
 
 .tp-panel-enter {

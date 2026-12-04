@@ -341,7 +341,7 @@ export function LandingShowcase({
               <div
                 role="group"
                 aria-label={copy.formatsAriaLabel}
-                className="inline-flex rounded-full bg-slate-100 p-1"
+                className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-full bg-slate-100 p-1"
               >
                 {FORMAT_ORDER.map((id) => {
                   const Icon = FORMAT_ICONS[id];
@@ -352,7 +352,7 @@ export function LandingShowcase({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setFormat(id)}
-                      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:gap-2 sm:px-4 sm:text-[13px] ${
                         selected
                           ? "bg-[#1d1d1f] text-white shadow-sm"
                           : "text-slate-500 hover:text-slate-900"
@@ -369,7 +369,7 @@ export function LandingShowcase({
             <div
               role="tabpanel"
               aria-labelledby={`${baseId}-tab-${active}`}
-              className="relative mt-8 flex min-h-[340px] items-center justify-center sm:min-h-[560px]"
+              className="relative mt-8 flex min-h-[240px] items-center justify-center sm:min-h-[560px]"
             >
               <div
                 key={format}

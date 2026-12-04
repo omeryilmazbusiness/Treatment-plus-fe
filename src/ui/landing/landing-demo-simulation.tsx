@@ -18,7 +18,7 @@ const SimulationModule = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[520px] w-full flex-col items-center justify-center gap-3 rounded-[1.5rem] bg-[#070d1f] text-slate-300">
+      <div className="flex h-[360px] w-full flex-col items-center justify-center gap-3 rounded-[1.5rem] bg-[#070d1f] text-slate-300 sm:h-[520px]">
         <Loader2 className="h-7 w-7 animate-spin text-sky-400" />
         <span className="text-xs font-medium tracking-wide text-slate-400">
           3D Model Yükleniyor…
@@ -145,7 +145,7 @@ export function LandingDemoSimulation() {
           loop
         />
       ) : (
-        <div className="flex h-[520px] w-full flex-col items-center justify-center gap-3 bg-[#070d1f] text-slate-300">
+        <div className="flex h-[360px] w-full flex-col items-center justify-center gap-3 bg-[#070d1f] text-slate-300 sm:h-[520px]">
           <Box className="h-8 w-8 text-sky-400/80" />
           <span className="text-xs font-medium tracking-wide text-slate-400">
             3D Tedavi Simülasyonu

@@ -484,7 +484,7 @@ export function AiSummaryModule({
   );
 
   return (
-    <div className="w-full rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+    <div className="w-full space-y-5 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
@@ -573,7 +573,7 @@ export function AiSummaryModule({
                 {groupedDiagnoses.map(({ cond, config, teeth }) => (
                   <div
                     key={cond}
-                    className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-900/[0.05]"
+                    className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-900/[0.05]"
                   >
                     <span
                       className={`size-2 shrink-0 rounded-full ${config?.dotColor || "bg-slate-400"}`}
@@ -633,7 +633,7 @@ export function AiSummaryModule({
                 return (
                   <div
                     key={it.id}
-                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                    className="flex items-start justify-between gap-3 px-3.5 py-2.5 text-xs sm:items-center"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">

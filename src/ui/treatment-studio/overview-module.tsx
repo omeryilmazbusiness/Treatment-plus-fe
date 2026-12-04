@@ -859,14 +859,14 @@ export function OverviewModule({
   }, [visits, items]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-8">
       {/* Sol Kolon: Cep Telefonu Simülatörü */}
-      <div className="lg:col-span-5 2xl:col-span-5 flex flex-col items-center">
+      <div className="order-2 flex flex-col items-center lg:order-1 lg:col-span-5 2xl:col-span-5">
         {/* iPhone Frame */}
-        <div className="relative w-[340px] sm:w-[360px] h-[720px] rounded-[52px] bg-slate-950 p-3.5 shadow-2xl ring-1 ring-white/20 border-4 border-slate-800">
+        <div className="relative h-[560px] w-full max-w-[340px] rounded-[40px] border-4 border-slate-800 bg-slate-950 p-2.5 shadow-2xl ring-1 ring-white/20 sm:h-[720px] sm:w-[360px] sm:max-w-none sm:rounded-[52px] sm:p-3.5">
           {/* Screen Display Container (Scrollable with NO scrollbar visible) */}
           <div
-            className={`relative w-full h-full rounded-[40px] select-none font-sans flex flex-col justify-between no-scrollbar overflow-hidden transition-colors ${isDarkPhoneScreen ? "bg-slate-950" : "bg-white"
+            className={`relative flex h-full w-full select-none flex-col justify-between overflow-hidden rounded-[32px] font-sans no-scrollbar transition-colors sm:rounded-[40px] ${isDarkPhoneScreen ? "bg-slate-950" : "bg-white"
               }`}
             style={{
               scrollbarWidth: "none",
@@ -1068,7 +1068,7 @@ export function OverviewModule({
       </div>
 
       {/* Sağ Kolon: Dokümanlar ve Sunum Dağıtım Merkezi */}
-      <div className="lg:col-span-7 2xl:col-span-7 space-y-5">
+      <div className="order-1 space-y-5 lg:order-2 lg:col-span-7 2xl:col-span-7">
         {errorMsg && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
             {errorMsg}
@@ -1321,13 +1321,13 @@ export function OverviewModule({
                     <FileText className="size-5 text-cyan-400" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h4 className="text-sm font-bold text-slate-900">Kapsamlı Hasta Sunumu</h4>
                       <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-[10px] font-bold text-cyan-700 border border-cyan-200">
                         PDF
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="hidden text-xs text-slate-500 sm:block">
                       Kapak, klinik ve hekim tanıtımı, odontogram, seanslar, 3D görselleştirme, lab ve otel
                     </p>
                   </div>
@@ -1338,7 +1338,7 @@ export function OverviewModule({
                     type="button"
                     disabled={isGeneratingPdf}
                     onClick={() => handleDownloadPdf("booklet")}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800 active:scale-95 disabled:opacity-50 sm:w-auto"
                   >
                     {isGeneratingPdf ? (
                       <Loader2 className="size-3.5 animate-spin text-cyan-400" />
@@ -1379,7 +1379,7 @@ export function OverviewModule({
                           Professional Paket
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 hidden text-xs text-slate-500 sm:block">
                         Bu özellik mevcut paketinizde kilitli. Sunum oluşturmak için Professional Pakete yükseltin.
                       </p>
                     </div>
@@ -1392,7 +1392,7 @@ export function OverviewModule({
                       router.push("/app/packages");
                     }}
                     data-testid="locked-web-presentation-cta"
-                    className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0b1f4d] to-[#1e3a78] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition group-hover:brightness-110 active:scale-95"
+                    className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0b1f4d] to-[#1e3a78] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition group-hover:brightness-110 active:scale-95 sm:w-auto"
                   >
                     <Lock className="size-3.5 text-amber-300" />
                     <span>Sunum Oluştur · Paketi Yükselt</span>
@@ -1408,13 +1408,13 @@ export function OverviewModule({
                     <Globe className="size-5" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h4 className="text-sm font-bold text-slate-900">İnteraktif Web Sunumu</h4>
                       <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
                         Şifresiz Doğrudan Erişim
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="hidden text-xs text-slate-500 sm:block">
                       Hastaya özel 3D tedavi simülasyonu ve mobil deneyim
                     </p>
                   </div>
@@ -1426,7 +1426,7 @@ export function OverviewModule({
                       type="button"
                       disabled={isPending}
                       onClick={handleCreateLink}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
+                      className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800 active:scale-95 disabled:opacity-50 sm:w-auto"
                     >
                       {isPending ? (
                         <>
@@ -1558,10 +1558,10 @@ export function OverviewModule({
           onClick={() => setShowConfirmLock(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-slate-900 text-white ring-8 ring-slate-100 mb-4">
+            <div className="mb-4 hidden size-11 items-center justify-center rounded-2xl bg-slate-900 text-white ring-8 ring-slate-100 sm:flex">
               <FileCheck2 className="size-5" />
             </div>
 
@@ -1614,12 +1614,12 @@ export function OverviewModule({
               </div>
             )}
 
-            <div className="mt-5 flex items-center justify-end gap-2.5">
+            <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
               <button
                 type="button"
                 disabled={isLocking}
                 onClick={() => setShowConfirmLock(false)}
-                className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition"
+                className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 sm:w-auto sm:py-2"
               >
                 Vazgeç
               </button>
@@ -1627,7 +1627,7 @@ export function OverviewModule({
                 type="button"
                 disabled={isLocking}
                 onClick={handleLockAndGenerate}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 disabled:opacity-50 transition active:scale-98"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800 active:scale-98 disabled:opacity-50 sm:w-auto sm:py-2"
               >
                 {isLocking ? (
                   <>
@@ -1728,11 +1728,11 @@ export function OverviewModule({
 
             {/* 1. Link ve Kopyala Kısmı */}
             <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Sunum Bağlantısı
                 </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                <span className="hidden rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 sm:inline-block">
                   Şifresiz Doğrudan Erişim
                 </span>
               </div>
@@ -1786,19 +1786,19 @@ export function OverviewModule({
                 Paylaşım Kanalları
               </span>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                 {/* WhatsApp */}
                 <button
                   type="button"
                   onClick={() => {
                     window.open(whatsappUrl, "_blank");
                   }}
-                  className="group flex flex-col items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 hover:border-emerald-300 p-4 transition cursor-pointer text-center shadow-2xs"
+                  className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50/50 p-2.5 text-center shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-50 sm:p-4"
                 >
-                  <div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-2xs group-hover:scale-105 transition-transform">
-                    <WhatsAppIcon className="size-6" />
+                  <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-2xs transition-transform group-hover:scale-105 sm:size-11 sm:rounded-2xl">
+                    <WhatsAppIcon className="size-5 sm:size-6" />
                   </div>
-                  <div className="mt-2.5 font-bold text-xs text-slate-900">WhatsApp</div>
+                  <div className="mt-1.5 text-[11px] font-bold text-slate-900 sm:mt-2.5 sm:text-xs">WhatsApp</div>
                 </button>
 
                 {/* Instagram */}
@@ -1812,30 +1812,30 @@ export function OverviewModule({
                     } catch (err) { }
                     window.open("https://www.instagram.com/direct/inbox/", "_blank");
                   }}
-                  className="group flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/50 hover:bg-rose-50 hover:border-rose-300 p-4 transition cursor-pointer text-center shadow-2xs"
+                  className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/50 p-2.5 text-center shadow-2xs transition hover:border-rose-300 hover:bg-rose-50 sm:p-4"
                 >
-                  <div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white shadow-2xs group-hover:scale-105 transition-transform">
-                    <InstagramIcon className="size-6" />
+                  <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white shadow-2xs transition-transform group-hover:scale-105 sm:size-11 sm:rounded-2xl">
+                    <InstagramIcon className="size-5 sm:size-6" />
                   </div>
-                  <div className="mt-2.5 font-bold text-xs text-slate-900">Instagram</div>
+                  <div className="mt-1.5 text-[11px] font-bold text-slate-900 sm:mt-2.5 sm:text-xs">Instagram</div>
                 </button>
 
                 {/* QR Kod */}
                 <button
                   type="button"
                   onClick={() => setShowQrInline((prev) => !prev)}
-                  className={`group flex flex-col items-center justify-center rounded-2xl border p-4 transition cursor-pointer text-center shadow-2xs ${showQrInline
+                  className={`group flex cursor-pointer flex-col items-center justify-center rounded-2xl border p-2.5 text-center shadow-2xs transition sm:p-4 ${showQrInline
                       ? "border-slate-900 bg-slate-900 text-white"
                       : "border-slate-200 bg-slate-50/60 hover:bg-slate-100/80 text-slate-900"
                     }`}
                 >
                   <div
-                    className={`flex size-11 items-center justify-center rounded-2xl shadow-2xs group-hover:scale-105 transition-transform ${showQrInline ? "bg-white text-slate-900" : "bg-slate-800 text-white"
+                    className={`flex size-9 items-center justify-center rounded-xl shadow-2xs transition-transform group-hover:scale-105 sm:size-11 sm:rounded-2xl ${showQrInline ? "bg-white text-slate-900" : "bg-slate-800 text-white"
                       }`}
                   >
-                    <QrCode className="size-6" />
+                    <QrCode className="size-5 sm:size-6" />
                   </div>
-                  <div className={`mt-2.5 font-bold text-xs ${showQrInline ? "text-white" : "text-slate-900"}`}>
+                  <div className={`mt-1.5 text-[11px] font-bold sm:mt-2.5 sm:text-xs ${showQrInline ? "text-white" : "text-slate-900"}`}>
                     QR Kod
                   </div>
                 </button>
@@ -1865,7 +1865,7 @@ export function OverviewModule({
       )}
       {/* Paylaşım Toast Bildirimi */}
       {shareToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 text-white px-4 py-3 text-xs font-bold shadow-2xl animate-in slide-in-from-bottom duration-200">
+        <div className="fixed bottom-4 left-4 right-4 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-2xl animate-in slide-in-from-bottom duration-200 sm:bottom-6 sm:left-auto sm:right-6">
           <Check className="size-4 text-emerald-400" />
           <span>{shareToast}</span>
         </div>

@@ -108,6 +108,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
   const [statusMessage, setStatusMessage] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
 
   const photoInputId = useId();
   const nameInputRef = useRef<HTMLInputElement | null>(null);
@@ -287,7 +288,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
             </div>
           ) : saveStatus !== "idle" ? (
             <div
-              className={`inline-flex h-9 max-w-[260px] items-center gap-1.5 truncate rounded-xl px-3 text-xs font-semibold ${
+              className={`inline-flex h-9 max-w-[140px] items-center gap-1.5 truncate rounded-xl px-3 text-xs font-semibold sm:max-w-[260px] ${
                 saveStatus === "success"
                   ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
                   : "bg-rose-50 text-rose-800 ring-1 ring-rose-200/80"
@@ -305,15 +306,17 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
           <button
             type="button"
             onClick={handleAddDoctor}
-            className="tp-btn tp-btn-primary inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-4 text-xs font-semibold text-white shadow-md shadow-[#0b1f4d]/20"
+            aria-label="Yeni Hekim"
+            title="Yeni Hekim"
+            className="tp-btn tp-btn-primary inline-flex size-10 cursor-pointer items-center justify-center rounded-xl bg-[#0b1f4d] text-xs font-semibold text-white shadow-md shadow-[#0b1f4d]/20 sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
           >
-            <Plus className="size-4" />
-            <span>Yeni Hekim</span>
+            <Plus className="size-5 sm:size-4" />
+            <span className="hidden sm:inline">Yeni Hekim</span>
           </button>
         </div>
       </PageHeaderPortal>
 
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] sm:rounded-[2.25rem] lg:min-h-0">
         {doctors.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
             <div className="flex size-16 items-center justify-center rounded-2xl bg-slate-50 text-slate-400 ring-1 ring-slate-900/[0.05]">
@@ -337,14 +340,14 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)]">
             {/* Sol liste: Hekimler */}
-            <aside className="flex flex-col border-b border-slate-100 bg-slate-50/40 p-4 lg:min-h-0 lg:border-b-0 lg:border-r lg:p-5">
-              <div className="mb-3 flex items-center justify-between px-1">
+            <aside className="flex flex-col border-b border-slate-100 bg-slate-50/40 px-4 py-3 lg:min-h-0 lg:border-b-0 lg:border-r lg:p-5">
+              <div className="mb-2 flex items-center justify-between px-0.5 lg:mb-3 lg:px-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Klinik Hekimleri ({doctors.length})
                 </p>
               </div>
 
-              <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-1 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:pb-0">
+              <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-1 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:px-0 lg:pb-0">
                 {doctors.map((doc, idx) => {
                   const active = selectedDoctor?._id === doc._id;
                   const photoUrl = getMediaUrl(doc.photoKey);
@@ -353,23 +356,26 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                       key={doc._id}
                       type="button"
                       onClick={() => setSelectedId(doc._id)}
-                      className={`group flex min-w-[200px] shrink-0 cursor-pointer items-center gap-3 rounded-2xl p-3 text-left transition lg:min-w-0 lg:w-full ${
+                      className={`group flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl px-3.5 py-2 text-left transition lg:w-full lg:gap-3 lg:p-3 ${
                         active
                           ? "bg-[#0b1f4d] text-white shadow-[0_10px_24px_-14px_rgba(11,31,77,0.55)]"
-                          : "bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.05] hover:bg-slate-50"
+                          : "bg-white text-[#0b1f4d] ring-1 ring-slate-900/[0.06] hover:bg-slate-50"
                       }`}
                     >
                       <div
-                        className={`flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full ${
+                        className={`hidden size-11 shrink-0 items-center justify-center overflow-hidden rounded-full lg:flex ${
                           active
                             ? "bg-white/15 ring-1 ring-white/20"
                             : "bg-slate-100 ring-1 ring-slate-900/[0.05]"
                         }`}
                       >
-                        {photoUrl ? (
+                        {photoUrl && !failedPhotos[photoUrl] ? (
                           <img
                             src={photoUrl}
                             alt={doc.name || "Hekim"}
+                            onError={() =>
+                              setFailedPhotos((prev) => ({ ...prev, [photoUrl]: true }))
+                            }
                             className="size-full object-cover"
                           />
                         ) : (
@@ -380,7 +386,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold">
+                          <span className="max-w-[130px] truncate text-xs font-semibold sm:text-sm lg:max-w-none">
                             {doc.name.trim() || "Yeni Hekim"}
                           </span>
                           {idx === 0 ? (
@@ -396,7 +402,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                           ) : null}
                         </div>
                         <p
-                          className={`mt-0.5 truncate text-xs ${
+                          className={`mt-0.5 hidden truncate text-xs lg:block ${
                             active ? "text-white/70" : "text-slate-400"
                           }`}
                         >
@@ -422,47 +428,47 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
             {selectedDoctor ? (
               <div
                 key={selectedDoctor._id}
-                className="tp-panel-enter flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-6 py-6 sm:px-8"
+                className="tp-panel-enter flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-4 py-4 sm:px-8 sm:py-6"
               >
                 <div className="mx-auto w-full max-w-3xl space-y-6">
                   {/* Üst aksiyon satırı */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                    <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4 sm:flex-wrap sm:gap-3">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <h2 className="truncate text-lg font-bold text-[#0b1f4d]">
                           {selectedDoctor.name.trim() || "Yeni Hekim"}
                         </h2>
                         {selectedIndex === 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-amber-200/70">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-amber-200/70">
                             <Star className="size-3 fill-amber-500 text-amber-500" />
                             Ana Hekim
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-400">
+                      <p className="mt-0.5 hidden text-xs text-slate-400 sm:block">
                         {selectedIndex === 0
                           ? "PDF raporlarında ve varsayılan imza alanında birincil hekim olarak görünür."
                           : "Klinik ekibindeki bu hekime ait özel bilgiler."}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       {selectedIndex > 0 ? (
                         <button
                           type="button"
                           onClick={() => handleMakePrimary(selectedDoctor._id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80 transition hover:bg-amber-100/70"
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80 transition hover:bg-amber-100/70 sm:px-3 sm:py-2"
                         >
-                          <Star className="size-3.5" />
+                          <Star className="size-3.5 shrink-0" />
                           Ana Hekim Yap
                         </button>
                       ) : null}
                       <button
                         type="button"
                         onClick={() => handleDeleteDoctor(selectedDoctor._id)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 ring-1 ring-rose-200/70 transition hover:bg-rose-100/70"
+                        className="hidden cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 ring-1 ring-rose-200/70 transition hover:bg-rose-100/70 sm:inline-flex"
                       >
-                        <Trash2 className="size-3.5" />
+                        <Trash2 className="size-3.5 shrink-0" />
                         Hekimi Sil
                       </button>
                     </div>
@@ -537,10 +543,17 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                     {/* Portre fotoğrafı */}
                     <div className="md:col-span-2 flex flex-col items-center gap-4 rounded-[1.75rem] bg-slate-50/70 p-5 ring-1 ring-slate-900/[0.04] sm:flex-row">
                       <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-slate-900/[0.06]">
-                        {selectedDoctor.photoKey ? (
+                        {selectedDoctor.photoKey &&
+                        !failedPhotos[getMediaUrl(selectedDoctor.photoKey)!] ? (
                           <img
                             src={getMediaUrl(selectedDoctor.photoKey)!}
                             alt={selectedDoctor.name || "Hekim"}
+                            onError={() => {
+                              const url = getMediaUrl(selectedDoctor.photoKey);
+                              if (url) {
+                                setFailedPhotos((prev) => ({ ...prev, [url]: true }));
+                              }
+                            }}
                             className="size-full object-cover"
                           />
                         ) : (
@@ -551,7 +564,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                         <p className="text-sm font-semibold text-[#0b1f4d]">
                           Portre fotoğrafı
                         </p>
-                        <p className="text-xs text-slate-400">
+                        <p className="hidden text-xs text-slate-400 sm:block">
                           Bu hekimin profil ve PDF hekim kartında görünür
                         </p>
                       </div>
@@ -593,6 +606,17 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                       Bu hekimin kaydedilmesi için en azından hekim adını girin.
                     </p>
                   ) : null}
+
+                  <div className="border-t border-slate-100 pt-4 sm:hidden">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDoctor(selectedDoctor._id)}
+                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-rose-50 px-4 text-xs font-bold text-rose-700 ring-1 ring-rose-200/70 transition hover:bg-rose-100/70"
+                    >
+                      <Trash2 className="size-4 shrink-0" />
+                      Hekimi Sil
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : null}

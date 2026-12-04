@@ -83,11 +83,11 @@ export function StandaloneSimulationClient({
   }, [playlist.clips]);
 
   return (
-    <main className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col">
-      <header className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
-        <div className="flex items-center gap-2.5 text-cyan-400 font-bold text-xs sm:text-sm uppercase tracking-wider">
-          <Sparkles className="size-4 text-cyan-400 shrink-0" />
-          <span>3D Parametrik Çene &amp; Diş Simülasyonu</span>
+    <main className="flex min-h-dvh w-full flex-col bg-slate-950 text-slate-100">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-6 sm:py-3.5">
+        <div className="flex min-w-0 items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-cyan-400 sm:text-sm">
+          <Sparkles className="size-4 shrink-0 text-cyan-400" />
+          <span className="truncate">3D Parametrik Çene &amp; Diş Simülasyonu</span>
         </div>
       </header>
 

@@ -119,7 +119,7 @@ function FieldErrorText({ error }: { readonly error?: string }) {
 }
 
 function inputClassName(hasError: boolean, extra = "py-3 font-medium"): string {
-  return `w-full rounded-xl border ${extra} pr-4 pl-11 text-sm text-slate-900 transition-all placeholder:text-slate-400 focus:bg-white focus:outline-hidden ${
+  return `w-full rounded-xl border ${extra} pr-4 pl-11 text-base text-slate-900 transition-all placeholder:text-slate-400 focus:bg-white focus:outline-hidden md:text-sm ${
     hasError
       ? "border-rose-300 bg-rose-50/40 focus:border-rose-500 focus:ring-3 focus:ring-rose-500/15"
       : "border-slate-200 bg-slate-50/80 focus:border-blue-600 focus:ring-3 focus:ring-blue-500/15"
@@ -481,13 +481,23 @@ export function AuthSliderCard({
         isActive ? "active" : ""
       }`}
     >
-      {/* Mobil Görünüm İçin Üst Sekme Anahtarı */}
-      <div className="flex items-center justify-center pt-6 md:hidden">
+      {/* Mobil Görünüm İçin Marka + Üst Sekme Anahtarı */}
+      <div className="flex flex-col items-center gap-3 pt-[max(1.5rem,env(safe-area-inset-top))] md:hidden">
+        <Link
+          href="/"
+          aria-label="Treatment+ Ana Sayfa"
+          className="inline-flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900"
+        >
+          <Mark className="size-6" />
+          <span>
+            Treatment<span className="text-blue-600">+</span>
+          </span>
+        </Link>
         <div className="flex rounded-2xl border border-slate-200/80 bg-white p-1 shadow-xs">
           <button
             type="button"
             onClick={() => setIsActive(false)}
-            className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
+            className={`cursor-pointer rounded-xl px-4 py-2.5 text-xs font-semibold transition-all ${
               !isActive
                 ? "bg-[#172647] text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -498,7 +508,7 @@ export function AuthSliderCard({
           <button
             type="button"
             onClick={() => setIsActive(true)}
-            className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
+            className={`cursor-pointer rounded-xl px-4 py-2.5 text-xs font-semibold transition-all ${
               isActive
                 ? "bg-[#172647] text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -513,7 +523,7 @@ export function AuthSliderCard({
           KAYIT OL FORMU (Sign-Up Container)
           ============================================================ */}
       <div
-        className={`form-container sign-up-container flex flex-1 flex-col justify-center px-6 py-10 transition-all duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] md:absolute md:top-0 md:left-0 md:h-full md:w-1/2 md:px-16 lg:px-24 ${
+        className={`form-container sign-up-container flex flex-1 flex-col justify-center px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] transition-all duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] sm:px-6 sm:py-10 md:absolute md:top-0 md:left-0 md:h-full md:w-1/2 md:overflow-y-auto md:px-16 lg:px-24 ${
           isActive
             ? "relative z-20 opacity-100 md:translate-x-full"
             : "hidden opacity-0 md:pointer-events-none md:z-10 md:flex md:translate-x-0"
@@ -848,7 +858,7 @@ export function AuthSliderCard({
           GİRİŞ YAP FORMU (Sign-In Container)
           ============================================================ */}
       <div
-        className={`form-container sign-in-container flex flex-1 flex-col justify-center px-6 py-10 transition-all duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] md:absolute md:top-0 md:left-0 md:z-20 md:h-full md:w-1/2 md:px-16 lg:px-24 ${
+        className={`form-container sign-in-container flex flex-1 flex-col justify-center px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] transition-all duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] sm:px-6 sm:py-10 md:absolute md:top-0 md:left-0 md:z-20 md:h-full md:w-1/2 md:overflow-y-auto md:px-16 lg:px-24 ${
           isActive
             ? "hidden opacity-0 md:pointer-events-none md:flex md:translate-x-full"
             : "relative opacity-100 md:translate-x-0"
@@ -989,7 +999,7 @@ export function AuthSliderCard({
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between text-xs">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
             <label className="inline-flex cursor-pointer items-center gap-2 text-slate-600 select-none">
               <input
                 type="checkbox"

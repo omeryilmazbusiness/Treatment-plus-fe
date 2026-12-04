@@ -120,7 +120,7 @@ export function RegisterForm() {
   );
 
   const inputCls = (hasErr: boolean) =>
-    `mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition-all focus:bg-white focus:outline-hidden ${
+    `mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-base text-slate-900 shadow-xs transition-all focus:bg-white focus:outline-hidden md:text-sm ${
       hasErr
         ? "border-rose-300 bg-rose-50/40 focus:border-rose-500 focus:ring-3 focus:ring-rose-500/15"
         : "border-slate-200 bg-white focus:border-blue-600 focus:ring-3 focus:ring-blue-500/15"

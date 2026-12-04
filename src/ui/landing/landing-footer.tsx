@@ -22,7 +22,7 @@ export function LandingFooter({
 }: LandingFooterProps) {
   return (
     <footer className="border-t border-white/10 bg-[#070a14] text-slate-400">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 pt-12 pb-[max(3.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-14">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <div className="flex items-center gap-3">
@@ -77,7 +77,9 @@ export function LandingFooter({
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone aria-hidden="true" className="h-4 w-4 shrink-0 text-sky-300" />
-                <span dir="ltr">{contact.phone}</span>
+                <a href={`tel:${contact.phone.replace(/[^0-9+]/g, "")}`} dir="ltr" className={LINK}>
+                  {contact.phone}
+                </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />

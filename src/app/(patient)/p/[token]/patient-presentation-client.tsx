@@ -937,7 +937,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         className="sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b transition-all"
         style={{ borderColor: webTheme.cardBorder }}
       >
-        <div className="max-w-4xl mx-auto px-3 sm:px-6 min-h-[56px] sm:min-h-[60px] py-2 sm:py-2.5 flex items-center justify-between gap-2.5 sm:gap-3">
+        <div className="mx-auto flex h-[56px] max-w-4xl items-center justify-between gap-2.5 px-3 sm:h-[60px] sm:gap-3 sm:px-6">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             {clinic?.logo_key ? (
               <img
@@ -993,10 +993,10 @@ export function PatientPresentationClient({ data, token }: Props) {
                   rel="noreferrer"
                   onClick={() => handleTrackCTA("whatsapp_header")}
                   aria-label={copy.whatsappCta}
-                  className="hidden xl:inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition active:scale-95"
+                  className="inline-flex size-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 xl:h-9 xl:w-auto xl:px-3"
                 >
-                  <MessageCircle className="size-3.5" />
-                  <span>{copy.whatsappCta}</span>
+                  <MessageCircle className="size-4 xl:size-3.5" />
+                  <span className="hidden xl:inline">{copy.whatsappCta}</span>
                 </a>
               )}
             </div>
@@ -1164,7 +1164,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 >
                   {copy.kpiTotal}
                 </span>
-                <p className="mt-1 text-[13px] sm:text-base font-extrabold tabular-nums whitespace-nowrap">
+                <p className="mt-1 truncate text-xs font-extrabold tabular-nums sm:text-base">
                   {formatCurrency(plan?.totals_grand, plan?.currency, locale)}
                 </p>
               </div>
@@ -2296,7 +2296,7 @@ export function PatientPresentationClient({ data, token }: Props) {
           <form
             onSubmit={handleAcceptSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4"
+            className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
@@ -2359,7 +2359,7 @@ export function PatientPresentationClient({ data, token }: Props) {
           }}
         >
           <div className="relative w-full h-[100dvh] sm:h-auto sm:max-w-6xl sm:max-h-[94dvh] rounded-none sm:rounded-3xl bg-slate-950 sm:border border-slate-800 flex flex-col overflow-hidden shadow-2xl">
-            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-800 bg-slate-950/95 shrink-0">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
               <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs sm:text-sm uppercase tracking-wider min-w-0">
                 <Sparkles className="size-4 text-cyan-400 shrink-0" />
                 <span className="truncate">{copy.simModalTitle}</span>

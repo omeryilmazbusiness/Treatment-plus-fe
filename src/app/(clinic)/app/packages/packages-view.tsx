@@ -154,11 +154,11 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
           </h1>
         </div>
 
-        {/* Aylık / Yıllık / Ek Paketler Geçiş */}
+        {/* Aylık / Yıllık / Ek Paketler Geçiş (Masaüstü üst barda) */}
         <div
           role="tablist"
           aria-label="Paket ve ek kredi sekmeleri"
-          className="inline-flex shrink-0 rounded-2xl bg-slate-100 p-1 ring-1 ring-slate-900/[0.04]"
+          className="hidden shrink-0 rounded-2xl bg-slate-100 p-1 ring-1 ring-slate-900/[0.04] sm:inline-flex"
         >
           <button
             type="button"
@@ -269,7 +269,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-2.5 ring-1 ring-slate-900/[0.04]">
+          <div className="hidden items-center gap-3 rounded-2xl bg-slate-50 px-4 py-2.5 ring-1 ring-slate-900/[0.04] sm:flex">
             <Coins className="size-4 text-[#0b1f4d]" strokeWidth={2.1} />
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -303,11 +303,87 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
         </div>
       )}
 
+      {/* Mobil: Aylık / Yıllık / Ek Paketler Geçiş (Paket kartlarının hemen üstünde) */}
+      <div
+        role="tablist"
+        aria-label="Paket ve ek kredi sekmeleri"
+        className="flex w-full rounded-2xl bg-white p-1.5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.16)] ring-1 ring-slate-900/[0.05] sm:hidden"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "month"}
+          onClick={() => {
+            setFeedback(null);
+            setActiveTab("month");
+          }}
+          className={`flex-1 cursor-pointer whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition ${
+            activeTab === "month"
+              ? "bg-[#0b1f4d] text-white shadow-xs"
+              : "text-slate-500 hover:text-[#0b1f4d]"
+          }`}
+        >
+          Aylık
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "year"}
+          onClick={() => {
+            setFeedback(null);
+            setActiveTab("year");
+          }}
+          className={`flex-1 cursor-pointer whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition ${
+            activeTab === "year"
+              ? "bg-[#0b1f4d] text-white shadow-xs"
+              : "text-slate-500 hover:text-[#0b1f4d]"
+          }`}
+        >
+          Yıllık
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "addons"}
+          onClick={() => {
+            setFeedback(null);
+            setActiveTab("addons");
+          }}
+          className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition ${
+            activeTab === "addons"
+              ? "bg-[#0b1f4d] text-white shadow-xs"
+              : "text-slate-500 hover:text-[#0b1f4d]"
+          }`}
+        >
+          <Zap className="size-3.5 shrink-0 text-amber-400" strokeWidth={2.3} />
+          <span>Ek Paketler</span>
+        </button>
+      </div>
+
       {activeTab === "addons" ? (
         <section data-testid="addons-panel" className="space-y-5">
           {/* Bilgi bandı */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/90 px-5 py-4 shadow-xs">
-            <div className="flex items-start gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-xs sm:gap-3 sm:px-5 sm:py-4">
+            {/* Mobil sade görünüm */}
+            <div className="flex w-full items-center justify-between gap-2 sm:hidden">
+              <div className="min-w-0">
+                <h2 className="text-xs font-extrabold text-[#0b1f4d]">
+                  Tek Seferlik Ek Kredi
+                </h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Yalnızca bu ay geçerlidir, yenilenmez.
+                </p>
+              </div>
+              {!isFree && subscription && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                  <CalendarClock className="size-3 text-[#0b1f4d]" />
+                  {Math.max(0, subscription.usageDaysRemaining)} gün
+                </span>
+              )}
+            </div>
+
+            {/* Masaüstü görünüm (değişmedi) */}
+            <div className="hidden items-start gap-3 sm:flex">
               <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
                 <CalendarClock className="size-4.5" strokeWidth={2.1} />
               </span>
@@ -321,7 +397,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
               </div>
             </div>
             {!isFree && subscription && (
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-600">
+              <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-600 sm:inline-flex">
                 <CalendarClock className="size-3.5 text-[#0b1f4d]" />
                 Bu dönem kalan: {Math.max(0, subscription.usageDaysRemaining)} gün
               </span>
@@ -341,7 +417,7 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
                   key={pack.id}
                   data-testid={`addon-${pack.id}`}
                   aria-disabled={isFree || undefined}
-                  className={`relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] p-6 transition ${
+                  className={`relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 transition sm:p-6 ${
                     isFree
                       ? "bg-white/75 text-[#0b1f4d] opacity-60 saturate-50 shadow-xs ring-1 ring-slate-200/80"
                       : pack.popular

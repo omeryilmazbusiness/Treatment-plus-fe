@@ -1161,34 +1161,34 @@ export function SimulationModule({
             />
           </div>
 
-          <div className="rounded-[1.5rem] bg-white/80 p-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl sm:p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-              <div className="flex w-full sm:w-auto sm:flex-1 min-w-0 items-center gap-2">
-                <span className="flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d] text-white">
+          <div className="rounded-[1.5rem] bg-white/80 p-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+                <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d] text-white sm:flex">
                   <Play className="size-3.5" strokeWidth={2.2} />
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:block">
                   <p
-                    className="text-[11px] font-medium tabular-nums text-slate-400"
+                    className="order-2 shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-slate-500 sm:order-none sm:rounded-none sm:bg-transparent sm:p-0 sm:font-medium sm:text-slate-400"
                     suppressHydrationWarning
                   >
                     {currentStageIndex + 1}/{stages.length}
                   </p>
-                  <p className="truncate text-xs sm:text-sm font-semibold text-[#0b1f4d]">
+                  <p className="order-1 truncate text-xs font-semibold text-[#0b1f4d] sm:order-none sm:text-sm">
                     {activeStage.stageName}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:gap-1">
                 <button
                   type="button"
                   onClick={handleRestart}
                   disabled={currentStageIndex === 0 && !isRecording}
-                  className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35"
+                  className="tp-icon-btn hidden size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35 sm:flex"
                   title="Başa dön"
                 >
-                  <RotateCcw className="size-3.5" strokeWidth={1.9} />
+                  <RotateCcw className="size-4 sm:size-3.5" strokeWidth={1.9} />
                 </button>
                 <button
                   type="button"
@@ -1197,7 +1197,7 @@ export function SimulationModule({
                   className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35"
                   title="Önceki"
                 >
-                  <SkipBack className="size-3.5" strokeWidth={1.9} />
+                  <SkipBack className="size-4 sm:size-3.5" strokeWidth={1.9} />
                 </button>
                 <button
                   type="button"
@@ -1218,19 +1218,19 @@ export function SimulationModule({
                   className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35"
                   title="Sonraki"
                 >
-                  <SkipForward className="size-3.5" strokeWidth={1.9} />
+                  <SkipForward className="size-4 sm:size-3.5" strokeWidth={1.9} />
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <div className="flex items-center gap-0.5 rounded-xl bg-slate-50 p-1">
+              <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-1.5">
+                <div className="flex flex-1 items-center gap-0.5 rounded-xl bg-slate-50 p-1 sm:flex-none">
                   {[0.5, 1, 1.5, 2].map((spd) => (
                     <button
                       key={spd}
                       type="button"
                       disabled={isRecording}
                       onClick={() => setPlaybackSpeed(spd)}
-                      className={`rounded-lg px-2 py-1 text-[11px] font-semibold tabular-nums transition disabled:opacity-40 ${
+                      className={`flex-1 rounded-lg px-1.5 py-1 text-[11px] font-semibold tabular-nums transition disabled:opacity-40 sm:flex-none sm:px-2 ${
                         playbackSpeed === spd
                           ? "bg-white text-[#0b1f4d] shadow-sm"
                           : "text-slate-400 hover:text-[#0b1f4d]"
@@ -1243,7 +1243,7 @@ export function SimulationModule({
                 <button
                   type="button"
                   onClick={handleExportVideo}
-                  className={`tp-icon-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition ${
+                  className={`tp-icon-btn inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition sm:px-2.5 ${
                     isRecording
                       ? "bg-rose-50 text-rose-600"
                       : "bg-[#0b1f4d] text-white"
@@ -1265,7 +1265,7 @@ export function SimulationModule({
               </div>
             </div>
 
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-2.5 space-y-1 sm:mt-3 sm:space-y-1.5">
               <div className="flex items-center justify-between px-0.5 font-mono text-[10px] text-slate-400">
                 <span>{formatTime(currentTime)}</span>
                 <span>{formatTime(stageTimeline.totalDuration)}</span>
@@ -1328,7 +1328,7 @@ export function SimulationModule({
             }
             onToggle={() => setCalendarOpen((v) => !v)}
           >
-            <div className="max-h-[640px] space-y-3 overflow-y-auto pr-0.5">
+            <div className="max-h-[340px] space-y-3 overflow-y-auto pr-0.5 lg:max-h-[640px]">
               {Object.entries(groupedStages).map(([visitTitle, vStages]) => (
                 <div key={visitTitle} className="space-y-1">
                   <div className="flex items-center gap-1.5 px-1">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -78,6 +79,18 @@ function formatPlanDate(iso?: string): string {
   }).format(d);
 }
 
+function formatPlanDateNumeric(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("tr-TR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Europe/Istanbul",
+  }).format(d);
+}
+
 function ActionButton({
   icon: Icon,
   label,
@@ -93,14 +106,16 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className={`tp-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-5 text-sm font-semibold ${
+      aria-label={label}
+      title={label}
+      className={`tp-btn inline-flex size-10 cursor-pointer items-center justify-center rounded-xl text-xs font-semibold sm:h-11 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm ${
         primary
           ? "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25 hover:bg-[#132a5c]"
-          : "text-[#0b1f4d] hover:bg-slate-50"
+          : "bg-slate-100/80 text-[#0b1f4d] hover:bg-slate-100 sm:bg-transparent sm:hover:bg-slate-50"
       }`}
     >
       <Icon className="size-5" strokeWidth={1.8} />
-      <span>{label}</span>
+      <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }
@@ -123,14 +138,16 @@ function TabButton({
       type="button"
       role="tab"
       aria-selected={active}
+      aria-label={label}
+      title={label}
       onClick={onClick}
-      className={`tp-tab -mb-px inline-flex cursor-pointer items-center gap-2.5 border-b-2 pb-4 text-base font-semibold ${active
+      className={`tp-tab -mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 pb-3 text-sm font-semibold sm:gap-2.5 sm:pb-4 sm:text-base ${active
         ? "border-[#0b1f4d] text-[#0b1f4d]"
         : "border-transparent text-slate-400 hover:text-slate-700"
         }`}
     >
       <Icon className="size-5" strokeWidth={1.9} />
-      <span>{label}</span>
+      <span className="hidden sm:inline">{label}</span>
       <span className={`text-sm font-bold tabular-nums ${active ? "text-[#0b1f4d]" : "text-slate-400"}`}>
         {count}
       </span>
@@ -337,7 +354,7 @@ export function DashboardClient({
           </h1>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
           <SetupProgressChip
             percent={setupPercent}
             doneCount={setupDone}
@@ -360,18 +377,18 @@ export function DashboardClient({
         </div>
       </PageHeaderPortal>
 
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] sm:rounded-[2.25rem] lg:min-h-0">
 
         {/* ORTA: PLANLAR / TASLAKLAR / HASTALAR + LİMİT KARTI */}
         <div className="relative grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]">
           {/* Planlar, Taslaklar & Hastalar */}
-          <div className="flex min-h-[360px] min-w-0 flex-col px-6 py-6 sm:px-8 lg:col-span-8 lg:min-h-0 lg:overflow-x-clip lg:py-5">
+          <div className="flex min-h-[360px] min-w-0 flex-col px-4 py-4 sm:px-8 sm:py-6 lg:col-span-8 lg:min-h-0 lg:overflow-x-clip lg:py-5">
             <div
               role="tablist"
               aria-label="Planlar ve Hastalar"
-              className="flex items-center justify-between gap-4 border-b border-slate-100"
+              className="no-scrollbar flex items-center justify-between gap-3 overflow-x-auto border-b border-slate-100 sm:gap-4"
             >
-              <div className="flex items-center gap-6 sm:gap-8">
+              <div className="flex shrink-0 items-center gap-4 sm:gap-8">
                 <TabButton
                   active={activeTab === "plans"}
                   icon={FileText}
@@ -401,14 +418,16 @@ export function DashboardClient({
               <>
                 <div className="mt-4 flex items-center gap-2">
                   <div className="relative min-w-0 flex-1">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 sm:left-3.5" />
                     <input
                       type="search"
                       aria-label="Hasta ara"
-                      placeholder="Hasta adı veya telefon ara…"
+                      placeholder="Hasta ara…"
                       value={patientSearch}
                       onChange={(e) => setPatientSearch(e.target.value)}
-                      className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
+                      className={`h-11 w-full rounded-2xl bg-slate-50 pl-9 text-xs text-[#0b1f4d] placeholder:text-slate-500 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20 sm:pl-10 sm:pr-9 sm:text-sm sm:placeholder:text-slate-400 ${
+                        patientSearch ? "pr-8" : "pr-3"
+                      }`}
                     />
                     {patientSearch && (
                       <button
@@ -469,18 +488,18 @@ export function DashboardClient({
                     filteredPatients.map((pat) => (
                       <div
                         key={pat.id}
-                        className="tp-card flex min-w-0 items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04]"
+                        className="tp-card flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-white px-3.5 py-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04] sm:gap-4 sm:px-4 sm:py-3.5"
                       >
                         <div className="flex min-w-0 items-center gap-3.5">
-                          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-bold tracking-wide text-[#0b1f4d]">
+                          <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-bold tracking-wide text-[#0b1f4d] sm:flex">
                             {getInitials(pat.name)}
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate text-base font-semibold text-[#0b1f4d]">
+                            <p className="truncate text-sm font-semibold text-[#0b1f4d] sm:text-base">
                               {pat.name}
                             </p>
                             {(pat.contact || pat.country) && (
-                              <p className="mt-0.5 truncate text-sm text-slate-400">
+                              <p className="mt-0.5 truncate text-xs text-slate-400 sm:text-sm">
                                 {[pat.contact, pat.country].filter(Boolean).join(" · ")}
                               </p>
                             )}
@@ -506,20 +525,22 @@ export function DashboardClient({
               <>
                 <div className="mt-4 flex items-center gap-2">
                   <div className="relative min-w-0 flex-1">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 sm:left-3.5" />
                     <input
                       type="search"
                       aria-label="Plan veya hasta ara"
                       placeholder={
                         planFilter === "patient"
-                          ? "Hastaya göre ara…"
+                          ? "Hasta ara…"
                           : planFilter === "date"
-                            ? "Tarihe göre ara…"
-                            : "Hasta, plan veya tarih ara…"
+                            ? "Tarih ara…"
+                            : "Ara…"
                       }
                       value={planSearch}
                       onChange={(e) => setPlanSearch(e.target.value)}
-                      className="h-11 w-full rounded-2xl bg-slate-50 pl-10 pr-9 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20"
+                      className={`h-11 w-full rounded-2xl bg-slate-50 pl-9 text-xs text-[#0b1f4d] placeholder:text-slate-500 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20 sm:pl-10 sm:pr-9 sm:text-sm sm:placeholder:text-slate-400 ${
+                        planSearch ? "pr-8" : "pr-3"
+                      }`}
                     />
                     {planSearch && (
                       <button
@@ -625,14 +646,15 @@ export function DashboardClient({
                         patients.find((x) => x.id === p.patientId)?.name ||
                         "İsimsiz Hasta";
                       const date = formatPlanDate(p.updatedAt || p.createdAt);
+                      const numericDate = formatPlanDateNumeric(p.updatedAt || p.createdAt);
                       return (
                         <Link
                           key={p.id}
                           href={`/app/plans/${p.id}`}
-                          className="tp-card group flex min-w-0 items-center gap-4 rounded-2xl bg-white px-4 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04]"
+                          className="tp-card group flex min-w-0 items-center gap-3 rounded-2xl bg-white px-3.5 py-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/[0.04] sm:gap-4 sm:px-4 sm:py-3.5"
                         >
                           <span
-                            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${isDraft ? "bg-amber-50 text-amber-500" : "bg-emerald-50 text-emerald-500"
+                            className={`hidden size-11 shrink-0 items-center justify-center rounded-xl sm:flex ${isDraft ? "bg-amber-50 text-amber-500" : "bg-emerald-50 text-emerald-500"
                               }`}
                           >
                             {isDraft ? (
@@ -642,19 +664,29 @@ export function DashboardClient({
                             )}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-base font-semibold text-[#0b1f4d]">
+                            <p className="truncate text-sm font-semibold text-[#0b1f4d] sm:text-base">
                               {p.title || "Tedavi Planı"}
                             </p>
-                            <p className="mt-0.5 truncate text-sm text-slate-400">
+                            <p className="mt-0.5 truncate text-xs text-slate-400 sm:text-sm">
                               {patientName}
                               {date && <span className="text-slate-300"> · </span>}
-                              {date}
+                              {date && (
+                                <>
+                                  <span className="tabular-nums sm:hidden">{numericDate}</span>
+                                  <span className="hidden sm:inline">{date}</span>
+                                </>
+                              )}
                             </p>
                           </div>
-                          <span className="shrink-0 text-lg font-semibold tabular-nums text-[#0b1f4d]">
-                            {formatMoney(money(p.totalsGrand, p.currency))}
+                          <span className="shrink-0 text-sm font-semibold tabular-nums text-[#0b1f4d] sm:text-lg">
+                            <span className="sm:hidden">
+                              {formatMoney(money(p.totalsGrand, p.currency)).replace(/[,.]00(?=\D*$)/, "")}
+                            </span>
+                            <span className="hidden sm:inline">
+                              {formatMoney(money(p.totalsGrand, p.currency))}
+                            </span>
                           </span>
-                          <ChevronRight className="size-5 shrink-0 text-slate-300 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d]" />
+                          <ChevronRight className="hidden size-5 shrink-0 text-slate-300 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d] sm:block" />
                         </Link>
                       );
                     })
@@ -665,7 +697,7 @@ export function DashboardClient({
           </div>
 
           {/* Limit Kartı */}
-          <div className="flex min-w-0 flex-col border-t border-slate-100 p-6 sm:px-8 lg:col-span-4 lg:min-h-0 lg:border-l lg:border-slate-100 lg:border-t-0 lg:p-5">
+          <div className="flex min-w-0 flex-col border-t border-slate-100 p-4 sm:px-8 sm:py-6 lg:col-span-4 lg:min-h-0 lg:border-l lg:border-slate-100 lg:border-t-0 lg:p-5">
             <PlansCard subscription={subscription} upgradeOffer={upgradeOffer} />
           </div>
         </div>
@@ -673,7 +705,7 @@ export function DashboardClient({
         <div className="relative h-px bg-slate-100" />
 
         {/* ALT: KLİNİK */}
-        <div className="relative flex flex-col gap-3 bg-slate-50/60 px-6 py-3.5 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+        <div className="relative flex flex-col gap-3 bg-slate-50/60 px-4 py-3.5 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
             {/* Klinik Kimliği */}
             <div className="flex min-w-0 items-center gap-2.5">
@@ -711,7 +743,7 @@ export function DashboardClient({
               href="/app/clinic"
               aria-label="Profili Düzenle"
               title="Profili Düzenle"
-              className="tp-btn inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-slate-600 ring-1 ring-slate-900/[0.06] hover:text-[#0b1f4d] hover:ring-slate-900/15"
+              className="tp-btn hidden h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-slate-600 ring-1 ring-slate-900/[0.06] hover:text-[#0b1f4d] hover:ring-slate-900/15 sm:inline-flex"
             >
               <Pencil className="size-3.5" strokeWidth={1.9} />
               <span>Düzenle</span>
@@ -745,23 +777,26 @@ export function DashboardClient({
       />
 
       {/* YENİ HASTA EKLE MODALI */}
-      {showPatientModal && (
-        <div className="tp-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-xl">
-          <div className="tp-modal-enter w-full max-w-md rounded-[2rem] border border-slate-200/80 bg-white p-7 shadow-2xl shadow-slate-900/15">
+      {showPatientModal && typeof document !== "undefined"
+        ? createPortal(
+            <div className="tp-backdrop-enter fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-xl">
+          <div className="tp-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[2rem] border border-slate-200/80 bg-white p-5 shadow-2xl shadow-slate-900/15 sm:p-7">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex size-9 items-center justify-center text-[#0b1f4d]">
                   <UserPlus className="size-5" strokeWidth={1.8} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-950">Yeni Hasta Ekle</h3>
+                  <h3 className="text-lg font-bold text-slate-950">
+                    Yeni Hasta<span className="hidden sm:inline"> Ekle</span>
+                  </h3>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowPatientModal(false)}
-                className="tp-icon-btn flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="tp-icon-btn flex size-10 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 sm:size-8"
               >
                 <X className="size-4" />
               </button>
@@ -834,14 +869,24 @@ export function DashboardClient({
                   disabled={isPending}
                   className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-br from-[#0b1f4d] to-[#132a5c] px-6 py-2.5 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
                 >
-                  <span>{isPending ? "Kaydediliyor..." : "Hastayı Kaydet"}</span>
+                  <span>
+                    {isPending ? (
+                      "Kaydediliyor..."
+                    ) : (
+                      <>
+                        <span className="hidden sm:inline">Hastayı </span>Kaydet
+                      </>
+                    )}
+                  </span>
                   <Check className="size-3.5" />
                 </button>
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }

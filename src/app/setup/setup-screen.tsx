@@ -157,7 +157,7 @@ function LanguageStep({
               data-testid={`setup-lang-${g.locale}`}
               aria-pressed={active}
               className={cx(
-                "flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3.5 text-sm font-semibold transition",
+                "flex cursor-pointer items-center justify-between rounded-2xl border px-3 py-3.5 text-sm font-semibold transition sm:px-4",
                 active
                   ? "border-white/40 bg-white/15 text-white shadow-sm"
                   : "border-white/10 bg-white/[0.04] text-white/65 hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
@@ -326,7 +326,7 @@ function Flow({
 
   return (
     <>
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 pt-5 sm:px-8 sm:pt-7">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8 sm:pt-7">
         <span className="inline-flex items-center gap-2.5 text-[14px] font-semibold tracking-tight text-white/90">
           <Mark light className="size-6" />
           Treatment+

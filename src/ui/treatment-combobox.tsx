@@ -234,7 +234,7 @@ export function TreatmentCombobox({
         <div
           className={`absolute left-0 ${
             openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
-          } w-full min-w-[320px] max-w-[calc(100vw-2rem)] sm:min-w-[420px] rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl shadow-slate-900/15 backdrop-blur-xs`}
+          } w-full min-w-0 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl shadow-slate-900/15 backdrop-blur-xs sm:min-w-[420px]`}
           role="listbox"
         >
           {/* Arama Alanı */}
@@ -249,7 +249,7 @@ export function TreatmentCombobox({
                 setHighlightedIndex(0);
               }}
               placeholder="Tedavi adı veya kodu ile ara..."
-              className="w-full rounded-xl border border-slate-200/70 bg-slate-50/80 py-1.5 pl-8.5 pr-8 text-xs text-slate-900 placeholder:text-slate-400 transition hover:bg-slate-100/70 focus:border-slate-900 focus:bg-white focus:outline-hidden"
+              className="w-full rounded-xl border border-slate-200/70 bg-slate-50/80 py-1.5 pl-8.5 pr-8 text-base text-slate-900 placeholder:text-slate-400 transition hover:bg-slate-100/70 focus:border-slate-900 focus:bg-white focus:outline-hidden sm:text-xs"
             />
             {search && (
               <button
@@ -339,13 +339,18 @@ export function TreatmentCombobox({
                     <div className="flex shrink-0 items-center gap-1.5">
                       {price !== undefined && price > 0 ? (
                         <span
-                          className={`rounded-lg px-2 py-0.5 text-xs font-bold font-mono transition ${
+                          className={`rounded-lg px-2 py-0.5 text-[11px] font-bold font-mono transition sm:text-xs ${
                             isSelected
                               ? "bg-white/20 text-white"
                               : "border border-emerald-100 bg-emerald-50 text-emerald-700"
                           }`}
                         >
-                          {formatPrice(price, currency)}
+                          <span className="sm:hidden">
+                            {formatPrice(price, currency).replace(/[,.]00(?=\D*$)/, "")}
+                          </span>
+                          <span className="hidden sm:inline">
+                            {formatPrice(price, currency)}
+                          </span>
                         </span>
                       ) : (
                         <span

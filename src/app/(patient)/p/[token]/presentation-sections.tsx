@@ -451,7 +451,7 @@ export function ClinicalDiagnosisSummary({
                                   key={tooth}
                                   type="button"
                                   onClick={() => onSelectTooth(tooth)}
-                                  className={`cursor-pointer rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none transition ${
+                                  className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] font-bold leading-none transition sm:px-1.5 sm:py-0.5 ${
                                     isSelected
                                       ? "bg-white text-slate-900 ring-2 ring-slate-900/20 shadow-2xs"
                                       : "bg-white/70 hover:bg-white"
@@ -1041,7 +1041,7 @@ export function ClinicExperienceShowcase({
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:grid-cols-3 sm:gap-2.5">
             {currentContent.stats.map((st, idx) => (
               <div
                 key={idx}

@@ -68,10 +68,10 @@ export function SetupProgressChip({
       data-percent={percent}
       title="Kuruluma devam et"
       aria-label={`Kurulum yüzde ${percent} tamamlandı. Kuruluma devam et`}
-      className="tp-btn group inline-flex h-11 items-center gap-2.5 rounded-2xl bg-white/90 px-3.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur hover:shadow-[0_14px_32px_-14px_rgba(11,31,77,0.18)]"
+      className="tp-btn group inline-flex h-9 items-center gap-1.5 rounded-2xl bg-white/90 px-2.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur hover:shadow-[0_14px_32px_-14px_rgba(11,31,77,0.18)] sm:h-11 sm:gap-2.5 sm:px-3.5"
     >
-      <span className="relative flex size-8 shrink-0 items-center justify-center">
-        <svg viewBox="0 0 28 28" className="size-8 -rotate-90" aria-hidden="true">
+      <span className="relative flex size-7 shrink-0 items-center justify-center sm:size-8">
+        <svg viewBox="0 0 28 28" className="size-7 -rotate-90 sm:size-8" aria-hidden="true">
           <circle cx="14" cy="14" r={radius} fill="none" strokeWidth="3" className="stroke-slate-100" />
           <circle
             cx="14"
@@ -87,8 +87,8 @@ export function SetupProgressChip({
         </svg>
       </span>
       <span className="flex flex-col items-start leading-tight">
-        <span className="text-sm font-bold tabular-nums text-[#0b1f4d]">Kurulum %{percent}</span>
-        <span className="text-[11px] font-medium text-slate-400">
+        <span className="text-xs font-bold tabular-nums text-[#0b1f4d] sm:text-sm">Kurulum %{percent}</span>
+        <span className="hidden text-[11px] font-medium text-slate-400 sm:inline">
           {doneCount}/{totalSteps} · Devam et
         </span>
       </span>
@@ -198,7 +198,7 @@ export function PlansCard({
                 {subscriptionDisplayName(subscription)}
               </p>
               <p
-                className={`mt-0.5 text-xs font-medium ${
+                className={`mt-0.5 hidden text-xs font-medium sm:block ${
                   darkTheme ? "text-slate-300/80" : "text-slate-500"
                 }`}
               >
@@ -213,7 +213,7 @@ export function PlansCard({
 
           <span
             data-testid="plan-status"
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+            className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold sm:inline-flex ${
               pro
                 ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25"
                 : isTrial
@@ -241,7 +241,7 @@ export function PlansCard({
         {/* Orta Alan: Kredi Göstergesi */}
         <div className="relative my-5">
           <div
-            className={`rounded-2xl p-5 ${
+            className={`rounded-2xl p-4 sm:p-5 ${
               darkTheme
                 ? "bg-white/[0.06] ring-1 ring-white/10 backdrop-blur-md"
                 : "bg-white shadow-xs ring-1 ring-slate-200/80"
@@ -275,7 +275,7 @@ export function PlansCard({
             <div className="mt-3.5 flex items-baseline gap-2.5">
               <span
                 data-testid="plan-remaining"
-                className={`text-[3.5rem] font-black leading-none tracking-tighter tabular-nums ${
+                className={`text-4xl font-black leading-none tracking-tighter tabular-nums sm:text-[3.5rem] ${
                   darkTheme ? "text-white" : "text-[#0b1f4d]"
                 }`}
                 title="Kalan kredi"
@@ -390,7 +390,9 @@ export function PlansCard({
                 className={`size-3.5 shrink-0 ${darkTheme ? "text-emerald-400" : "text-emerald-600"}`}
                 strokeWidth={2.6}
               />
-              <span>PDF Planı</span>
+              <span>
+                PDF<span className="hidden sm:inline"> Planı</span>
+              </span>
             </div>
             <div
               className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold ${
@@ -402,11 +404,28 @@ export function PlansCard({
               }`}
             >
               {pro ? (
-                <Globe className="size-3.5 shrink-0 text-sky-300" strokeWidth={2.2} />
+                <>
+                  <Check
+                    className="size-3.5 shrink-0 text-emerald-400 sm:hidden"
+                    strokeWidth={2.6}
+                  />
+                  <Globe
+                    className="hidden size-3.5 shrink-0 text-sky-300 sm:block"
+                    strokeWidth={2.2}
+                  />
+                </>
               ) : (
                 <Lock className="size-3.5 shrink-0" strokeWidth={2.2} />
               )}
-              <span>{pro ? "Web Sunumu" : "Sunum Kilitli"}</span>
+              <span>
+                {pro ? (
+                  <>
+                    Web<span className="hidden sm:inline"> Sunumu</span>
+                  </>
+                ) : (
+                  "Sunum Kilitli"
+                )}
+              </span>
             </div>
           </div>
         </div>

@@ -322,7 +322,7 @@ export function PricingView({
     "mt-1.5 w-full rounded-2xl bg-slate-50 px-3.5 py-2.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20";
   const labelCls = "block text-xs font-semibold text-slate-500";
   const softCard =
-    "rounded-[1.75rem] bg-slate-50/70 p-5 ring-1 ring-slate-900/[0.04] sm:p-6";
+    "rounded-[1.75rem] bg-slate-50/70 p-4 ring-1 ring-slate-900/[0.04] sm:p-6";
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
@@ -346,8 +346,8 @@ export function PricingView({
         </div>
       </PageHeaderPortal>
 
-      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] lg:min-h-0">
-        <div className="tp-panel-enter flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-6 py-6 sm:px-8 lg:py-6">
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] sm:rounded-[2.25rem] lg:min-h-0">
+        <div className="tp-panel-enter flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-4 py-4 sm:px-8 sm:py-6 lg:py-6">
           <div className="tp-stagger mx-auto flex w-full max-w-5xl flex-col gap-5">
             {pricingStatus ? (
               <div
@@ -456,7 +456,181 @@ export function PricingView({
                 ) : null}
               </div>
 
-              <div className="mt-4 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/[0.05]">
+              {/* Mobil kart listesi (< md) */}
+              <div className="mt-4 space-y-2.5 md:hidden">
+                {filteredTreatments.length === 0 ? (
+                  <div className="rounded-2xl bg-white px-4 py-10 text-center text-sm text-slate-400 ring-1 ring-slate-900/[0.05]">
+                    {searchQuery ? "Sonuç yok" : "Henüz işlem eklenmedi"}
+                  </div>
+                ) : (
+                  filteredTreatments.map((t) => {
+                    const treatId = String(t.id);
+                    const isPendingDelete = pendingDeleteIds.has(treatId);
+                    const dirty = dirtyPrices.has(treatId);
+                    const displayPrice =
+                      dirtyPrices.get(treatId) ?? priceMap.get(treatId) ?? 0;
+                    const isEditing = editingTreatmentId === treatId;
+                    const isActive = t.isActive ?? true;
+                    const isAnimated = hasTreatmentAnimation(t.name, t.code);
+                    const isToggling = togglingIds.has(treatId);
+
+                    return (
+                      <div
+                        key={treatId}
+                        className={`rounded-2xl bg-white p-3.5 ring-1 ring-slate-900/[0.06] transition ${
+                          isPendingDelete
+                            ? "bg-rose-50/50 opacity-60"
+                            : dirty
+                              ? "bg-amber-50/40"
+                              : !isActive
+                                ? "bg-slate-50/60 opacity-70"
+                                : ""
+                        }`}
+                      >
+                        {/* Üst satır: Tedavi ismi */}
+                        <div className="min-w-0">
+                          {isEditing ? (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={editingTreatmentName}
+                                onChange={(e) =>
+                                  setEditingTreatmentName(e.target.value)
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter")
+                                    void handleSaveTreatmentName(treatId);
+                                  if (e.key === "Escape")
+                                    setEditingTreatmentId(null);
+                                }}
+                                className="w-full rounded-xl bg-slate-50 px-2.5 py-2 text-base text-[#0b1f4d] outline-hidden ring-1 ring-[#0b1f4d]/20"
+                                autoFocus
+                              />
+                              <button
+                                type="button"
+                                disabled={isUpdatingTreatment}
+                                onClick={() =>
+                                  void handleSaveTreatmentName(treatId)
+                                }
+                                className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50"
+                              >
+                                {isUpdatingTreatment ? (
+                                  <Loader2 className="size-4 animate-spin" />
+                                ) : (
+                                  <Check className="size-4" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingTreatmentId(null)}
+                                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                              >
+                                <X className="size-4" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isPendingDelete}
+                              onClick={() => {
+                                setEditingTreatmentId(treatId);
+                                setEditingTreatmentName(t.name);
+                              }}
+                              className="inline-flex max-w-full items-center gap-1.5 text-left text-sm font-semibold leading-snug text-[#0b1f4d] disabled:cursor-default"
+                            >
+                              <span>{t.name}</span>
+                              <Pencil className="size-3 shrink-0 text-slate-400" />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Orta satır: Kod (+ 3D) ve aktiflik anahtarı */}
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-[11px] text-slate-400">
+                              {t.code}
+                            </span>
+                            {isAnimated ? (
+                              <span
+                                title="3D animasyonlu tedavi — silinemez, pasife alınabilir"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-600 ring-1 ring-indigo-200/70"
+                              >
+                                <Film className="size-2.5" />
+                                3D
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={isActive}
+                            aria-label={`${t.name} — ${isActive ? "Aktif" : "Pasif"}`}
+                            disabled={isPendingDelete || isToggling}
+                            onClick={() =>
+                              void handleToggleActive(treatId, isActive)
+                            }
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+                              isActive ? "bg-emerald-500" : "bg-slate-200"
+                            }`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm ring-1 ring-slate-900/5 transition-transform duration-200 ${
+                                isActive ? "translate-x-[22px]" : "translate-x-0.5"
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                          <div className="flex flex-1 items-center gap-2">
+                            <span className="text-xs font-medium text-slate-400">
+                              {currencySymbol}
+                            </span>
+                            <PriceInput
+                              value={displayPrice}
+                              onChange={(val) =>
+                                handlePriceChange(treatId, val)
+                              }
+                              disabled={isPendingDelete}
+                              className="w-full max-w-[160px] rounded-xl bg-slate-50 px-3 py-2 text-right text-base font-semibold tabular-nums text-[#0b1f4d] outline-hidden ring-1 ring-slate-900/[0.05] focus:bg-white focus:ring-[#0b1f4d]/20 disabled:opacity-50"
+                            />
+                          </div>
+
+                          {isAnimated ? (
+                            <span
+                              title="Animasyonlu tedavi silinemez, yalnızca pasife alınabilir"
+                              className="inline-flex size-9 items-center justify-center rounded-xl text-slate-300"
+                            >
+                              <Lock className="size-4" />
+                            </span>
+                          ) : isPendingDelete ? (
+                            <button
+                              type="button"
+                              onClick={() => handleUndoDelete(treatId)}
+                              className="inline-flex h-9 items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-semibold text-slate-700"
+                            >
+                              <Undo2 className="size-3.5" />
+                              Geri
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleMarkDelete(treatId)}
+                              className="inline-flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              title="Sil"
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="mt-4 hidden overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/[0.05] md:block">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     <tr>
