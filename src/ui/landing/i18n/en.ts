@@ -19,15 +19,12 @@ export const en: LandingDictionary = {
     titlePrefix: "Treatment Planning,",
     titleHighlight: "Transformed in 3D",
     tagline: "Create it once. Present it as a 3D movie, a website and a mobile link.",
-    demoCta: "Get your demo",
-    demoNote: "30 minutes · No obligation · Free demo",
-    demoMailSubject: "Treatment+ demo request",
     plansAriaLabel: "Sample plans",
     sampleCta: "Explore Sample Plan",
     professionalCta: "Explore Professional Plan",
     freeTrial: {
       badge: "NEW MEMBERS",
-      title: "Get 3 Free Treatment Plans on Sign-Up",
+      title: "Get {count} Free Treatment Plans on Sign-Up",
       subtitle: "No package required to start · No credit card needed",
       cta: "Start Free",
     },
@@ -236,18 +233,6 @@ export const en: LandingDictionary = {
       { title: "Your clinic's brand", caption: "Logo, profile, welcome letter" },
       { title: "KVKK compliant", caption: "Isolated clinic data" },
     ],
-    demo: {
-      title: "Talk to us.",
-      titleMuted: "One-to-one demo.",
-      text: "If you'd like, we'll schedule a 30-minute demo made for your clinic.",
-      questionsLabel: "Some questions you might ask",
-      questions: [
-        "How long does it take to prepare a 3D movie?",
-        "Can we use our own logo?",
-        "Where is patient data stored and how is it protected?",
-      ],
-      cta: "Get your demo",
-    },
   },
   workflow: {
     heading: {
@@ -350,7 +335,7 @@ export const en: LandingDictionary = {
       {
         question: "How do I get started?",
         answer:
-          "Write to us through Get your demo and we'll plan a demo for your clinic. After that you can open your clinic account and prepare your first plan in minutes.",
+          "Create your clinic account and start preparing your first treatment plan in minutes.",
       },
     ],
     askTitle: "Didn't find your question?",

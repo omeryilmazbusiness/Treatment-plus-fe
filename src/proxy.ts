@@ -64,7 +64,7 @@ async function refreshSessionToken(
     });
     if (!res.ok) return null;
     const body = (await res.json()) as {
-      user?: { id?: string; email?: string };
+      user?: { id?: string; email?: string; role?: string };
       workspace?: { id?: string };
       tokens?: { access_token?: string; refresh_token?: string };
     };
@@ -80,6 +80,7 @@ async function refreshSessionToken(
       accessToken: body.tokens.access_token,
       refreshToken: body.tokens.refresh_token ?? current.refreshToken,
       userEmail: body.user?.email || current.userEmail,
+      role: body.user?.role === "admin" ? "admin" : current.role,
     };
   } catch {
     return null;
@@ -125,9 +126,21 @@ export async function proxy(request: NextRequest) {
   const rawCookie = request.cookies.get(cookieName)?.value;
   const session = decodeSession(rawCookie);
 
+  const isNavigation = request.method === "GET" || request.method === "HEAD";
+  const isServerAction = request.headers.has("next-action") || !isNavigation;
+
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isClinicPage =
+    pathname === "/app" ||
+    pathname.startsWith("/app/") ||
+    pathname === "/setup" ||
+    pathname.startsWith("/setup/");
 
   if (!session) {
+    if (isAdminPage && !isServerAction) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
     return NextResponse.next();
   }
 
@@ -148,10 +161,9 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (isAuthPage && activeSession) {
-    const redirectRes = NextResponse.redirect(new URL("/app", request.url));
+  const attachRefreshed = (res: NextResponse) => {
     if (refreshedEncoded) {
-      redirectRes.cookies.set(cookieName, refreshedEncoded, {
+      res.cookies.set(cookieName, refreshedEncoded, {
         httpOnly: true,
         sameSite: "lax",
         secure: cfg.session.secure,
@@ -159,7 +171,27 @@ export async function proxy(request: NextRequest) {
         maxAge: SESSION_MAX_AGE_SEC,
       });
     }
-    return redirectRes;
+    return res;
+  };
+
+  if (!isServerAction) {
+    if (isAuthPage && activeSession) {
+      const dest = activeSession.role === "admin" ? "/admin" : "/app";
+      return attachRefreshed(NextResponse.redirect(new URL(dest, request.url)));
+    }
+
+    if (isAdminPage) {
+      if (!activeSession) {
+        return NextResponse.redirect(new URL("/login", request.url));
+      }
+      if (activeSession.role !== "admin") {
+        return attachRefreshed(NextResponse.redirect(new URL("/app", request.url)));
+      }
+    }
+
+    if (isClinicPage && activeSession?.role === "admin") {
+      return attachRefreshed(NextResponse.redirect(new URL("/admin", request.url)));
+    }
   }
 
   if (refreshedEncoded) {
@@ -183,5 +215,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/register", "/app/:path*", "/setup/:path*"],
+  matcher: ["/", "/login", "/register", "/app/:path*", "/setup/:path*", "/admin/:path*"],
 };

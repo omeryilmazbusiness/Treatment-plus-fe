@@ -82,7 +82,7 @@ export const DEFAULT_CONTACT_INFO: ContactInfo = {
   address: "Büyükdere Cad. No: 199, Levent / İstanbul",
 };
 
-/** Demo / soru talepleri için konusu hazır bir mailto bağlantısı üretir. */
+/** Soru ve iletişim talepleri için konusu hazır bir mailto bağlantısı üretir. */
 export function mailtoHref(
   subject: string,
   email: string = DEFAULT_CONTACT_INFO.email

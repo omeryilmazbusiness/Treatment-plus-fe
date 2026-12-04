@@ -1,10 +1,6 @@
 import type { BackendGateway } from "@/platform/http/types";
 
-import type {
-  SubscriptionReader,
-  SubscriptionWriter,
-  UpgradeRequestInput,
-} from "../../application/ports";
+import type { SubscriptionReader, SubscriptionWriter } from "../../application/ports";
 import {
   Tier,
   type BillingInterval,
@@ -146,21 +142,5 @@ export class SubscriptionHttpGateway implements SubscriptionReader, Subscription
       accessToken,
     });
     return (res.plans ?? []).map(toPlan);
-  }
-
-  /** Mevcut satış talebi kuyruğunu (demo-requests) kullanır; fatura/ödeme tetiklemez. */
-  async requestUpgrade(input: UpgradeRequestInput): Promise<void> {
-    await this.http.request({
-      path: "/v1/public/demo-requests",
-      method: "POST",
-      body: {
-        website_url: input.website,
-        clinic_name: input.clinicName,
-        contact_name: input.contactName,
-        email: input.email,
-        phone: input.phone,
-        notes: input.notes,
-      },
-    });
   }
 }

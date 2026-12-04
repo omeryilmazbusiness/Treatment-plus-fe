@@ -1,5 +1,6 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   ArrowRight,
   Check,
@@ -12,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { loadConfig } from "@/platform/config/env";
 import type { LandingDictionary } from "./i18n";
 import {
   LaptopFrame,
@@ -65,6 +67,80 @@ function NoticeChip({ icon: Icon, tone, title, caption, className }: NoticeChipP
 const GLASS_LINK =
   "group relative inline-flex items-center gap-3 overflow-hidden rounded-2xl py-3.5 ps-4 pe-6 text-sm font-semibold text-white ring-1 backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300";
 
+const DEFAULT_FREE_TRIAL_CREDITS = 3;
+
+async function fetchPublicFreeTrialCredits(): Promise<number> {
+  await connection();
+  const cfg = loadConfig();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.min(cfg.api.timeoutMs, 3000));
+  try {
+    const res = await fetch(`${cfg.api.url}/v1/public/subscriptions/free-trial`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!res.ok) return DEFAULT_FREE_TRIAL_CREDITS;
+    const body = (await res.json()) as { credits?: unknown };
+    if (typeof body.credits === "number" && Number.isFinite(body.credits)) {
+      return Math.max(0, Math.floor(body.credits));
+    }
+    return DEFAULT_FREE_TRIAL_CREDITS;
+  } catch {
+    return DEFAULT_FREE_TRIAL_CREDITS;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function HeroFreeTrialBanner({
+  freeTrial,
+}: {
+  readonly freeTrial: LandingDictionary["hero"]["freeTrial"];
+}) {
+  const credits = await fetchPublicFreeTrialCredits();
+  if (credits <= 0) return null;
+
+  const title = freeTrial.title.replace("{count}", String(credits));
+
+  return (
+    <div className="mt-7 flex justify-center">
+      <Link
+        href="/register"
+        data-testid="hero-free-trial-banner"
+        className="group relative inline-flex w-full max-w-sm flex-col items-center gap-3 overflow-hidden rounded-3xl border border-amber-300/35 bg-gradient-to-r from-amber-400/15 via-white/[0.08] to-sky-400/15 px-4 py-3.5 text-start shadow-[0_20px_50px_-18px_rgba(251,191,36,0.45)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300/60 hover:shadow-[0_24px_56px_-16px_rgba(251,191,36,0.6)] sm:w-auto sm:max-w-none sm:flex-row sm:gap-4 sm:rounded-full sm:px-5 sm:py-2.5 sm:ps-3 sm:pe-3"
+      >
+        <span className="flex items-center gap-2.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-[#1b1404] shadow-md shadow-amber-500/30">
+            <Gift className="size-4" strokeWidth={2.4} />
+          </span>
+          <span className="flex flex-col">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-amber-200 uppercase">
+                {freeTrial.badge}
+              </span>
+              <span className="text-sm font-extrabold tracking-tight text-white sm:text-[15px]">
+                {title}
+              </span>
+            </span>
+            <span className="mt-0.5 text-xs font-medium text-slate-300/85">
+              {freeTrial.subtitle}
+            </span>
+          </span>
+        </span>
+
+        <span className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 px-4 py-2 text-xs font-extrabold text-[#1b1404] shadow-md shadow-amber-500/25 transition group-hover:brightness-105 sm:w-auto">
+          <span>{freeTrial.cta}</span>
+          <ArrowRight
+            aria-hidden="true"
+            className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+            strokeWidth={2.6}
+          />
+        </span>
+      </Link>
+    </div>
+  );
+}
+
 export function LandingHero({ copy }: LandingHeroProps) {
   const { scene } = copy;
 
@@ -84,42 +160,10 @@ export function LandingHero({ copy }: LandingHeroProps) {
           <span className="text-grad-dark block">{copy.titleHighlight}</span>
         </h1>
 
-        {/* Yeni üyelere 3 ücretsiz hak kampanya vurgusu */}
-        <div className="mt-7 flex justify-center">
-          <Link
-            href="/register"
-            data-testid="hero-free-trial-banner"
-            className="group relative inline-flex w-full max-w-sm flex-col items-center gap-3 overflow-hidden rounded-3xl border border-amber-300/35 bg-gradient-to-r from-amber-400/15 via-white/[0.08] to-sky-400/15 px-4 py-3.5 text-start shadow-[0_20px_50px_-18px_rgba(251,191,36,0.45)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300/60 hover:shadow-[0_24px_56px_-16px_rgba(251,191,36,0.6)] sm:w-auto sm:max-w-none sm:flex-row sm:gap-4 sm:rounded-full sm:px-5 sm:py-2.5 sm:ps-3 sm:pe-3"
-          >
-            <span className="flex items-center gap-2.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-[#1b1404] shadow-md shadow-amber-500/30">
-                <Gift className="size-4" strokeWidth={2.4} />
-              </span>
-              <span className="flex flex-col">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-amber-200 uppercase">
-                    {copy.freeTrial.badge}
-                  </span>
-                  <span className="text-sm font-extrabold tracking-tight text-white sm:text-[15px]">
-                    {copy.freeTrial.title}
-                  </span>
-                </span>
-                <span className="mt-0.5 text-xs font-medium text-slate-300/85">
-                  {copy.freeTrial.subtitle}
-                </span>
-              </span>
-            </span>
-
-            <span className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 px-4 py-2 text-xs font-extrabold text-[#1b1404] shadow-md shadow-amber-500/25 transition group-hover:brightness-105 sm:w-auto">
-              <span>{copy.freeTrial.cta}</span>
-              <ArrowRight
-                aria-hidden="true"
-                className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
-                strokeWidth={2.6}
-              />
-            </span>
-          </Link>
-        </div>
+        {/* Yeni üyelere ücretsiz hak kampanya vurgusu (dinamik) */}
+        <Suspense fallback={<div className="mt-7 h-[58px]" aria-hidden="true" />}>
+          <HeroFreeTrialBanner freeTrial={copy.freeTrial} />
+        </Suspense>
       </div>
 
       {/* Sahne: dizüstü, telefon, PDF ve bildirim kartları */}

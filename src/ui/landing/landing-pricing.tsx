@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 
 import type { LandingDictionary, PlanCopy } from "./i18n";
-import { Mark } from "@/ui/mark";
 
 import { SectionHeading, SoftIcon } from "./landing-ui";
 
@@ -171,49 +170,6 @@ export function LandingPricing({ copy }: LandingPricingProps) {
               );
             })}
           </ul>
-        </div>
-
-        {/* Demo kartı */}
-        <div className="relative mx-auto mt-20 max-w-4xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0d1430] via-[#121a45] to-[#241b5a] p-7 text-white shadow-[0_40px_80px_-30px_rgba(37,60,160,0.6)] sm:p-10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 end-0 h-72 w-72 rounded-full bg-violet-500/25 blur-[90px]"
-          />
-          <div className="relative grid items-center gap-9 md:grid-cols-2">
-            <div>
-              <div className="flex items-center gap-3">
-                <Mark light className="h-8 w-8" />
-                <span dir="ltr" className="text-sm font-semibold text-slate-200">
-                  Treatment+
-                </span>
-              </div>
-              <h3 className="mt-6 text-3xl leading-[1.1] font-extrabold tracking-[-0.03em] sm:text-4xl rtl:leading-[1.3]">
-                {copy.demo.title}{" "}
-                <span className="text-grad-dark block">{copy.demo.titleMuted}</span>
-              </h3>
-              <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-slate-300">
-                {copy.demo.text}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400 uppercase">
-                {copy.demo.questionsLabel}
-              </p>
-              <ul className="mt-4 space-y-3">
-                {copy.demo.questions.map((question, index) => (
-                  <li
-                    key={question}
-                    className={`w-fit max-w-[92%] rounded-2xl bg-white px-4 py-3 text-[13px] leading-snug font-medium text-slate-800 shadow-lg shadow-black/20 ${
-                      index === 1 ? "ms-auto" : ""
-                    }`}
-                  >
-                    {question}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
         </div>
       </div>
     </section>

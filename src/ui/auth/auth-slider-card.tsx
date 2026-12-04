@@ -333,7 +333,7 @@ export function AuthSliderCard({
     async (prevState: LoginActionState, formData: FormData) => {
       const result = await loginClinicAction(prevState, formData);
       if (!result.error) {
-        router.replace("/app");
+        router.replace(result.redirectTo || "/app");
         router.refresh();
       } else {
         setLoginBannerError(result.error);

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { AdminHttpGateway } from "@/modules/admin/adapters/http/gateway";
 import { CatalogHttpGateway } from "@/modules/catalog/adapters/http/gateway";
 import { ClinicHttpGateway } from "@/modules/clinic/adapters/http/gateway";
 import { PlanHttpGateway } from "@/modules/plan/adapters/http/gateway";
@@ -20,6 +21,7 @@ export type AppRuntime = {
   catalog: CatalogHttpGateway;
   plan: PlanHttpGateway;
   subscription: SubscriptionHttpGateway;
+  admin: AdminHttpGateway;
   log: Logger;
 };
 
@@ -36,6 +38,7 @@ export function getRuntime(): AppRuntime {
     catalog: new CatalogHttpGateway(backend),
     plan: new PlanHttpGateway(backend),
     subscription: new SubscriptionHttpGateway(backend),
+    admin: new AdminHttpGateway(backend),
     log: createLogger(config.app.name),
   };
   return runtime;

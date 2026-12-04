@@ -52,9 +52,6 @@ export interface LandingDictionary {
     readonly titlePrefix: string;
     readonly titleHighlight: string;
     readonly tagline: string;
-    readonly demoCta: string;
-    readonly demoNote: string;
-    readonly demoMailSubject: string;
     readonly plansAriaLabel: string;
     readonly sampleCta: string;
     readonly professionalCta: string;
@@ -160,14 +157,6 @@ export interface LandingDictionary {
       readonly title: string;
       readonly caption: string;
     }>;
-    readonly demo: {
-      readonly title: string;
-      readonly titleMuted: string;
-      readonly text: string;
-      readonly questionsLabel: string;
-      readonly questions: Triple<string>;
-      readonly cta: string;
-    };
   };
   readonly workflow: {
     readonly heading: SectionHeading;

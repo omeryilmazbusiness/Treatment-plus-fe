@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { isLocal, type Config } from "@/platform/config/env";
 import type { BackendGateway } from "@/platform/http/types";
 
-export type SessionRole = "owner" | "doctor" | "assistant";
+export type SessionRole = "owner" | "doctor" | "assistant" | "admin";
 
 /**
  * Session lives only on the Next origin (httpOnly cookie).
@@ -244,7 +244,7 @@ export async function resolveActiveSession(
         userId: refreshed.user.id,
         clinicId: refreshed.workspace.id,
         userEmail: refreshed.user.email || rawSession.userEmail,
-        role: rawSession.role,
+        role: refreshed.user.role === "admin" ? "admin" : rawSession.role,
       };
       cacheAccountSession(store, accountKey, nextSession);
       await writeSession(cfg, nextSession);

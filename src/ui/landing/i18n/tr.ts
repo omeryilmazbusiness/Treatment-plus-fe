@@ -19,15 +19,12 @@ export const tr: LandingDictionary = {
     titlePrefix: "Tedavi Planlamasında",
     titleHighlight: "3 Boyutlu Dönüşüm",
     tagline: "Bir kez hazırlayın. 3D film, web sitesi ve mobil bağlantı olarak sunun.",
-    demoCta: "Get your demo",
-    demoNote: "30 dakika · Taahhütsüz · Ücretsiz demo",
-    demoMailSubject: "Treatment+ demo talebi",
     plansAriaLabel: "Örnek planlar",
     sampleCta: "Örnek Planı İncele",
     professionalCta: "Profesyonel Planı İncele",
     freeTrial: {
       badge: "YENİ ÜYELERE ÖZEL",
-      title: "3 Ücretsiz Tedavi Planı Hakkı Hediye",
+      title: "{count} Ücretsiz Tedavi Planı Hakkı Hediye",
       subtitle: "Kayıt olurken paket seçmenize gerek yok · Kredi kartı gerekmez",
       cta: "Ücretsiz Başla",
     },
@@ -235,18 +232,6 @@ export const tr: LandingDictionary = {
       { title: "Klinik markanız", caption: "Logo, hekim profili, mektup" },
       { title: "KVKK uyumlu", caption: "İzole klinik verisi" },
     ],
-    demo: {
-      title: "Bizimle konuşun.",
-      titleMuted: "Birebir demo.",
-      text: "İsterseniz kliniğinize özel 30 dakikalık bir demo planlayalım.",
-      questionsLabel: "Sorabileceğiniz bazı sorular",
-      questions: [
-        "3D film hazırlamak ne kadar sürer?",
-        "Kendi logomuzla kullanabilir miyiz?",
-        "Hasta verileri nerede ve nasıl korunuyor?",
-      ],
-      cta: "Get your demo",
-    },
   },
   workflow: {
     heading: {
@@ -349,7 +334,7 @@ export const tr: LandingDictionary = {
       {
         question: "Nasıl başlayabilirim?",
         answer:
-          "Get your demo ile bize yazın; kliniğinize özel demo planlayalım. Ardından klinik hesabınızı açıp dakikalar içinde ilk planı hazırlayabilirsiniz.",
+          "Klinik hesabınızı açıp dakikalar içinde ilk tedavi planınızı hazırlamaya başlayabilirsiniz.",
       },
     ],
     askTitle: "Sorunuzu bulamadınız mı?",

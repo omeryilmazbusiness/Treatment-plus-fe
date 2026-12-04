@@ -19,6 +19,7 @@ export interface LoginActionFields {
 
 export interface LoginActionState {
   readonly error?: string;
+  readonly redirectTo?: string;
   readonly fields?: LoginActionFields;
 }
 
@@ -55,18 +56,20 @@ export async function loginAction(formData: FormData) {
     body: { email, password },
   });
 
+  const isAdmin = loginRes.user.role === "admin";
   const session: Session = {
     accessToken: loginRes.tokens.access_token,
     refreshToken: loginRes.tokens.refresh_token,
     userId: loginRes.user.id,
     clinicId: loginRes.workspace.id,
     userEmail: loginRes.user.email,
-    role: "owner",
+    role: isAdmin ? "admin" : "owner",
   };
   await writeSession(runtime.config, session);
   revalidatePath("/", "layout");
   revalidatePath("/app", "layout");
-  redirect("/app");
+  revalidatePath("/admin", "layout");
+  redirect(isAdmin ? "/admin" : "/app");
 }
 
 export async function loginClinicAction(
@@ -111,19 +114,28 @@ export async function loginClinicAction(
       body: { email, password },
     });
 
+    const isAdmin = loginRes.user.role === "admin";
     const session: Session = {
       accessToken: loginRes.tokens.access_token,
       refreshToken: loginRes.tokens.refresh_token,
       userId: loginRes.user.id,
       clinicId: loginRes.workspace.id,
       userEmail: loginRes.user.email,
-      role: "owner",
+      role: isAdmin ? "admin" : "owner",
     };
     await writeSession(runtime.config, session);
     revalidatePath("/", "layout");
     revalidatePath("/app", "layout");
+    revalidatePath("/admin", "layout");
+    return { error: undefined, redirectTo: isAdmin ? "/admin" : "/app" };
   } catch (err: unknown) {
     const rawMsg = err instanceof Error ? err.message : "";
+    if (rawMsg.includes("account_disabled") || rawMsg.includes("suspended")) {
+      return {
+        error: "Bu hesap askıya alınmıştır. Lütfen yönetici veya destek ile iletişime geçin.",
+        fields,
+      };
+    }
     if (!rawMsg || rawMsg.includes("unauthenticated")) {
       return {
         error: "E-posta veya şifre hatalı. Lütfen bilgilerinizi kontrol edin.",
@@ -135,8 +147,6 @@ export async function loginClinicAction(
       fields,
     };
   }
-
-  return { error: undefined };
 }
 
 export async function logoutClinicAction() {
@@ -157,5 +167,6 @@ export async function logoutClinicAction() {
   await clearSetupDeferral();
   revalidatePath("/", "layout");
   revalidatePath("/app", "layout");
+  revalidatePath("/admin", "layout");
   redirect("/login");
 }
