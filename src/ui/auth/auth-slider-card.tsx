@@ -36,6 +36,7 @@ import {
   fetchCurrentTermsAction,
   type TermsDocument,
 } from "@/app/terms/actions";
+import { GoogleSignInButton } from "@/ui/auth/google-signin-button";
 import { TermsModal } from "@/ui/auth/terms-modal";
 import { AUTH_DICT } from "@/ui/i18n/dictionaries/auth";
 import { PanelDocumentLocale, useUiLocale } from "@/ui/i18n/locale-provider";
@@ -133,75 +134,6 @@ function iconClassName(hasError: boolean): string {
   return `pointer-events-none absolute top-3.5 left-4 h-4 w-4 transition-colors ${
     hasError ? "text-rose-500" : "text-slate-400"
   }`;
-}
-
-function SocialLoginRow({ label }: { readonly label: string }) {
-  return (
-    <div className="my-4 flex flex-col items-center">
-      <div className="flex items-center justify-center gap-3">
-        {/* Google */}
-        <button
-          type="button"
-          aria-label="Google ile devam et"
-          title="Google"
-          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-600 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-600"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 15.64 5 12c0-3.64 3.36-7.27 7.2-7.27c2.09 0 3.66.99 4.5 1.82l2.11-2.08C17.07 2.89 14.8 2 12.19 2C6.65 2 2.15 6.48 2.15 12s4.5 10 10.04 10c5.8 0 9.61-4.08 9.61-9.82c0-.49-.07-1.08-.45-1.08Z"
-            />
-          </svg>
-        </button>
-
-        {/* Apple */}
-        <button
-          type="button"
-          aria-label="Apple ile devam et"
-          title="Apple"
-          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-600 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-900"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M17.05 20.28c-.98.95-2.05.8-3.08.35c-1.09-.46-2.09-.48-3.24 0c-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8c1.18-.24 2.31-.93 3.57-.84c1.51.12 2.65.72 3.4 1.8c-3.12 1.87-2.38 5.98.48 7.13c-.57 1.5-1.31 2.99-2.53 4.08ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25c.29 2.58-2.34 4.5-3.74 4.25Z"
-            />
-          </svg>
-        </button>
-
-        {/* LinkedIn */}
-        <button
-          type="button"
-          aria-label="LinkedIn ile devam et"
-          title="LinkedIn"
-          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-600 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"
-            />
-          </svg>
-        </button>
-
-        {/* Microsoft */}
-        <button
-          type="button"
-          aria-label="Microsoft ile devam et"
-          title="Microsoft"
-          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-600 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-300 hover:bg-cyan-50/50 hover:text-cyan-700"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M2 3h9v9H2V3m9 19H2v-9h9v9M21 3v9h-9V3h9m0 19h-9v-9h9v9Z"
-            />
-          </svg>
-        </button>
-      </div>
-      <span className="mt-3 text-xs text-slate-400">{label}</span>
-    </div>
-  );
 }
 
 export function AuthSliderCard({
@@ -315,6 +247,9 @@ export function AuthSliderCard({
       .then((doc) => {
         setTermsDoc(doc);
       })
+      .catch(() => {
+        setTermsDoc(null);
+      })
       .finally(() => {
         setTermsLoading(false);
       });
@@ -322,9 +257,13 @@ export function AuthSliderCard({
 
   useEffect(() => {
     let active = true;
+    setTermsLoading(true);
     fetchCurrentTermsAction(locale)
       .then((doc) => {
         if (active) setTermsDoc(doc);
+      })
+      .catch(() => {
+        if (active) setTermsDoc(null);
       })
       .finally(() => {
         if (active) setTermsLoading(false);
@@ -545,7 +484,7 @@ export function AuthSliderCard({
           noValidate
           className="mx-auto flex w-full max-w-lg flex-col"
         >
-          <div className="text-center">
+          <div className="mb-6 text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold tracking-wide text-blue-700 uppercase">
               {dict.register.badge}
             </span>
@@ -554,8 +493,6 @@ export function AuthSliderCard({
             </h1>
           </div>
 
-          <SocialLoginRow label={dict.register.socialLabel} />
-
           {activeRegisterBanner && (
             <AuthAlertBanner
               title={dict.register.alertTitle}
@@ -563,6 +500,24 @@ export function AuthSliderCard({
               onDismiss={() => setRegisterBannerError("")}
             />
           )}
+
+          <div className="mb-4">
+            <GoogleSignInButton
+              mode="register"
+              locale={locale}
+              active={isActive}
+              termsAccepted={termsAccepted}
+              termsVersion={termsDoc?.version ?? ""}
+              onError={(msg) => setRegisterBannerError(msg)}
+            />
+            <div className="mt-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="text-[11px] font-medium text-slate-400">
+                {dict.register.socialLabel}
+              </span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+          </div>
 
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -796,7 +751,12 @@ export function AuthSliderCard({
                   {dict.register.termsPrefix}
                   <button
                     type="button"
-                    onClick={() => setTermsModalOpen(true)}
+                    onClick={() => {
+                      if (!termsDoc && !termsLoading) {
+                        loadTerms();
+                      }
+                      setTermsModalOpen(true);
+                    }}
                     className="cursor-pointer font-bold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900"
                   >
                     {dict.register.termsLink}
@@ -881,7 +841,7 @@ export function AuthSliderCard({
           noValidate
           className="mx-auto flex w-full max-w-md flex-col"
         >
-          <div className="text-center">
+          <div className="mb-6 text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold tracking-wide text-blue-700 uppercase">
               {dict.login.badge}
             </span>
@@ -890,8 +850,6 @@ export function AuthSliderCard({
             </h1>
           </div>
 
-          <SocialLoginRow label={dict.login.socialLabel} />
-
           {activeLoginBanner && (
             <AuthAlertBanner
               title={dict.login.alertTitle}
@@ -899,6 +857,22 @@ export function AuthSliderCard({
               onDismiss={() => setLoginBannerError("")}
             />
           )}
+
+          <div className="mb-5">
+            <GoogleSignInButton
+              mode="login"
+              locale={locale}
+              active={!isActive}
+              onError={(msg) => setLoginBannerError(msg)}
+            />
+            <div className="mt-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="text-[11px] font-medium text-slate-400">
+                {dict.login.socialLabel}
+              </span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+          </div>
 
           <div className="space-y-3.5">
             <div>

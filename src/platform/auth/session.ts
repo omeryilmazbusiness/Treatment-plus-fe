@@ -19,6 +19,8 @@ export type Session = {
   userId: string;
   clinicId: string;
   userEmail?: string;
+  userName?: string;
+  avatarUrl?: string;
   role: SessionRole;
 };
 
