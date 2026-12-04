@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import {
   IBM_Plex_Sans,
@@ -42,6 +42,10 @@ const arabic = Noto_Sans_Arabic({
   preload: false,
 });
 
+export const viewport: Viewport = {
+  themeColor: "#172647",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(loadConfig().app.url),
   title: {
@@ -49,6 +53,11 @@ export const metadata: Metadata = {
     template: "%s · Treatment Plus",
   },
   description: "Klinik tedavi planı platformu. Cookie tarayıcıda Next BFF’de kalır.",
+  appleWebApp: {
+    capable: true,
+    title: "Treatment+",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

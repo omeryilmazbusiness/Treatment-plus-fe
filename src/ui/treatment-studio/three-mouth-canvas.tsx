@@ -47,15 +47,19 @@ function boxOf(obj: THREE.Object3D) {
 function invertTexture(tex: THREE.Texture): THREE.Texture {
   if (!tex?.image) return tex;
   const img = tex.image as HTMLImageElement | HTMLCanvasElement;
-  const w = img.width || 0;
-  const h = img.height || 0;
-  if (!w || !h) return tex;
+  const srcW = img.width || 0;
+  const srcH = img.height || 0;
+  if (!srcW || !srcH) return tex;
+  const maxDim = typeof window !== "undefined" && window.innerWidth < 768 ? 1024 : 2048;
+  const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const ctx = c.getContext("2d");
+  const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) return tex;
-  ctx.drawImage(img, 0, 0);
+  ctx.drawImage(img, 0, 0, w, h);
   const data = ctx.getImageData(0, 0, w, h);
   for (let i = 0; i < data.data.length; i += 4) {
     data.data[i] = 255 - (data.data[i] ?? 0);
@@ -66,7 +70,38 @@ function invertTexture(tex: THREE.Texture): THREE.Texture {
   const out = tex.clone();
   out.image = c;
   out.needsUpdate = true;
+  tex.dispose();
   return out;
+}
+
+function disposeObject3D(root: THREE.Object3D): void {
+  const textures = new Set<THREE.Texture>();
+  const materials = new Set<THREE.Material>();
+  const geometries = new Set<THREE.BufferGeometry>();
+
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.geometry) {
+      geometries.add(mesh.geometry);
+    }
+    const mats = Array.isArray(mesh.material)
+      ? mesh.material
+      : mesh.material
+        ? [mesh.material]
+        : [];
+    for (const mat of mats) {
+      materials.add(mat);
+      for (const value of Object.values(mat)) {
+        if (value instanceof THREE.Texture) {
+          textures.add(value);
+        }
+      }
+    }
+  });
+
+  textures.forEach((t) => t.dispose());
+  materials.forEach((m) => m.dispose());
+  geometries.forEach((g) => g.dispose());
 }
 
 function createHinge(jaw: THREE.Object3D) {
@@ -176,12 +211,13 @@ export function ThreeMouthCanvas({
       setLoading(false);
       return;
     }
+    const maxDpr = window.innerWidth < 768 ? 1.5 : 2;
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = window.innerWidth >= 768;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const handleContextLost = (event: Event) => {
@@ -209,7 +245,9 @@ export function ThreeMouthCanvas({
 
     // 5. Environment & Lights (Authored in Blender for mouth.glb)
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmrem.fromScene(roomEnv, 0.04);
+    roomEnv.dispose();
     scene.environment = envTarget.texture;
     scene.environmentIntensity = 0.82;
 
@@ -355,6 +393,7 @@ export function ThreeMouthCanvas({
       },
       (err) => {
         console.error("Failed to load /mouth.glb", err);
+        setWebglUnavailable(true);
         setLoading(false);
       }
     );
@@ -384,7 +423,9 @@ export function ThreeMouthCanvas({
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(
+          Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2)
+        );
         // Force a frame so the canvas is not stuck blank after size restore
         controls.update();
         renderer.render(scene, camera);
@@ -411,6 +452,9 @@ export function ThreeMouthCanvas({
         cinematicsRef.current.activeTimeline.kill();
       }
       clearSceneProps(scene, "prop_");
+      disposeObject3D(scene);
+      modelRootRef.current = null;
+      cinematicsRef.current = null;
       controls.dispose();
       envTarget.dispose();
       pmrem.dispose();
@@ -594,18 +638,25 @@ export function ThreeMouthCanvas({
       />
 
       {webglUnavailable ? (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-slate-950/90 px-4 text-center text-white">
-          <Sparkles className="size-7 text-sky-400/80" />
-          <p className="text-xs font-semibold text-slate-300">
-            3D görünüm bu tarayıcıda şu an başlatılamadı.
-          </p>
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3.5 bg-slate-950/92 px-6 text-center text-white backdrop-blur-sm">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/25">
+            <Sparkles className="size-5" aria-hidden="true" />
+          </span>
+          <div className="max-w-xs space-y-1">
+            <p className="text-sm font-semibold tracking-tight text-white">
+              3D görünüm geçici olarak duraklatıldı
+            </p>
+            <p className="text-xs leading-relaxed text-slate-400">
+              Cihazınızın grafik belleği yoğun olduğunda 3D model otomatik durdurulur.
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => setRetryCount((c) => c + 1)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 shadow-sm transition hover:bg-slate-100"
           >
-            <RotateCcw className="size-3.5" />
-            Tekrar Dene
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            Tekrar Yükle
           </button>
         </div>
       ) : loading ? (

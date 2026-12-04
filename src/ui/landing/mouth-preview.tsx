@@ -1,27 +1,54 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useRef } from "react";
+import React, {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import { CanvasErrorBoundary } from "@/ui/canvas-error-boundary";
 
 const MOUTH_MODEL_URL = "/mouth.glb";
 
 /** Çene ve diş seti: kamera bunun etrafına yerleşir (yoksa tüm model). */
 const FOCUS_NODE_NAMES = ["TeethTongueSet_midres", "TeethUpper_midres"] as const;
 
+const emptySubscribe = () => () => {};
+
+function detectWebGLSupport(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+    );
+  } catch {
+    return false;
+  }
+}
+
 function invertTexture(tex: THREE.Texture): THREE.Texture {
   const img = tex.image as HTMLImageElement | HTMLCanvasElement | undefined;
-  const w = img?.width ?? 0;
-  const h = img?.height ?? 0;
-  if (!img || !w || !h) return tex;
+  const srcW = img?.width ?? 0;
+  const srcH = img?.height ?? 0;
+  if (!img || !srcW || !srcH) return tex;
+  const maxDim = typeof window !== "undefined" && window.innerWidth < 768 ? 1024 : 2048;
+  const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return tex;
-  ctx.drawImage(img, 0, 0);
+  ctx.drawImage(img, 0, 0, w, h);
   const data = ctx.getImageData(0, 0, w, h);
   for (let i = 0; i < data.data.length; i += 4) {
     data.data[i] = 255 - (data.data[i] ?? 0);
@@ -32,6 +59,7 @@ function invertTexture(tex: THREE.Texture): THREE.Texture {
   const out = tex.clone();
   out.image = canvas;
   out.needsUpdate = true;
+  tex.dispose();
   return out;
 }
 
@@ -40,7 +68,9 @@ function StudioEnvironment() {
 
   const envMap = useMemo(() => {
     const generator = new THREE.PMREMGenerator(gl);
-    const texture = generator.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    const texture = generator.fromScene(room, 0.04).texture;
+    room.dispose();
     generator.dispose();
     return texture;
   }, [gl]);
@@ -138,22 +168,57 @@ export interface MouthPreviewProps {
 
 /** Hasta filminin sahnesi: stüdyodaki ağız/diş modeli, şeffaf zeminde. */
 export function MouthPreview({ className = "" }: MouthPreviewProps) {
+  const webglReady = useSyncExternalStore(
+    emptySubscribe,
+    detectWebGLSupport,
+    () => false,
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  const [contextLost, setContextLost] = useState(false);
+
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(entry?.isIntersecting ?? false),
+      { threshold: 0.05 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div aria-hidden="true" className={className}>
-      <Canvas
-        dpr={[1, 1.75]}
-        camera={{ fov: 32, near: 0.01, far: 20, position: [0, 0, 1] }}
-        gl={{ alpha: true, antialias: true }}
-        style={{ background: "transparent" }}
-      >
-        <StudioEnvironment />
-        <ambientLight intensity={0.9} />
-        <directionalLight position={[-2, 3, 3]} intensity={1.1} />
-        <directionalLight position={[2, 2, 4]} intensity={0.8} color="#93c5fd" />
-        <Suspense fallback={null}>
-          <Mouth />
-        </Suspense>
-      </Canvas>
+    <div ref={containerRef} aria-hidden="true" className={className}>
+      {webglReady && !contextLost ? (
+        <CanvasErrorBoundary dark fallback={null}>
+          <Canvas
+            dpr={[1, 1.5]}
+            frameloop={visible ? "always" : "never"}
+            camera={{ fov: 32, near: 0.01, far: 20, position: [0, 0, 1] }}
+            gl={{ alpha: true, antialias: true, powerPreference: "default" }}
+            onCreated={({ gl }) => {
+              gl.domElement.addEventListener(
+                "webglcontextlost",
+                (e) => {
+                  e.preventDefault();
+                  setContextLost(true);
+                },
+                false,
+              );
+            }}
+            style={{ background: "transparent" }}
+          >
+            <StudioEnvironment />
+            <ambientLight intensity={0.9} />
+            <directionalLight position={[-2, 3, 3]} intensity={1.1} />
+            <directionalLight position={[2, 2, 4]} intensity={0.8} color="#93c5fd" />
+            <Suspense fallback={null}>
+              <Mouth />
+            </Suspense>
+          </Canvas>
+        </CanvasErrorBoundary>
+      ) : null}
     </div>
   );
 }

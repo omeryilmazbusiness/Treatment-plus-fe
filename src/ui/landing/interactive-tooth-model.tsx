@@ -15,6 +15,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Move3d } from "lucide-react";
 
+import { CanvasErrorBoundary } from "@/ui/canvas-error-boundary";
+
 const TOOTH_MODEL_URL = "/models/tooth.glb";
 
 interface DragTarget {
@@ -52,7 +54,9 @@ function StudioEnvironment() {
 
   const envMap = useMemo(() => {
     const generator = new THREE.PMREMGenerator(gl);
-    const texture = generator.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    const texture = generator.fromScene(room, 0.04).texture;
+    room.dispose();
     generator.dispose();
     return texture;
   }, [gl]);
@@ -148,7 +152,9 @@ export function InteractiveToothModel({
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(true);
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
   const targetRef = useRef<DragTarget>({
     active: false,
     lastX: 0,
@@ -157,16 +163,35 @@ export function InteractiveToothModel({
     pitch: 0,
   });
 
-  // Ekran dışındayken render döngüsünü durdur.
+  // Yalnızca ekrana yaklaşınca WebGL bağlamı aç; ekran dışındayken render döngüsünü durdur.
   useEffect(() => {
     const node = containerRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry?.isIntersecting ?? true),
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setMounted(true);
+      setVisible(true);
+      return;
+    }
+    const mountObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setMounted(true);
+          mountObserver.disconnect();
+        }
+      },
+      { rootMargin: "240px 0px" }
+    );
+    mountObserver.observe(node);
+
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => setVisible(entry?.isIntersecting ?? false),
       { threshold: 0.05 }
     );
-    observer.observe(node);
-    return () => observer.disconnect();
+    visibilityObserver.observe(node);
+
+    return () => {
+      mountObserver.disconnect();
+      visibilityObserver.disconnect();
+    };
   }, []);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -210,35 +235,57 @@ export function InteractiveToothModel({
       onPointerCancel={handlePointerEnd}
       className={`relative h-[360px] w-full cursor-grab touch-pan-y select-none active:cursor-grabbing sm:h-[440px] lg:h-[520px] ${className}`}
     >
-      {webglReady ? (
-        <Canvas
-          dpr={[1, 2]}
-          frameloop={visible ? "always" : "never"}
-          camera={{ position: [0, 0, 6.4], fov: 30 }}
-          gl={{ alpha: true, antialias: true }}
-          style={{
-            background: "transparent",
-            filter: "drop-shadow(0 26px 28px rgba(15, 23, 42, 0.16))",
-          }}
+      {webglReady && mounted && !contextLost ? (
+        <CanvasErrorBoundary
+          fallback={
+            <Image
+              src="/tooth-hero.png"
+              alt={fallbackAlt}
+              width={360}
+              height={360}
+              className="mx-auto h-full w-auto object-contain"
+            />
+          }
         >
-          <Suspense fallback={null}>
-            <StudioEnvironment />
-          </Suspense>
-          <hemisphereLight args={["#ffffff", "#cbd5e1", 0.4]} />
-          <directionalLight
-            position={[3.5, 4.5, 4]}
-            intensity={1.5}
-            color="#fffaf0"
-          />
-          <directionalLight
-            position={[-4, 1.5, -3]}
-            intensity={0.9}
-            color="#bfdbfe"
-          />
-          <Suspense fallback={null}>
-            <ToothMesh targetRef={targetRef} autoRotate={!reducedMotion} />
-          </Suspense>
-        </Canvas>
+          <Canvas
+            dpr={[1, 1.5]}
+            frameloop={visible ? "always" : "never"}
+            camera={{ position: [0, 0, 6.4], fov: 30 }}
+            gl={{ alpha: true, antialias: true, powerPreference: "default" }}
+            onCreated={({ gl }) => {
+              gl.domElement.addEventListener(
+                "webglcontextlost",
+                (e) => {
+                  e.preventDefault();
+                  setContextLost(true);
+                },
+                false
+              );
+            }}
+            style={{
+              background: "transparent",
+              filter: "drop-shadow(0 26px 28px rgba(15, 23, 42, 0.16))",
+            }}
+          >
+            <Suspense fallback={null}>
+              <StudioEnvironment />
+            </Suspense>
+            <hemisphereLight args={["#ffffff", "#cbd5e1", 0.4]} />
+            <directionalLight
+              position={[3.5, 4.5, 4]}
+              intensity={1.5}
+              color="#fffaf0"
+            />
+            <directionalLight
+              position={[-4, 1.5, -3]}
+              intensity={0.9}
+              color="#bfdbfe"
+            />
+            <Suspense fallback={null}>
+              <ToothMesh targetRef={targetRef} autoRotate={!reducedMotion} />
+            </Suspense>
+          </Canvas>
+        </CanvasErrorBoundary>
       ) : (
         <Image
           src="/tooth-hero.png"

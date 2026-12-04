@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Box, Loader2 } from "lucide-react";
 
+import { CanvasErrorBoundary } from "@/ui/canvas-error-boundary";
+
 import type {
   StudioPlanItem,
   StudioVisit,
@@ -134,16 +136,18 @@ export function LandingDemoSimulation() {
       className="overflow-hidden rounded-[2rem] bg-[#0a0f1d] shadow-xl ring-1 ring-slate-900/10"
     >
       {shouldMount ? (
-        <SimulationModule
-          planItems={DEMO_ITEMS}
-          visits={DEMO_VISITS}
-          conditions={DEMO_CONDITIONS}
-          darkMode
-          isActive={isInView}
-          autoPlay
-          minimal
-          loop
-        />
+        <CanvasErrorBoundary dark label="3D tedavi simülasyonu şu an yüklenemedi">
+          <SimulationModule
+            planItems={DEMO_ITEMS}
+            visits={DEMO_VISITS}
+            conditions={DEMO_CONDITIONS}
+            darkMode
+            isActive={isInView}
+            autoPlay
+            minimal
+            loop
+          />
+        </CanvasErrorBoundary>
       ) : (
         <div className="flex h-[360px] w-full flex-col items-center justify-center gap-3 bg-[#070d1f] text-slate-300 sm:h-[520px]">
           <Box className="h-8 w-8 text-sky-400/80" />

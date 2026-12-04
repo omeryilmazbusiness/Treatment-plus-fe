@@ -243,7 +243,7 @@ export function FdiOdontogram({
         </div>
 
         {/* Upper + Occlusal + Lower unified scroll container on mobile */}
-        <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1.5 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
+        <div className="no-scrollbar -mx-1.5 overflow-x-auto px-1.5 py-2 md:mx-0 md:overflow-visible md:px-0 md:py-0">
           <div className="min-w-[640px] md:min-w-0">
             {/* Upper teeth grid */}
             <div className="grid grid-cols-16 items-end justify-items-center gap-0.5 sm:gap-1">

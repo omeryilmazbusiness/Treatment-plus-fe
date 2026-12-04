@@ -26,7 +26,7 @@ import {
 } from "./landing-devices";
 import { SectionHeading } from "./landing-ui";
 
-/** 13 MB'lık ağız modeli yalnızca film sekmesi açılınca indirilir. */
+/** Ağız modeli yalnızca film sekmesi açılınca indirilir. */
 const MouthPreview = dynamic(
   () => import("./mouth-preview").then((module) => module.MouthPreview),
   { ssr: false, loading: () => null },
