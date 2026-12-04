@@ -48,6 +48,8 @@ declare global {
 }
 
 const GIS_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
+const DEFAULT_GOOGLE_CLIENT_ID =
+  "600210257021-svnld2b8ia8mtea4o3bb9igd35dnntsv.apps.googleusercontent.com";
 let gisLoadPromise: Promise<void> | null = null;
 let initializedClientId: string | null = null;
 let activeCredentialHandler:
@@ -99,6 +101,7 @@ function loadGisScript(): Promise<void> {
 export interface GoogleSignInButtonProps {
   readonly mode: "login" | "register";
   readonly locale: Locale;
+  readonly clientId?: string;
   readonly active?: boolean;
   readonly termsAccepted?: boolean;
   readonly termsVersion?: string;
@@ -108,6 +111,7 @@ export interface GoogleSignInButtonProps {
 export function GoogleSignInButton({
   mode,
   locale,
+  clientId: clientIdProp,
   active = true,
   termsAccepted = false,
   termsVersion = "",
@@ -118,7 +122,11 @@ export function GoogleSignInButton({
   const [submitting, setSubmitting] = useState(false);
   const [scriptReady, setScriptReady] = useState(false);
 
-  const clientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
+  const clientId = (
+    clientIdProp ||
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+    DEFAULT_GOOGLE_CLIENT_ID
+  ).trim();
 
   const latestPropsRef = useRef({
     locale,

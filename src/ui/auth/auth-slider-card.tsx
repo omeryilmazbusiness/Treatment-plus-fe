@@ -45,6 +45,7 @@ import { Mark } from "@/ui/mark";
 
 export interface AuthSliderCardProps {
   readonly initialMode?: "login" | "register";
+  readonly googleClientId?: string;
 }
 
 const initialLoginState: LoginActionState = {};
@@ -138,6 +139,7 @@ function iconClassName(hasError: boolean): string {
 
 export function AuthSliderCard({
   initialMode = "login",
+  googleClientId,
 }: AuthSliderCardProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -505,6 +507,7 @@ export function AuthSliderCard({
             <GoogleSignInButton
               mode="register"
               locale={locale}
+              clientId={googleClientId}
               active={isActive}
               termsAccepted={termsAccepted}
               termsVersion={termsDoc?.version ?? ""}
@@ -862,6 +865,7 @@ export function AuthSliderCard({
             <GoogleSignInButton
               mode="login"
               locale={locale}
+              clientId={googleClientId}
               active={!isActive}
               onError={(msg) => setLoginBannerError(msg)}
             />
