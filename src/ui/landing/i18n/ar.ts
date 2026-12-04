@@ -27,7 +27,7 @@ export const ar: LandingDictionary = {
     professionalCta: "استعرض الخطة الاحترافية",
     freeTrial: {
       badge: "للأعضاء الجدد",
-      title: "3 خطط علاجية مجانية عند التسجيل",
+      title: "7 خطط علاجية مجانية عند التسجيل",
       subtitle: "لا حاجة لاختيار باقة للبدء · دون بطاقة ائتمان",
       cta: "ابدأ مجاناً",
     },

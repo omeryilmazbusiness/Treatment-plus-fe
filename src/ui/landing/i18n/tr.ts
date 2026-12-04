@@ -27,7 +27,7 @@ export const tr: LandingDictionary = {
     professionalCta: "Profesyonel Planı İncele",
     freeTrial: {
       badge: "YENİ ÜYELERE ÖZEL",
-      title: "3 Ücretsiz Tedavi Planı Hakkı Hediye",
+      title: "7 Ücretsiz Tedavi Planı Hediye",
       subtitle: "Kayıt olurken paket seçmenize gerek yok · Kredi kartı gerekmez",
       cta: "Ücretsiz Başla",
     },
