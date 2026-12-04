@@ -25,6 +25,8 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
+import { STUDIO_DICT } from "@/ui/i18n/dictionaries/studio";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { ThreeMouthCanvas } from "./three-mouth-canvas";
 import { useTreatmentVideoRecorder } from "./use-treatment-video-recorder";
 import {
@@ -795,6 +797,8 @@ export function SimulationModule({
   minimal = false,
   loop = false,
 }: SimulationModuleProps) {
+  const { locale: uiLocale } = useUiLocale();
+  const simDict = STUDIO_DICT[uiLocale].simulation;
   const [selectedShowcaseId, setSelectedShowcaseId] = useState<string>("plan");
   const [libraryOpen, setLibraryOpen] = useState(true);
   const [calendarOpen, setCalendarOpen] = useState(true);
@@ -1186,7 +1190,7 @@ export function SimulationModule({
                   onClick={handleRestart}
                   disabled={currentStageIndex === 0 && !isRecording}
                   className="tp-icon-btn hidden size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35 sm:flex"
-                  title="Başa dön"
+                  title={simDict.restart}
                 >
                   <RotateCcw className="size-4 sm:size-3.5" strokeWidth={1.9} />
                 </button>
@@ -1195,7 +1199,7 @@ export function SimulationModule({
                   onClick={handlePrev}
                   disabled={currentStageIndex === 0 || isRecording}
                   className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35"
-                  title="Önceki"
+                  title={simDict.previous}
                 >
                   <SkipBack className="size-4 sm:size-3.5" strokeWidth={1.9} />
                 </button>
@@ -1203,7 +1207,7 @@ export function SimulationModule({
                   type="button"
                   onClick={handleTogglePlay}
                   className="tp-icon-btn flex size-11 items-center justify-center rounded-2xl bg-[#0b1f4d] text-white shadow-[0_10px_24px_-12px_rgba(11,31,77,0.55)]"
-                  title={isPlaying ? "Duraklat" : "Oynat"}
+                  title={isPlaying ? simDict.pause : simDict.play}
                 >
                   {isPlaying ? (
                     <Pause className="size-4 fill-white" />
@@ -1216,7 +1220,7 @@ export function SimulationModule({
                   onClick={handleNext}
                   disabled={currentStageIndex === stages.length - 1 || isRecording}
                   className="tp-icon-btn flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 hover:text-[#0b1f4d] disabled:opacity-35"
-                  title="Sonraki"
+                  title={simDict.next}
                 >
                   <SkipForward className="size-4 sm:size-3.5" strokeWidth={1.9} />
                 </button>
@@ -1248,7 +1252,7 @@ export function SimulationModule({
                       ? "bg-rose-50 text-rose-600"
                       : "bg-[#0b1f4d] text-white"
                   }`}
-                  title="1080p video indir"
+                  title={simDict.exportVideoTitle}
                 >
                   {isRecording ? (
                     <>

@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 
 import { getRuntime } from "@/bootstrap";
 import { resolveActiveSession } from "@/platform/auth/session";
+import { readUiLocale } from "@/platform/i18n/server";
+import type { Locale } from "@/shared/locale";
 
 async function readClientAuditHeaders(): Promise<Record<string, string>> {
   try {
@@ -46,7 +48,7 @@ export interface TermsStatus {
 }
 
 export async function fetchCurrentTermsAction(
-  locale: "tr" | "en" = "tr"
+  locale: Locale = "tr"
 ): Promise<TermsDocument | null> {
   try {
     const runtime = getRuntime();
@@ -83,8 +85,9 @@ export async function fetchTermsGateStatusAction(): Promise<{
       return { needsReacceptance: false, terms: null };
     }
 
+    const uiLocale = await readUiLocale();
     const terms = await runtime.backend.request<TermsDocument>({
-      path: "/v1/auth/terms?locale=tr",
+      path: `/v1/auth/terms?locale=${encodeURIComponent(uiLocale)}`,
       method: "GET",
     });
 
@@ -96,7 +99,7 @@ export async function fetchTermsGateStatusAction(): Promise<{
 
 export async function acceptCurrentTermsAction(
   version: string,
-  locale: "tr" | "en" = "tr"
+  locale: Locale = "tr"
 ): Promise<{ readonly success: boolean; readonly error?: string }> {
   try {
     const runtime = getRuntime();

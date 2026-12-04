@@ -17,6 +17,9 @@ import {
   Upload,
 } from "lucide-react";
 
+import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
+import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { PageHeaderPortal } from "../header-context-slot";
 
 import {
@@ -329,13 +332,25 @@ export function ClinicSettingsView({
   const softCard =
     "rounded-[1.75rem] bg-slate-50/70 p-4 ring-1 ring-slate-900/[0.04] sm:p-6";
 
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
+  const clinicDict = PANEL_VIEWS_DICT[locale].clinic;
+  const stepLabel = (id: string) =>
+    id === "general"
+      ? clinicDict.stepProfile
+      : id === "template"
+        ? clinicDict.stepTemplate
+        : clinicDict.stepMedia;
+
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
       <PageHeaderPortal>
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-400">Klinik Profili</p>
+          <p className="text-xs font-medium text-slate-400">
+            {dict.pages.clinicTitle}
+          </p>
           <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
-            {settings.name?.trim() || "Klinik Profili"}
+            {settings.name?.trim() || dict.pages.clinicTitle}
           </h1>
         </div>
 
@@ -343,7 +358,7 @@ export function ClinicSettingsView({
           {isPending ? (
             <div className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-100/80 px-3 text-xs font-semibold text-slate-500">
               <Loader2 className="size-3.5 animate-spin" />
-              <span>Kaydediliyor…</span>
+              <span>{dict.common.saving}</span>
             </div>
           ) : saveStatus !== "idle" ? (
             <div
@@ -412,7 +427,7 @@ export function ClinicSettingsView({
                     )}
                   </span>
                   <Icon className="size-4 opacity-80" strokeWidth={1.9} />
-                  <span>{step.label}</span>
+                  <span>{stepLabel(step.id)}</span>
                 </button>
               );
             })}
@@ -433,30 +448,30 @@ export function ClinicSettingsView({
               className="tp-stagger mx-auto grid w-full max-w-4xl grid-cols-1 gap-5 md:grid-cols-2"
             >
               <div>
-                <label className={labelCls}>Klinik adı *</label>
+                <label className={labelCls}>{clinicDict.clinicName} *</label>
                 <input
                   type="text"
                   required
                   value={settings.name}
                   onChange={(e) => handleFieldChange("name", e.target.value)}
-                  placeholder="Örn: DentArt"
+                  placeholder="DentArt"
                   className={fieldCls}
                 />
               </div>
               <div>
-                <label className={labelCls}>Slogan</label>
+                <label className={labelCls}>{clinicDict.slogan}</label>
                 <input
                   type="text"
                   value={settings.slogan}
                   onChange={(e) => handleFieldChange("slogan", e.target.value)}
-                  placeholder="Kısa marka cümlesi"
+                  placeholder={clinicDict.slogan}
                   className={fieldCls}
                 />
               </div>
               <div>
                 <label className={labelCls}>
                   <span className="inline-flex items-center gap-1.5">
-                    <Phone className="size-3.5" /> Telefon
+                    <Phone className="size-3.5" /> {clinicDict.phone}
                   </span>
                 </label>
                 <input
@@ -470,19 +485,19 @@ export function ClinicSettingsView({
               <div>
                 <label className={labelCls}>
                   <span className="inline-flex items-center gap-1.5">
-                    <Mail className="size-3.5" /> E-posta
+                    <Mail className="size-3.5" /> {clinicDict.email}
                   </span>
                 </label>
                 <input
                   type="email"
                   value={settings.email}
                   onChange={(e) => handleFieldChange("email", e.target.value)}
-                  placeholder="info@klinik.com"
+                  placeholder="info@clinic.com"
                   className={fieldCls}
                 />
               </div>
               <div>
-                <label className={labelCls}>Web sitesi</label>
+                <label className={labelCls}>{clinicDict.website}</label>
                 <input
                   type="url"
                   value={settings.website}
@@ -492,31 +507,31 @@ export function ClinicSettingsView({
                 />
               </div>
               <div>
-                <label className={labelCls}>Çalışma saatleri</label>
+                <label className={labelCls}>{clinicDict.hours}</label>
                 <input
                   type="text"
                   value={settings.hours}
                   onChange={(e) => handleFieldChange("hours", e.target.value)}
-                  placeholder="Pzt–Cum 09:00–18:00"
+                  placeholder="09:00–18:00"
                   className={fieldCls}
                 />
               </div>
               <div className="md:col-span-2">
                 <label className={labelCls}>
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="size-3.5" /> Adres
+                    <MapPin className="size-3.5" /> {clinicDict.address}
                   </span>
                 </label>
                 <textarea
                   rows={3}
                   value={settings.address}
                   onChange={(e) => handleFieldChange("address", e.target.value)}
-                  placeholder="Klinik adresi"
+                  placeholder={clinicDict.address}
                   className={`${fieldCls} min-h-[88px] resize-y`}
                 />
               </div>
               <div className="md:col-span-2">
-                <label className={labelCls}>Harita bağlantısı</label>
+                <label className={labelCls}>{clinicDict.mapUrl}</label>
                 <input
                   type="url"
                   value={settings.mapUrl}

@@ -54,6 +54,8 @@ import {
   normalizeTemplateId,
   type TemplateId,
 } from "@/ui/pdf-templates";
+import { STUDIO_DICT } from "@/ui/i18n/dictionaries/studio";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { DiagnosisModule } from "./diagnosis-module";
 import { TreatmentsModule } from "./treatments-module";
 import { SessionsModule } from "./sessions-module";
@@ -221,6 +223,8 @@ export function TreatmentStudio({
   clinicSettings,
   allowsWebPresentation = false,
 }: TreatmentStudioProps) {
+  const { locale: uiLocale } = useUiLocale();
+  const studioDict = STUDIO_DICT[uiLocale];
   // Navigation & Tabs with URL and Storage Persistence
   const [activeTab, setActiveTabState] = useState<StudioTab>(initialTab || "diagnosis");
   const [unlockedIndex, setUnlockedIndex] = useState(() => {
@@ -934,7 +938,7 @@ export function TreatmentStudio({
                 ) : (
                   <Icon className="size-4 shrink-0 opacity-90" strokeWidth={1.9} />
                 )}
-                <span className="hidden truncate md:inline">{tab.title}</span>
+                <span className="hidden truncate md:inline">{studioDict.steps[tab.id]}</span>
               </button>
             );
           })}
@@ -957,7 +961,7 @@ export function TreatmentStudio({
               isLocked={isPlanLocked}
             />
             <ContinueToBar
-              label="Continue to Tedavi Planı"
+              label={studioDict.continueTo.diagnosis}
               enabled={diagnosisReady}
               onClick={() => goContinue("diagnosis")}
             />
@@ -990,7 +994,7 @@ export function TreatmentStudio({
               onLockReady={handleStudioLockAndReady}
             />
             <ContinueToBar
-              label="Continue to Seanslar"
+              label={studioDict.continueTo.treatments}
               enabled={treatmentsReady}
               hint="En az bir tedavi ekleyin"
               onClick={() => goContinue("treatments")}
@@ -1014,7 +1018,7 @@ export function TreatmentStudio({
               onDiscountsChange={handleDiscountsChange}
             />
             <ContinueToBar
-              label="Continue to 3D Simülasyon"
+              label={studioDict.continueTo.sessions}
               enabled={sessionsReady}
               hint="En az bir tedavi ekleyin"
               onClick={() => goContinue("sessions")}
@@ -1034,7 +1038,7 @@ export function TreatmentStudio({
             />
             {activeTab === "animation" ? (
               <ContinueToBar
-                label="Continue to Belge Ayarları"
+                label={studioDict.continueTo.animation}
                 enabled={animationReady}
                 onClick={() => goContinue("animation")}
               />
@@ -1058,7 +1062,7 @@ export function TreatmentStudio({
               isLocked={isPlanLocked}
             />
             <ContinueToBar
-              label="Continue to Hasta Sunumu"
+              label={studioDict.continueTo.ai_summary}
               enabled={summaryReady}
               onClick={() => goContinue("ai_summary")}
             />

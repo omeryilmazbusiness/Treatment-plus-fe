@@ -37,6 +37,9 @@ import {
   type TermsDocument,
 } from "@/app/terms/actions";
 import { TermsModal } from "@/ui/auth/terms-modal";
+import { AUTH_DICT } from "@/ui/i18n/dictionaries/auth";
+import { PanelDocumentLocale, useUiLocale } from "@/ui/i18n/locale-provider";
+import { PanelLanguageSwitcher } from "@/ui/i18n/panel-language-switcher";
 import { Mark } from "@/ui/mark";
 
 export interface AuthSliderCardProps {
@@ -206,6 +209,8 @@ export function AuthSliderCard({
 }: AuthSliderCardProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { locale } = useUiLocale();
+  const dict = AUTH_DICT[locale];
   const routeIsRegister =
     pathname === "/register"
       ? true
@@ -306,7 +311,7 @@ export function AuthSliderCard({
 
   const loadTerms = () => {
     setTermsLoading(true);
-    fetchCurrentTermsAction("tr")
+    fetchCurrentTermsAction(locale)
       .then((doc) => {
         setTermsDoc(doc);
       })
@@ -317,7 +322,7 @@ export function AuthSliderCard({
 
   useEffect(() => {
     let active = true;
-    fetchCurrentTermsAction("tr")
+    fetchCurrentTermsAction(locale)
       .then((doc) => {
         if (active) setTermsDoc(doc);
       })
@@ -327,7 +332,7 @@ export function AuthSliderCard({
     return () => {
       active = false;
     };
-  }, []);
+  }, [locale]);
 
   const [loginState, loginFormAction, isLoginPending] = useActionState(
     async (prevState: LoginActionState, formData: FormData) => {
@@ -367,46 +372,44 @@ export function AuthSliderCard({
     const addressTrim = registerFields.address.trim();
 
     if (!nameTrim) {
-      errors.name = "Klinik veya poliklinik adı zorunludur.";
+      errors.name = dict.register.errors.nameRequired;
     } else if (nameTrim.length < 2) {
-      errors.name = "Klinik adı en az 2 karakter olmalıdır.";
+      errors.name = dict.register.errors.nameMin;
     }
 
     if (!signerTrim) {
-      errors.signerName = "Yetkili hekim adı zorunludur.";
+      errors.signerName = dict.register.errors.signerRequired;
     }
 
     if (!emailTrim) {
-      errors.email = "Kurumsal e-posta adresi zorunludur.";
+      errors.email = dict.register.errors.emailRequired;
     } else if (!EMAIL_REGEX.test(emailTrim)) {
-      errors.email = "Geçerli bir e-posta adresi giriniz (örn. klinik@ornek.com).";
+      errors.email = dict.register.errors.emailInvalid;
     }
 
     if (!phoneTrim) {
-      errors.phone = "Telefon numarası zorunludur.";
+      errors.phone = dict.register.errors.phoneRequired;
     } else if (phoneTrim.replace(/\D/g, "").length < 7) {
-      errors.phone = "Geçerli bir telefon numarası giriniz.";
+      errors.phone = dict.register.errors.phoneInvalid;
     }
 
     if (!addressTrim) {
-      errors.address = "Şehir / ilçe bilgisi zorunludur.";
+      errors.address = dict.register.errors.addressRequired;
     }
 
     if (!registerFields.password) {
-      errors.password = "Şifre alanı zorunludur.";
+      errors.password = dict.register.errors.passwordRequired;
     } else if (registerFields.password.length < 8) {
-      errors.password = "Şifreniz en az 8 karakter olmalıdır.";
+      errors.password = dict.register.errors.passwordMin;
     }
 
     if (!termsAccepted) {
-      errors.terms = "Üyelik ve Kullanım Sözleşmesi'ni onaylamanız zorunludur.";
+      errors.terms = dict.register.errors.termsRequired;
     }
 
     if (Object.keys(errors).length > 0) {
       setRegisterFieldErrors(errors);
-      setRegisterBannerError(
-        "Lütfen işaretli alanları kontrol ederek tekrar deneyin."
-      );
+      setRegisterBannerError(dict.register.errors.checkFields);
       return;
     }
 
@@ -415,6 +418,7 @@ export function AuthSliderCard({
     const formData = new FormData(e.currentTarget);
     formData.set("termsAccepted", termsAccepted ? "true" : "false");
     formData.set("termsVersion", termsDoc?.version ?? "");
+    formData.set("termsLocale", locale);
     startTransition(() => {
       registerFormAction(formData);
     });
@@ -433,18 +437,18 @@ export function AuthSliderCard({
     }
 
     if (!emailTrim) {
-      errors.email = "E-posta adresi zorunludur.";
+      errors.email = dict.login.errors.emailRequired;
     } else if (!EMAIL_REGEX.test(emailTrim)) {
-      errors.email = "Geçerli bir e-posta adresi giriniz.";
+      errors.email = dict.login.errors.emailInvalid;
     }
 
     if (!passwordRaw) {
-      errors.password = "Lütfen şifrenizi giriniz.";
+      errors.password = dict.login.errors.passwordRequired;
     }
 
     if (Object.keys(errors).length > 0) {
       setLoginFieldErrors(errors);
-      setLoginBannerError("Lütfen giriş bilgilerinizi eksiksiz doldurun.");
+      setLoginBannerError(dict.login.errors.fillAll);
       return;
     }
 
@@ -481,11 +485,17 @@ export function AuthSliderCard({
         isActive ? "active" : ""
       }`}
     >
+      <PanelDocumentLocale />
+      {/* Sağ üst köşe dil değiştirici */}
+      <div className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-50">
+        <PanelLanguageSwitcher />
+      </div>
+
       {/* Mobil Görünüm İçin Marka + Üst Sekme Anahtarı */}
       <div className="flex flex-col items-center gap-3 pt-[max(1.5rem,env(safe-area-inset-top))] md:hidden">
         <Link
           href="/"
-          aria-label="Treatment+ Ana Sayfa"
+          aria-label="Treatment+"
           className="inline-flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900"
         >
           <Mark className="size-6" />
@@ -503,7 +513,7 @@ export function AuthSliderCard({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Giriş Yap
+            {dict.tabs.login}
           </button>
           <button
             type="button"
@@ -514,7 +524,7 @@ export function AuthSliderCard({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Kayıt Ol
+            {dict.tabs.register}
           </button>
         </div>
       </div>
@@ -537,18 +547,18 @@ export function AuthSliderCard({
         >
           <div className="text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold tracking-wide text-blue-700 uppercase">
-              Yeni Klinik Kaydı
+              {dict.register.badge}
             </span>
             <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Hesap Oluşturun
+              {dict.register.title}
             </h1>
           </div>
 
-          <SocialLoginRow label="veya klinik e-postanız ile kayıt olun" />
+          <SocialLoginRow label={dict.register.socialLabel} />
 
           {activeRegisterBanner && (
             <AuthAlertBanner
-              title="Kayıt Bilgilerini Kontrol Edin"
+              title={dict.register.alertTitle}
               message={activeRegisterBanner}
               onDismiss={() => setRegisterBannerError("")}
             />
@@ -564,7 +574,7 @@ export function AuthSliderCard({
                   <input
                     name="name"
                     type="text"
-                    placeholder="Klinik / Poliklinik Adı"
+                    placeholder={dict.register.namePlaceholder}
                     required
                     minLength={2}
                     value={registerFields.name}
@@ -596,7 +606,7 @@ export function AuthSliderCard({
                   <input
                     name="signerName"
                     type="text"
-                    placeholder="Yetkili Hekim Adı"
+                    placeholder={dict.register.signerPlaceholder}
                     required
                     value={registerFields.signerName}
                     onChange={(e) => {
@@ -631,7 +641,7 @@ export function AuthSliderCard({
                 <input
                   name="email"
                   type="email"
-                  placeholder="Kurumsal E-posta (klinik@ornek.com)"
+                  placeholder={dict.register.emailPlaceholder}
                   required
                   value={registerFields.email}
                   onChange={(e) => {
@@ -661,7 +671,7 @@ export function AuthSliderCard({
                   <input
                     name="phone"
                     type="tel"
-                    placeholder="Telefon (+90 212...)"
+                    placeholder={dict.register.phonePlaceholder}
                     required
                     value={registerFields.phone}
                     onChange={(e) => {
@@ -692,7 +702,7 @@ export function AuthSliderCard({
                   <input
                     name="address"
                     type="text"
-                    placeholder="Şehir / İlçe (İstanbul)"
+                    placeholder={dict.register.addressPlaceholder}
                     required
                     value={registerFields.address}
                     onChange={(e) => {
@@ -726,7 +736,7 @@ export function AuthSliderCard({
                 <input
                   name="password"
                   type="password"
-                  placeholder="Şifre (En az 8 karakter)"
+                  placeholder={dict.register.passwordPlaceholder}
                   required
                   minLength={8}
                   value={registerFields.password}
@@ -783,25 +793,26 @@ export function AuthSliderCard({
                   className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-[#172647] focus:ring-blue-600"
                 />
                 <span className="leading-relaxed">
+                  {dict.register.termsPrefix}
                   <button
                     type="button"
                     onClick={() => setTermsModalOpen(true)}
                     className="cursor-pointer font-bold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900"
                   >
-                    Üyelik ve Kullanım Sözleşmesi
+                    {dict.register.termsLink}
                   </button>
-                  &apos;ni (fikri mülkiyetin korunması ve yetkisiz/tekrarlı kullanımlarda hukuki yaptırım maddesi dahil) okudum, kabul ediyorum.
+                  {dict.register.termsSuffix}
                 </span>
               </label>
               {!termsLoading && !termsDoc && (
                 <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-1.5 text-[11px] font-medium text-amber-800">
-                  <span>Sözleşme sürümü yüklenemedi.</span>
+                  <span>{dict.register.termsLoadError}</span>
                   <button
                     type="button"
                     onClick={loadTerms}
                     className="cursor-pointer font-bold text-amber-900 underline hover:no-underline"
                   >
-                    Tekrar Dene
+                    {dict.common.retry}
                   </button>
                 </div>
               )}
@@ -831,24 +842,24 @@ export function AuthSliderCard({
             {isRegisterPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Hesap Oluşturuluyor...</span>
+                <span>{dict.register.submitting}</span>
               </>
             ) : (
               <>
-                <span>Kayıt Ol</span>
+                <span>{dict.register.submit}</span>
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
           </button>
 
           <p className="mt-5 text-center text-xs text-slate-500 md:hidden">
-            Zaten bir klinik hesabınız var mı?{" "}
+            {dict.register.haveAccount}{" "}
             <button
               type="button"
               onClick={() => setIsActive(false)}
               className="cursor-pointer font-bold text-blue-600 hover:underline"
             >
-              Giriş Yapın
+              {dict.register.goToLogin}
             </button>
           </p>
         </form>
@@ -872,18 +883,18 @@ export function AuthSliderCard({
         >
           <div className="text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold tracking-wide text-blue-700 uppercase">
-              Klinik Girişi
+              {dict.login.badge}
             </span>
             <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Giriş Yapın
+              {dict.login.title}
             </h1>
           </div>
 
-          <SocialLoginRow label="veya kayıtlı e-posta hesabınızı kullanın" />
+          <SocialLoginRow label={dict.login.socialLabel} />
 
           {activeLoginBanner && (
             <AuthAlertBanner
-              title="Giriş Yapılamadı"
+              title={dict.login.alertTitle}
               message={activeLoginBanner}
               onDismiss={() => setLoginBannerError("")}
             />
@@ -900,7 +911,7 @@ export function AuthSliderCard({
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="E-posta (klinik@ornek.com)"
+                  placeholder={dict.login.emailPlaceholder}
                   required
                   value={loginFields.email}
                   onAnimationStart={(e) => {
@@ -953,7 +964,7 @@ export function AuthSliderCard({
                   name="password"
                   type="password"
                   autoComplete="current-password"
-                  placeholder="Şifreniz"
+                  placeholder={dict.login.passwordPlaceholder}
                   required
                   value={loginFields.password}
                   onAnimationStart={(e) => {
@@ -1006,10 +1017,10 @@ export function AuthSliderCard({
                 defaultChecked
                 className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
-              <span>Oturumu açık tut</span>
+              <span>{dict.login.rememberMe}</span>
             </label>
             <span className="cursor-pointer font-semibold text-slate-500 transition-colors hover:text-blue-600">
-              Şifrenizi mi unuttunuz?
+              {dict.login.forgotPassword}
             </span>
           </div>
 
@@ -1021,24 +1032,24 @@ export function AuthSliderCard({
             {isLoginPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Giriş Yapılıyor...</span>
+                <span>{dict.login.submitting}</span>
               </>
             ) : (
               <>
-                <span>Giriş Yap</span>
+                <span>{dict.login.submit}</span>
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
           </button>
 
           <p className="mt-5 text-center text-xs text-slate-500 md:hidden">
-            Henüz klinik hesabınız yok mu?{" "}
+            {dict.login.noAccount}{" "}
             <button
               type="button"
               onClick={() => setIsActive(true)}
               className="cursor-pointer font-bold text-blue-600 hover:underline"
             >
-              Kayıt Olun
+              {dict.login.goToRegister}
             </button>
           </p>
         </form>
@@ -1079,16 +1090,14 @@ export function AuthSliderCard({
               <Mark framed className="h-20 w-20 rounded-2xl shadow-xl ring-2 ring-white/20" />
             </Link>
             <h2 className="text-3xl font-extrabold tracking-tight lg:text-4xl">
-              Tekrar Hoş Geldiniz!
+              {dict.overlay.leftTitle}
             </h2>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-blue-100/90 lg:text-base">
-              Klinik çalışma alanınıza, hasta tedavi planlarınıza ve 3D
-              odontogram sunumlarınıza kaldığınız yerden devam etmek için
-              giriş yapın.
+              {dict.overlay.leftBody}
             </p>
             <div className="mt-6 flex items-center gap-2 text-xs font-medium text-cyan-300">
               <CheckCircle2 className="h-4 w-4" />
-              <span>Tek tıkla hasta sunumu & PDF çıktı</span>
+              <span>{dict.overlay.leftHint}</span>
             </div>
             <button
               type="button"
@@ -1096,11 +1105,11 @@ export function AuthSliderCard({
               onClick={() => setIsActive(false)}
               className="mt-8 inline-flex cursor-pointer items-center justify-center rounded-xl border-2 border-white/80 bg-transparent px-10 py-3 text-xs font-bold tracking-wider text-white uppercase transition-all duration-200 hover:scale-105 hover:bg-white hover:text-[#172647]"
             >
-              Giriş Yap
+              {dict.overlay.leftCta}
             </button>
           </div>
 
-          {/* SAĞ PANEL: "Kliniğinizi Dijitalleştirin!" (Giriş Yap açıkken sağda görünür) */}
+          {/* SAĞ PANEL */}
           <div
             className={`toggle-panel toggle-right absolute top-0 right-0 flex h-full w-1/2 flex-col items-center justify-center px-14 text-center transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] ${
               isActive ? "translate-x-[20%]" : "translate-x-0"
@@ -1108,21 +1117,20 @@ export function AuthSliderCard({
           >
             <Link
               href="/"
-              aria-label="Ana sayfaya dön"
+              aria-label={dict.common.backHome}
               className="mb-6 transition-transform duration-300 hover:scale-105"
             >
               <Mark framed className="h-20 w-20 rounded-2xl shadow-xl ring-2 ring-white/20" />
             </Link>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/30 bg-white/10 px-3.5 py-1 text-xs font-semibold text-cyan-200">
               <Sparkles className="h-3.5 w-3.5" />
-              3D Dental Planlama Platformu
+              {dict.overlay.rightHint}
             </span>
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight lg:text-4xl">
-              Kliniğinizi Dijitalleştirin!
+              {dict.overlay.rightTitle}
             </h2>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-blue-100/90 lg:text-base">
-              Bilgilerinizi girerek dakikalar içinde 3 boyutlu interaktif
-              tedavi planlama ve hasta onay sistemini kullanmaya başlayın.
+              {dict.overlay.rightBody}
             </p>
             <button
               type="button"
@@ -1130,7 +1138,7 @@ export function AuthSliderCard({
               onClick={() => setIsActive(true)}
               className="mt-8 inline-flex cursor-pointer items-center justify-center rounded-xl border-2 border-white/80 bg-transparent px-10 py-3 text-xs font-bold tracking-wider text-white uppercase transition-all duration-200 hover:scale-105 hover:bg-white hover:text-[#172647]"
             >
-              Kayıt Ol
+              {dict.overlay.rightCta}
             </button>
           </div>
         </div>

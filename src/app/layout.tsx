@@ -8,6 +8,7 @@ import {
 } from "next/font/google";
 
 import { loadConfig } from "@/platform/config/env";
+import { UiLocaleProvider } from "@/ui/i18n/locale-provider";
 
 import "./globals.css";
 
@@ -67,7 +68,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       data-scroll-behavior="smooth"
       className={`${sans.variable} ${serif.variable} ${arabic.variable} ${landing.variable}`}
     >
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <UiLocaleProvider>{children}</UiLocaleProvider>
+      </body>
     </html>
   );
 }

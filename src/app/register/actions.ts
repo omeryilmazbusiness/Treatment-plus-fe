@@ -10,6 +10,8 @@ import {
   writeSession,
   type Session,
 } from "@/platform/auth/session";
+import { readUiLocale } from "@/platform/i18n/server";
+import { isLocale, type Locale } from "@/shared/locale";
 
 export interface RegisterActionFields {
   readonly name?: string;
@@ -38,6 +40,8 @@ export async function registerClinicAction(
   const address = ((formData.get("address") as string) || "").trim();
   const termsAccepted = formData.get("termsAccepted") === "true";
   const termsVersion = ((formData.get("termsVersion") as string) || "").trim();
+  const rawLocale = ((formData.get("termsLocale") as string) || "").trim();
+  const uiLocale: Locale = isLocale(rawLocale) ? rawLocale : await readUiLocale();
 
   const fields: RegisterActionFields = {
     name,
@@ -105,17 +109,17 @@ export async function registerClinicAction(
         role: "clinic",
         terms_accepted: termsAccepted,
         terms_version: termsVersion,
-        terms_locale: "tr",
+        terms_locale: uiLocale,
         clinic: {
-          slogan: `${name} · Dijital Tedavi Planlama`,
+          slogan: `${name} · Digital Treatment Planning`,
           phone: phone || "+90 (212) 000 00 00",
           email,
-          address: address || "İstanbul, Türkiye",
-          hours: "Pzt–Cmt 09:00–19:00",
+          address: address || "Istanbul, Turkey",
+          hours: "09:00–19:00",
           signer_name: signerName || name,
-          signer_title: "Başhekim",
-          locale: "tr",
-          currency: "TRY",
+          signer_title: uiLocale === "tr" ? "Başhekim" : uiLocale === "ru" ? "Главный врач" : uiLocale === "ar" ? "المدير الطبي" : "Chief Dentist",
+          locale: uiLocale,
+          currency: uiLocale === "tr" ? "TRY" : "USD",
         },
       },
     });

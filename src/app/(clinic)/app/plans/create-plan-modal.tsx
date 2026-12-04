@@ -17,6 +17,8 @@ import {
 import type { ClinicDoctor } from "@/modules/clinic/domain/clinic";
 import type { Patient } from "@/modules/plan/domain/plan";
 import { CountrySelect } from "@/ui/country-select";
+import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { createPatientAction, createPlanAction } from "./actions";
 
 type Props = {
@@ -50,6 +52,9 @@ export function CreatePlanModal({
   initialPatientId,
 }: Props) {
   const router = useRouter();
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
+  const cm = dict.plans.createModal;
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
@@ -215,13 +220,13 @@ export function CreatePlanModal({
             id="create-plan-title"
             className="text-lg font-bold tracking-tight text-[#0b1f4d]"
           >
-            Yeni Plan
+            {cm.title}
           </h3>
           <button
             type="button"
             onClick={onClose}
             className="flex size-10 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 sm:size-8"
-            aria-label="Kapat"
+            aria-label={dict.common.close}
           >
             <X className="size-4" />
           </button>
@@ -242,7 +247,9 @@ export function CreatePlanModal({
           {/* 1. Hasta */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-500">Hasta</label>
+              <label className="text-xs font-semibold text-slate-500">
+                {cm.selectPatient}
+              </label>
               {patients.length > 0 ? (
                 <button
                   type="button"
@@ -255,11 +262,11 @@ export function CreatePlanModal({
                   className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0b1f4d] transition hover:opacity-75"
                 >
                   {isCreatingPatient ? (
-                    "Kayıtlı hastadan seç"
+                    cm.existingPatientTab
                   ) : (
                     <>
                       <UserPlus className="size-3.5" />
-                      Yeni hasta
+                      {cm.newPatientTab}
                     </>
                   )}
                 </button>
@@ -394,20 +401,20 @@ export function CreatePlanModal({
                     setNewPatientName(e.target.value);
                     setError("");
                   }}
-                  placeholder="Ad Soyad"
+                  placeholder={cm.patientName}
                   className="h-11 w-full rounded-2xl bg-slate-50 px-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.06] transition focus:bg-white focus:ring-[#0b1f4d]/25"
                 />
                 <input
                   type="text"
                   value={newPatientContact}
                   onChange={(e) => setNewPatientContact(e.target.value)}
-                  placeholder="Telefon"
+                  placeholder={cm.patientPhone}
                   className="h-11 w-full rounded-2xl bg-slate-50 px-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.06] transition focus:bg-white focus:ring-[#0b1f4d]/25"
                 />
                 <CountrySelect
                   value={newPatientCountry}
                   onChange={setNewPatientCountry}
-                  placeholder="Ülke seçin"
+                  placeholder={cm.patientCountry}
                   variant="pill"
                   className="sm:col-span-2"
                   onOpenChange={setCountryPickerOpen}
@@ -419,7 +426,7 @@ export function CreatePlanModal({
           {/* 2. Plan Başlığı */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-slate-500">
-              Plan Başlığı
+              {cm.planTitle}
             </label>
             <input
               type="text"
@@ -434,7 +441,7 @@ export function CreatePlanModal({
                   handleCreate();
                 }
               }}
-              placeholder="Plan başlığı"
+              placeholder={cm.planTitlePlaceholder}
               className="h-11 w-full rounded-2xl bg-slate-50 px-3.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.06] transition focus:bg-white focus:ring-[#0b1f4d]/25"
             />
           </div>
@@ -455,11 +462,11 @@ export function CreatePlanModal({
             {isPending ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Oluşturuluyor…
+                {cm.creating}
               </>
             ) : (
               <>
-                Planı Başlat
+                {cm.submit}
                 <ArrowRight className="size-4" strokeWidth={2.2} />
               </>
             )}

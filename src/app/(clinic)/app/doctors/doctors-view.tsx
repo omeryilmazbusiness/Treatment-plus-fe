@@ -26,6 +26,9 @@ import {
   validateImageFile,
 } from "@/shared/media";
 import { AlertPopup } from "@/ui/alert-popup";
+import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
+import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { PageHeaderPortal } from "../header-context-slot";
 
 type EditableDoctor = ClinicDoctor & { _id: string };
@@ -268,15 +271,19 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
     "mt-1.5 w-full rounded-2xl bg-slate-50 px-3.5 py-2.5 text-sm text-[#0b1f4d] placeholder:text-slate-400 outline-hidden ring-1 ring-slate-900/[0.05] transition focus:bg-white focus:ring-[#0b1f4d]/20";
   const labelCls = "block text-xs font-semibold text-slate-500";
 
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
+  const docDict = PANEL_VIEWS_DICT[locale].doctors;
+
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
       <PageHeaderPortal>
         <div className="min-w-0">
           <p className="text-xs font-medium text-slate-400">
-            {initialSettings.name?.trim() || "Klinik"}
+            {initialSettings.name?.trim() || dict.nav.clinic}
           </p>
           <h1 className="truncate text-xl font-bold tracking-tight text-[#0b1f4d] sm:text-2xl">
-            Hekimler
+            {dict.pages.doctorsTitle}
           </h1>
         </div>
 
@@ -284,7 +291,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
           {isPending ? (
             <div className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-100/80 px-3 text-xs font-semibold text-slate-500">
               <Loader2 className="size-3.5 animate-spin" />
-              <span>Kaydediliyor…</span>
+              <span>{dict.common.saving}</span>
             </div>
           ) : saveStatus !== "idle" ? (
             <div
@@ -306,12 +313,12 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
           <button
             type="button"
             onClick={handleAddDoctor}
-            aria-label="Yeni Hekim"
-            title="Yeni Hekim"
+            aria-label={dict.pages.addDoctor}
+            title={dict.pages.addDoctor}
             className="tp-btn tp-btn-primary inline-flex size-10 cursor-pointer items-center justify-center rounded-xl bg-[#0b1f4d] text-xs font-semibold text-white shadow-md shadow-[#0b1f4d]/20 sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
           >
             <Plus className="size-5 sm:size-4" />
-            <span className="hidden sm:inline">Yeni Hekim</span>
+            <span className="hidden sm:inline">{dict.pages.addDoctor}</span>
           </button>
         </div>
       </PageHeaderPortal>
@@ -323,10 +330,10 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
               <Users className="size-8" strokeWidth={1.6} />
             </div>
             <h2 className="mt-5 text-lg font-bold text-[#0b1f4d]">
-              Henüz hekim eklenmedi
+              {docDict.emptyTitle}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-slate-500">
-              Kliniğinizde görev yapan hekimleri ekleyip her biri için ayrı unvan, biyografi ve fotoğraf tanımlayabilirsiniz.
+              {docDict.emptyDesc}
             </p>
             <button
               type="button"
@@ -334,16 +341,16 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
               className="tp-btn tp-btn-primary mt-6 inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 text-sm font-semibold text-white shadow-md shadow-[#0b1f4d]/20"
             >
               <Plus className="size-4" />
-              İlk Hekimi Ekle
+              {docDict.addNewDoctor}
             </button>
           </div>
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)]">
             {/* Sol liste: Hekimler */}
-            <aside className="flex flex-col border-b border-slate-100 bg-slate-50/40 px-4 py-3 lg:min-h-0 lg:border-b-0 lg:border-r lg:p-5">
+            <aside className="flex flex-col border-b border-slate-100 bg-slate-50/40 px-4 py-3 lg:min-h-0 lg:border-b-0 lg:border-e lg:p-5">
               <div className="mb-2 flex items-center justify-between px-0.5 lg:mb-3 lg:px-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Klinik Hekimleri ({doctors.length})
+                  {docDict.listHeader} ({doctors.length})
                 </p>
               </div>
 
@@ -397,7 +404,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                                   : "bg-amber-50 text-amber-700 ring-1 ring-amber-200/70"
                               }`}
                             >
-                              Ana
+                              {docDict.primaryBadgeShort}
                             </span>
                           ) : null}
                         </div>
@@ -406,7 +413,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                             active ? "text-white/70" : "text-slate-400"
                           }`}
                         >
-                          {doc.title.trim() || "Unvan girilmedi"}
+                          {doc.title.trim() || "—"}
                         </p>
                       </div>
                     </button>
@@ -420,7 +427,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                 className="mt-3 hidden w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white/70 px-3 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-[#0b1f4d]/40 hover:bg-white hover:text-[#0b1f4d] lg:inline-flex"
               >
                 <Plus className="size-3.5" />
-                Yeni Hekim Ekle
+                {docDict.addNewDoctor}
               </button>
             </aside>
 
@@ -436,19 +443,17 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <h2 className="truncate text-lg font-bold text-[#0b1f4d]">
-                          {selectedDoctor.name.trim() || "Yeni Hekim"}
+                          {selectedDoctor.name.trim() || docDict.addNewDoctor}
                         </h2>
                         {selectedIndex === 0 ? (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-amber-200/70">
                             <Star className="size-3 fill-amber-500 text-amber-500" />
-                            Ana Hekim
+                            {docDict.primaryBadge}
                           </span>
                         ) : null}
                       </div>
                       <p className="mt-0.5 hidden text-xs text-slate-400 sm:block">
-                        {selectedIndex === 0
-                          ? "PDF raporlarında ve varsayılan imza alanında birincil hekim olarak görünür."
-                          : "Klinik ekibindeki bu hekime ait özel bilgiler."}
+                        {selectedIndex === 0 ? docDict.primaryDesc : dict.pages.doctorsSubtitle}
                       </p>
                     </div>
 
@@ -460,7 +465,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                           className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80 transition hover:bg-amber-100/70 sm:px-3 sm:py-2"
                         >
                           <Star className="size-3.5 shrink-0" />
-                          Ana Hekim Yap
+                          {docDict.setAsPrimary}
                         </button>
                       ) : null}
                       <button
@@ -469,7 +474,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                         className="hidden cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 ring-1 ring-rose-200/70 transition hover:bg-rose-100/70 sm:inline-flex"
                       >
                         <Trash2 className="size-3.5 shrink-0" />
-                        Hekimi Sil
+                        {docDict.deleteDoctor}
                       </button>
                     </div>
                   </div>
@@ -483,40 +488,40 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                     className="grid grid-cols-1 gap-5 md:grid-cols-2"
                   >
                     <div>
-                      <label className={labelCls}>Hekim adı *</label>
+                      <label className={labelCls}>{docDict.nameLabel} *</label>
                       <input
                         ref={nameInputRef}
                         type="text"
                         required
                         value={selectedDoctor.name}
                         onChange={(e) => handleUpdateSelected("name", e.target.value)}
-                        placeholder="Dr. Dt. …"
+                        placeholder="Dr. …"
                         className={fieldCls}
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Unvan</label>
+                      <label className={labelCls}>{docDict.titleLabel}</label>
                       <input
                         type="text"
                         value={selectedDoctor.title}
                         onChange={(e) => handleUpdateSelected("title", e.target.value)}
-                        placeholder="Uzmanlık / başhekim"
+                        placeholder={docDict.titleLabel}
                         className={fieldCls}
                       />
                     </div>
                     <div className={selectedIndex === 0 ? "" : "md:col-span-2"}>
-                      <label className={labelCls}>Alt unvan</label>
+                      <label className={labelCls}>{docDict.subtitleLabel}</label>
                       <input
                         type="text"
                         value={selectedDoctor.subtitle}
                         onChange={(e) => handleUpdateSelected("subtitle", e.target.value)}
-                        placeholder="İkinci unvan / branş"
+                        placeholder={docDict.subtitleLabel}
                         className={fieldCls}
                       />
                     </div>
                     {selectedIndex === 0 ? (
                       <div>
-                        <label className={labelCls}>İmza başlığı</label>
+                        <label className={labelCls}>{docDict.signerTitleLabel}</label>
                         <input
                           type="text"
                           value={signerTitle}
@@ -524,18 +529,18 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                             setSignerTitle(e.target.value);
                             setSaveStatus("idle");
                           }}
-                          placeholder="PDF alt imza"
+                          placeholder={docDict.signerTitleLabel}
                           className={fieldCls}
                         />
                       </div>
                     ) : null}
                     <div className="md:col-span-2">
-                      <label className={labelCls}>Kısa biyografi</label>
+                      <label className={labelCls}>{docDict.bioLabel}</label>
                       <textarea
                         rows={4}
                         value={selectedDoctor.bio}
                         onChange={(e) => handleUpdateSelected("bio", e.target.value)}
-                        placeholder="Hekim tanıtım metni"
+                        placeholder={docDict.bioLabel}
                         className={`${fieldCls} min-h-[120px] resize-y`}
                       />
                     </div>
@@ -547,7 +552,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                         !failedPhotos[getMediaUrl(selectedDoctor.photoKey)!] ? (
                           <img
                             src={getMediaUrl(selectedDoctor.photoKey)!}
-                            alt={selectedDoctor.name || "Hekim"}
+                            alt={selectedDoctor.name || docDict.nameLabel}
                             onError={() => {
                               const url = getMediaUrl(selectedDoctor.photoKey);
                               if (url) {
@@ -560,12 +565,12 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                           <UserCheck className="size-7 text-slate-300" />
                         )}
                       </div>
-                      <div className="min-w-0 flex-1 text-center sm:text-left">
+                      <div className="min-w-0 flex-1 text-center sm:text-start">
                         <p className="text-sm font-semibold text-[#0b1f4d]">
-                          Portre fotoğrafı
+                          {docDict.portraitTitle}
                         </p>
                         <p className="hidden text-xs text-slate-400 sm:block">
-                          Bu hekimin profil ve PDF hekim kartında görünür
+                          {docDict.portraitDesc}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -585,7 +590,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                           ) : (
                             <Upload className="size-3.5" />
                           )}
-                          {selectedDoctor.photoKey ? "Değiştir" : "Yükle"}
+                          {selectedDoctor.photoKey ? docDict.changePhoto : docDict.uploadPhoto}
                         </label>
                         {selectedDoctor.photoKey ? (
                           <button

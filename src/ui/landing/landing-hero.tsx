@@ -103,36 +103,31 @@ async function HeroFreeTrialBanner({
   const title = freeTrial.title.replace("{count}", String(credits));
 
   return (
-    <div className="mt-7 flex justify-center">
+    <div className="mt-6 flex justify-center">
       <Link
         href="/register"
         data-testid="hero-free-trial-banner"
-        className="group relative inline-flex w-full max-w-sm flex-col items-center gap-3 overflow-hidden rounded-3xl border border-amber-300/35 bg-gradient-to-r from-amber-400/15 via-white/[0.08] to-sky-400/15 px-4 py-3.5 text-start shadow-[0_20px_50px_-18px_rgba(251,191,36,0.45)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300/60 hover:shadow-[0_24px_56px_-16px_rgba(251,191,36,0.6)] sm:w-auto sm:max-w-none sm:flex-row sm:gap-4 sm:rounded-full sm:px-5 sm:py-2.5 sm:ps-3 sm:pe-3"
+        className="group inline-flex flex-col items-center gap-3 rounded-2xl text-center outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 focus-visible:ring-offset-4 focus-visible:ring-offset-[#070a14]"
       >
-        <span className="flex items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-[#1b1404] shadow-md shadow-amber-500/30">
-            <Gift className="size-4" strokeWidth={2.4} />
-          </span>
-          <span className="flex flex-col">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-amber-200 uppercase">
-                {freeTrial.badge}
-              </span>
-              <span className="text-sm font-extrabold tracking-tight text-white sm:text-[15px]">
-                {title}
-              </span>
-            </span>
-            <span className="mt-0.5 text-xs font-medium text-slate-300/85">
-              {freeTrial.subtitle}
-            </span>
-          </span>
+        <span className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.22em] text-amber-300 uppercase">
+          <Gift aria-hidden="true" className="size-4" strokeWidth={2.2} />
+          {freeTrial.badge}
         </span>
 
-        <span className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 px-4 py-2 text-xs font-extrabold text-[#1b1404] shadow-md shadow-amber-500/25 transition group-hover:brightness-105 sm:w-auto">
+        <span className="text-grad-gold block text-4xl leading-tight font-extrabold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
+          {title}
+        </span>
+
+        <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-400">
+          <Check aria-hidden="true" className="size-4 text-emerald-400" strokeWidth={2.4} />
+          {freeTrial.subtitle}
+        </span>
+
+        <span className="mt-1 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 px-7 py-3 text-sm font-extrabold text-[#1b1404] shadow-lg shadow-amber-500/25 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:brightness-105 group-hover:shadow-amber-500/40">
           <span>{freeTrial.cta}</span>
           <ArrowRight
             aria-hidden="true"
-            className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+            className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
             strokeWidth={2.6}
           />
         </span>
@@ -154,23 +149,24 @@ export function LandingHero({ copy }: LandingHeroProps) {
         className="pointer-events-none absolute start-1/2 top-[38%] -z-10 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-blue-500/20 blur-[120px] rtl:translate-x-1/2"
       />
 
-      <div className="mx-auto max-w-6xl px-4 pt-28 text-center sm:px-6 sm:pt-32">
-        <h1 className="text-[2rem] leading-[1.08] font-extrabold tracking-[-0.035em] text-balance sm:text-6xl sm:leading-[1.05] lg:text-[4.5rem] rtl:leading-[1.3]">
+      <div className="mx-auto max-w-6xl px-4 pt-28 text-center sm:px-6 sm:pt-24">
+        <h1 className="text-[2rem] leading-[1.08] font-extrabold tracking-[-0.035em] text-balance sm:text-6xl sm:leading-[1.05] lg:text-6xl rtl:leading-[1.3]">
           <span className="block">{copy.titlePrefix}</span>
           <span className="text-grad-dark block">{copy.titleHighlight}</span>
         </h1>
 
-        {/* Yeni üyelere ücretsiz hak kampanya vurgusu (dinamik) */}
-        <Suspense fallback={<div className="mt-7 h-[58px]" aria-hidden="true" />}>
+        {/* Yeni üyelere ücretsiz hak kampanya vurgusu — çerçevesiz, dinamik */}
+        <Suspense fallback={<div className="mt-6 h-[176px]" aria-hidden="true" />}>
           <HeroFreeTrialBanner freeTrial={copy.freeTrial} />
         </Suspense>
       </div>
 
-      {/* Sahne: dizüstü, telefon, PDF ve bildirim kartları */}
+      {/* Sahne: dizüstü, telefon, PDF ve bildirim kartları.
+          md+ için genişlik, sahnenin ilk ekranda (100svh) CTA düğmelerine kadar sığması için yükseklikten de sınırlanır. */}
       <div
         role="group"
         aria-label={scene.ariaLabel}
-        className="relative mx-auto mt-10 aspect-[1.65/1] w-[calc(100%-2rem)] max-w-[1120px] sm:mt-14 md:aspect-[2.5/1]"
+        className="relative mx-auto mt-10 aspect-[1.65/1] w-[calc(100%-2rem)] max-w-[1120px] sm:mt-8 md:aspect-[2.5/1] md:w-[min(calc(100%_-_2rem),1120px,calc(max(0px,100svh_-_34.5rem)*2.5))]"
       >
         <LaptopFrame className="absolute start-[3%] top-0 w-[76%] md:start-[19%] md:w-[62%]">
           <div className="flex h-full">
@@ -236,7 +232,7 @@ export function LandingHero({ copy }: LandingHeroProps) {
         />
       </div>
 
-      <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-8 pb-16 text-center sm:px-6 sm:pt-16 sm:pb-24">
+      <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-8 pb-16 text-center sm:px-6 sm:pt-8 sm:pb-24">
         <nav
           aria-label={copy.plansAriaLabel}
           className="relative isolate flex w-full max-w-sm flex-wrap items-center justify-center gap-3 sm:w-auto sm:max-w-none"
