@@ -772,13 +772,12 @@ export function OverviewModule({
 
   const summaryGrandTotal = Math.max(0, subtotal - summaryDiscountTotal);
 
-  const [creditNowMs, setCreditNowMs] = useState(() => Date.now());
+  const [creditNowMs, setCreditNowMs] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!showConfirmLock) return;
     const timer = window.setTimeout(() => setCreditNowMs(Date.now()), 0);
     return () => window.clearTimeout(timer);
-  }, [showConfirmLock]);
+  }, [showConfirmLock, pdfQuotaChargedAt]);
 
   const creditInfo = useMemo(() => {
     const MAX_FREE_EDITS = 3;
@@ -788,7 +787,7 @@ export function OverviewModule({
     const remainingEdits = Math.max(0, MAX_FREE_EDITS - used);
     const chargedMs = pdfQuotaChargedAt ? Date.parse(pdfQuotaChargedAt) : NaN;
     const remainingMs =
-      hasBeenCharged && Number.isFinite(chargedMs)
+      hasBeenCharged && Number.isFinite(chargedMs) && creditNowMs !== null
         ? Math.max(0, chargedMs + FREE_WINDOW_MS - creditNowMs)
         : 0;
 

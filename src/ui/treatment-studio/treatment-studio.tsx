@@ -336,7 +336,7 @@ export function TreatmentStudio({
   // Plan lock & status state
   const [localStatus, setLocalStatus] = useState<string | undefined>(planStatus);
   const [showUnlockConfirm, setShowUnlockConfirm] = useState(false);
-  const [unlockNowMs, setUnlockNowMs] = useState(() => Date.now());
+  const [unlockNowMs, setUnlockNowMs] = useState(0);
   const [isUnlocking, setIsUnlocking] = useState(false);
   useEffect(() => {
     if (planStatus !== undefined) setLocalStatus(planStatus);
