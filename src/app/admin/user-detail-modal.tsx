@@ -18,7 +18,10 @@ import type {
   AdminSubscriptionPatch,
   AdminUserDetail,
 } from "@/modules/admin/domain/admin";
-import { isFreeStarterPlan } from "@/modules/subscription/domain/subscription";
+import {
+  PLAN_ID_FREE_TRIAL,
+  isFreeStarterPlan,
+} from "@/modules/subscription/domain/subscription";
 import {
   fetchAdminUserDetailAction,
   setAdminUserStatusAction,
@@ -299,10 +302,16 @@ export function UserDetailModal({
                             .filter(
                               (p) =>
                                 p.id === selectedPlanId ||
+                                p.id === PLAN_ID_FREE_TRIAL ||
                                 (!isFreeStarterPlan(p.id) &&
                                   !p.id.startsWith("test_") &&
                                   p.isActive)
                             )
+                            .sort((a, b) => {
+                              if (a.id === PLAN_ID_FREE_TRIAL) return -1;
+                              if (b.id === PLAN_ID_FREE_TRIAL) return 1;
+                              return 0;
+                            })
                             .map((p) => ({
                               value: p.id,
                               label: p.name,

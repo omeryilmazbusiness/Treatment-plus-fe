@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   ArrowRight,
   Check,
   ChevronDown,
@@ -239,9 +240,13 @@ export function CreatePlanModal({
           }`}
         >
           {error ? (
-            <p className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-600">
-              {error}
-            </p>
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] leading-relaxed font-semibold text-rose-800"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-600" />
+              <span>{error}</span>
+            </div>
           ) : null}
 
           {/* 1. Hasta */}

@@ -431,6 +431,33 @@ export async function generatePdfAction(
   }
 }
 
+function formatPlanError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : "";
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes("subscription is expired or inactive") ||
+    lower.includes("subscription_inactive")
+  ) {
+    return "Aboneliğiniz duraklatılmış, süresi dolmuş veya aktif değil. Yeni tedavi planı oluşturmak için lütfen paketinizi aktifleştirin veya yenileyin.";
+  }
+  if (
+    lower.includes("active subscription required") ||
+    lower.includes("subscription_required")
+  ) {
+    return "Tedavi planı oluşturabilmek için aktif bir aboneliğiniz olmalıdır.";
+  }
+  if (lower.includes("monthly pdf allowance reached") || lower.includes("quota_exceeded")) {
+    return "Aylık belge krediniz doldu. Ek kredi paketi satın alabilir veya yeni dönem başlangıcını bekleyebilirsiniz.";
+  }
+  if (
+    lower.includes("ultimate subscription tier required") ||
+    lower.includes("upgrade_required")
+  ) {
+    return "İnteraktif 3D sunumu oluşturmak için Professional paketine yükseltmeniz gerekir.";
+  }
+  return raw || fallback;
+}
+
 export async function createPlanAction(
   patientId: string,
   title: string,
@@ -490,8 +517,7 @@ export async function createPlanAction(
     revalidatePath("/app/plans");
     return { success: true, data: updatedWithVisits };
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Plan oluşturulamadı";
-    return { success: false, error: msg };
+    return { success: false, error: formatPlanError(err, "Plan oluşturulamadı.") };
   }
 }
 
