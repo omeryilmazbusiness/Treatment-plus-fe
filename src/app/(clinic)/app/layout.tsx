@@ -5,7 +5,6 @@ import { Suspense, type ReactNode } from "react";
 import { fetchTermsGateStatusAction } from "@/app/terms/actions";
 import { TermsGateModal } from "@/ui/auth/terms-gate";
 import { PanelDocumentLocale } from "@/ui/i18n/locale-provider";
-import { PanelLanguageSwitcher } from "@/ui/i18n/panel-language-switcher";
 import { Mark } from "@/ui/mark";
 import { ClinicNav } from "./clinic-nav";
 import { HeaderContextSlot } from "./header-context-slot";
@@ -62,8 +61,6 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
           </Link>
 
           <HeaderContextSlot />
-
-          <PanelLanguageSwitcher />
         </header>
 
         <main className="min-w-0 flex-1">
