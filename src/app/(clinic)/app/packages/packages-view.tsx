@@ -17,11 +17,13 @@ import {
 } from "lucide-react";
 
 import {
-  CREDIT_ADDON_PACKS,
   PLAN_ID_FREE_TRIAL,
-  Tier,
   isFreeStarterPlan,
   isProfessionalTier,
+  isSubscriptionActive,
+  isSubscriptionExpired,
+  isUnlimited,
+  statusLabel,
   subscriptionDisplayName,
   usageOf,
   type BillingInterval,
@@ -51,11 +53,18 @@ interface PackagesViewProps {
   clinicName?: string;
   initialSubscription: Subscription | null;
   plans: PlanCatalogItem[];
+  addons?: CreditAddonPack[];
 }
 
 type PackagesTab = BillingInterval | "addons";
 
-export function PackagesView({ clinicName = "Klinik", initialSubscription, plans }: PackagesViewProps) {
+export function PackagesView({
+  clinicName = "Klinik",
+  initialSubscription,
+  plans,
+  addons,
+}: PackagesViewProps) {
+  const addonPacks = addons ?? [];
   const router = useRouter();
   const [subscription, setSubscription] = useState<Subscription | null>(initialSubscription);
   const [activeTab, setActiveTab] = useState<PackagesTab>(
@@ -72,22 +81,23 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
     null
   );
 
-  const commPlan =
-    plans.find((p) => p.tier === Tier.CLASSIC && p.interval === interval) ??
-    plans.find((p) => p.tier === Tier.CLASSIC);
-  const proPlan =
-    plans.find((p) => p.tier === Tier.ULTIMATE && p.interval === interval) ??
-    plans.find((p) => p.tier === Tier.ULTIMATE);
-
-  const commPlanId = commPlan?.id ?? (interval === "year" ? "classic_yearly" : "classic_monthly");
-  const proPlanId = proPlan?.id ?? (interval === "year" ? "ultimate_yearly" : "ultimate_monthly");
+  const visiblePlans = plans.filter(
+    (p) => p.isActive !== false && !isFreeStarterPlan(p.id) && p.interval === interval
+  );
 
   const isFree = subscription ? isFreeStarterPlan(subscription.planId) : true;
-  const isCurrentComm = Boolean(
-    subscription && !isFree && subscription.tier === Tier.CLASSIC
-  );
+  const subActive = subscription ? isSubscriptionActive(subscription) : false;
+  const subExpired = subscription ? isSubscriptionExpired(subscription) : false;
+  const inactiveStatusText = subscription && !subActive
+    ? subscription.status !== "active" && subscription.status !== "trialing"
+      ? statusLabel(subscription.status)
+      : "Süresi Doldu"
+    : null;
   const isCurrentPro = Boolean(
-    subscription && !isFree && isProfessionalTier(subscription.tier)
+    subscription &&
+      subActive &&
+      !isFree &&
+      (subscription.hasPatientPortal ?? isProfessionalTier(subscription.tier))
   );
 
   const usage = subscription ? usageOf(subscription) : null;
@@ -266,6 +276,17 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
                     </>
                   )}
                 </span>
+                {inactiveStatusText && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      subExpired && subscription.status === "active"
+                        ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80"
+                        : "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80"
+                    }`}
+                  >
+                    {inactiveStatusText}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -407,316 +428,362 @@ export function PackagesView({ clinicName = "Klinik", initialSubscription, plans
             )}
           </div>
 
-          {/* 3 Ek Kredi Kartı */}
-          <div className="grid gap-5 md:grid-cols-3">
-            {CREDIT_ADDON_PACKS.map((pack) => {
-              const perCreditMinor = Math.round(pack.priceMinor / pack.credits);
-              const isUnlimitedPlan = Boolean(usage?.unlimited);
-              const canPurchase = !isFree && !isUnlimitedPlan;
-              const isThisLoading = loadingAddonId === pack.id;
+          {/* Ek Kredi Kartları */}
+          {addonPacks.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-200 bg-white/80 p-10 text-center text-sm text-slate-500">
+              Şu anda aktif ek kredi paketi bulunmuyor.
+            </div>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-3">
+              {addonPacks.map((pack) => {
+                const perCreditMinor =
+                  pack.credits > 0 ? Math.round(pack.priceMinor / pack.credits) : 0;
+                const isUnlimitedPlan = Boolean(usage?.unlimited);
+                const canPurchase = !isFree && subActive && !isUnlimitedPlan;
+                const isThisLoading = loadingAddonId === pack.id;
 
-              return (
-                <article
-                  key={pack.id}
-                  data-testid={`addon-${pack.id}`}
-                  aria-disabled={isFree || undefined}
-                  className={`relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 transition sm:p-6 ${
-                    isFree
-                      ? "bg-white/75 text-[#0b1f4d] opacity-60 saturate-50 shadow-xs ring-1 ring-slate-200/80"
-                      : pack.popular
-                        ? "bg-white text-[#0b1f4d] shadow-[0_18px_44px_-24px_rgba(11,31,77,0.22)] ring-2 ring-[#0b1f4d]"
+                return (
+                  <article
+                    key={pack.id}
+                    data-testid={`addon-${pack.id}`}
+                    className={`relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] p-5 transition sm:p-6 ${
+                      isFree
+                        ? "bg-white/75 text-[#0b1f4d] opacity-60 saturate-50 shadow-xs ring-1 ring-slate-200/80"
                         : "bg-white text-[#0b1f4d] shadow-[0_14px_36px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/[0.06]"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-xl font-black tracking-tight text-[#0b1f4d]">
-                        {pack.label}
-                      </h3>
-                      {pack.popular ? (
-                        <span className="shrink-0 rounded-full bg-[#0b1f4d] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">
-                          En Popüler
-                        </span>
-                      ) : (
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xl font-black tracking-tight text-[#0b1f4d]">
+                          {pack.label}
+                        </h3>
                         <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500">
                           Tek Seferlik
+                        </span>
+                      </div>
+
+                      {pack.description && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                          {pack.description}
+                        </p>
+                      )}
+
+                      {/* Sabit Fiyat Alanı */}
+                      <div className="mt-4">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-3xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
+                            {formatMinor(pack.priceMinor, pack.currency)}
+                          </span>
+                          <span className="text-xs font-semibold text-slate-400">
+                            / tek seferlik
+                          </span>
+                        </div>
+
+                        <p className="mt-1 text-[11px] font-bold tabular-nums text-slate-500">
+                          {formatMinor(perCreditMinor, pack.currency)} / kredi
+                        </p>
+                      </div>
+
+                      <ul className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                        <li className="flex items-center gap-2">
+                          <Check
+                            className="size-3.5 shrink-0 text-emerald-600"
+                            strokeWidth={2.6}
+                          />
+                          <span>Bu aya özel +{pack.credits} tedavi planı kredisi</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <Check
+                            className="size-3.5 shrink-0 text-emerald-600"
+                            strokeWidth={2.6}
+                          />
+                          <span>Anında mevcut kotanıza tanımlanır</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <Check
+                            className="size-3.5 shrink-0 text-emerald-600"
+                            strokeWidth={2.6}
+                          />
+                          <span>
+                            {isCurrentPro
+                              ? "PDF + 3D + Web Sunumu ile kullanılabilir"
+                              : "Mevcut paket özellikleriyle kullanılabilir"}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isPending || !canPurchase}
+                      onClick={() => handlePurchaseAddon(pack)}
+                      data-testid={`buy-${pack.id}`}
+                      className="mt-6 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0b1f4d] text-xs font-extrabold text-white shadow-md shadow-[#0b1f4d]/20 transition hover:bg-[#132f6e] disabled:cursor-not-allowed disabled:opacity-55"
+                    >
+                      {isThisLoading ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" />
+                          <span>Yükleniyor...</span>
+                        </>
+                      ) : isFree || !subActive ? (
+                        <>
+                          <Lock className="size-3.5" />
+                          <span>{inactiveStatusText ?? "Önce Paket Seçin"}</span>
+                        </>
+                      ) : isUnlimitedPlan ? (
+                        <>
+                          <Check className="size-3.5" />
+                          <span>Sınırsız Paket</span>
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="size-3.5" />
+                          <span>Tek Seferlik Yükle ({formatMinor(pack.priceMinor, pack.currency)})</span>
+                        </>
+                      )}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : visiblePlans.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-slate-200 bg-white/80 p-10 text-center text-sm text-slate-500">
+          Bu faturalama dönemi için aktif paket bulunmuyor.
+        </div>
+      ) : (
+        /* Dinamik Paket Kartları */
+        <div
+          className={`grid gap-6 ${
+            visiblePlans.length === 1
+              ? "mx-auto max-w-xl"
+              : visiblePlans.length === 2
+                ? "lg:grid-cols-2"
+                : "md:grid-cols-2 xl:grid-cols-3"
+          }`}
+        >
+          {visiblePlans.map((plan) => {
+            const isPro = plan.hasPatientPortal || isProfessionalTier(plan.tier);
+            const isCurrentPlan = Boolean(
+              subscription && subActive && !isFree && subscription.planId === plan.id
+            );
+            const badgeText =
+              plan.has3dViz && plan.hasPatientPortal
+                ? pkgDict.pdfAndWebBadge
+                : plan.hasPatientPortal
+                  ? "Web Sunumu"
+                  : pkgDict.pdfOnlyBadge;
+            const quotaText = isUnlimited(plan.quota)
+              ? dashExtra.unlimited
+              : `${dict.pages.monthly} ${plan.quota} ${pkgDict.creditUnit}`;
+            const lowerName = plan.name.toLowerCase();
+            const selectButtonLabel = lowerName.includes("communication")
+              ? pkgDict.selectComm
+              : lowerName.includes("professional")
+                ? pkgDict.upgradePro
+                : locale === "tr"
+                  ? `${plan.name} Seç`
+                  : plan.name;
+
+            if (isPro) {
+              return (
+                <article
+                  key={plan.id}
+                  data-testid={`package-${plan.id}`}
+                  className={`relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0b1f4d] via-[#13295e] to-[#1e3a78] p-6 text-white shadow-[0_24px_60px_-24px_rgba(11,31,77,0.55)] sm:p-8 ${
+                    isCurrentPlan ? "ring-2 ring-[#f0c56a]" : ""
+                  }`}
+                >
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-amber-300/15 blur-3xl"
+                  />
+
+                  <div className="relative">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#fff7dc] to-[#ffe6a3] text-[#b8860b] shadow-md">
+                        <Crown className="size-6" strokeWidth={2.1} />
+                      </div>
+                      {isCurrentPlan ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#f0c56a] px-3 py-1 text-[11px] font-extrabold text-[#4a3406]">
+                          <Check className="size-3" strokeWidth={2.6} />
+                          {pkgDict.activePlanBtn}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-amber-200 ring-1 ring-white/20">
+                          <Sparkles className="size-3" />
+                          {badgeText}
                         </span>
                       )}
                     </div>
 
-                    {/* Sabit Fiyat Alanı */}
-                    <div className="mt-4">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-3xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
-                          {formatMinor(pack.priceMinor, pack.currency)}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-400">
-                          / tek seferlik
-                        </span>
-                      </div>
-
-                      <p className="mt-1 text-[11px] font-bold tabular-nums text-slate-500">
-                        {formatMinor(perCreditMinor, pack.currency)} / kredi
+                    <h2 className="mt-6 text-2xl font-black tracking-tight text-white">
+                      {plan.name}
+                    </h2>
+                    {plan.description && (
+                      <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                        {plan.description}
                       </p>
-                    </div>
+                    )}
 
-                    <ul className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
-                      <li className="flex items-center gap-2">
-                        <Check
-                          className="size-3.5 shrink-0 text-emerald-600"
-                          strokeWidth={2.6}
-                        />
-                        <span>Bu aya özel +{pack.credits} tedavi planı kredisi</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check
-                          className="size-3.5 shrink-0 text-emerald-600"
-                          strokeWidth={2.6}
-                        />
-                        <span>Anında mevcut kotanıza tanımlanır</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check
-                          className="size-3.5 shrink-0 text-emerald-600"
-                          strokeWidth={2.6}
-                        />
-                        <span>
-                          {isCurrentPro
-                            ? "PDF + 3D + Web Sunumu ile kullanılabilir"
-                            : "Mevcut paket özellikleriyle kullanılabilir"}
-                        </span>
-                      </li>
-                    </ul>
+                    <div className="mt-6 flex items-baseline gap-1.5">
+                      <span className="text-4xl font-black tracking-tight tabular-nums text-white">
+                        {formatMinor(plan.priceMinor, plan.currency)}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-300/80">
+                        {plan.interval === "year" ? pkgDict.perYear : pkgDict.perMonth}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs font-bold text-amber-200">
+                      {quotaText}
+                    </p>
+
+                    {plan.features.length > 0 && (
+                      <ul className="mt-6 space-y-3 border-t border-white/10 pt-6 text-sm">
+                        {plan.features.map((feat, idx) => (
+                          <li
+                            key={`${plan.id}-feat-${idx}`}
+                            className="flex items-start gap-2.5 text-slate-100"
+                          >
+                            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
+                              <Check className="size-3.5" strokeWidth={2.5} />
+                            </span>
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
 
                   <button
                     type="button"
-                    disabled={isPending || !canPurchase}
-                    onClick={() => handlePurchaseAddon(pack)}
-                    data-testid={`buy-${pack.id}`}
-                    className="mt-6 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0b1f4d] text-xs font-extrabold text-white shadow-md shadow-[#0b1f4d]/20 transition hover:bg-[#132f6e] disabled:cursor-not-allowed disabled:opacity-55"
+                    disabled={isPending || isCurrentPlan}
+                    onClick={() => handleSelectPlan(plan.id, plan.name)}
+                    data-testid={`select-${plan.id}`}
+                    className={`relative mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                      isCurrentPlan
+                        ? "bg-white/15 text-white/70"
+                        : "bg-gradient-to-r from-[#f5d07a] via-[#f0c56a] to-[#e4ae3d] text-[#3d2b05] shadow-lg shadow-amber-500/25 hover:brightness-105"
+                    }`}
                   >
-                    {isThisLoading ? (
+                    {switchingPlanId === plan.id ? (
                       <>
                         <Loader2 className="size-4 animate-spin" />
-                        <span>Yükleniyor...</span>
+                        <span>{dict.common.saving}</span>
                       </>
-                    ) : isFree ? (
+                    ) : isCurrentPlan ? (
                       <>
-                        <Lock className="size-3.5" />
-                        <span>Önce Paket Seçin</span>
-                      </>
-                    ) : isUnlimitedPlan ? (
-                      <>
-                        <Check className="size-3.5" />
-                        <span>Sınırsız Paket</span>
+                        <Check className="size-4" strokeWidth={2.5} />
+                        <span>{pkgDict.activePlanBtn}</span>
                       </>
                     ) : (
                       <>
-                        <Zap className="size-3.5" />
-                        <span>Tek Seferlik Yükle ({formatMinor(pack.priceMinor, pack.currency)})</span>
+                        <Crown className="size-4" strokeWidth={2.2} />
+                        <span>{selectButtonLabel}</span>
+                        <ArrowRight className="size-4" strokeWidth={2.2} />
                       </>
                     )}
                   </button>
                 </article>
               );
-            })}
-          </div>
-        </section>
-      ) : (
-      /* 2 Paket Kartı: Communication Paket & Professional Paket */
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* 1. Communication Paket */}
-        <article
-          data-testid="package-communication"
-          className={`relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-white p-6 sm:p-8 shadow-[0_18px_48px_-28px_rgba(15,23,42,0.22)] ring-1 ${
-            isCurrentComm ? "ring-2 ring-[#0b1f4d]" : "ring-slate-900/[0.06]"
-          }`}
-        >
-          <div>
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-[#0b1f4d]">
-                <FileText className="size-6" strokeWidth={2} />
-              </div>
-              {isCurrentComm ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#0b1f4d] px-3 py-1 text-[11px] font-bold text-white">
-                  <Check className="size-3" strokeWidth={2.6} />
-                  {pkgDict.activePlanBtn}
-                </span>
-              ) : (
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
-                  {pkgDict.pdfOnlyBadge}
-                </span>
-              )}
-            </div>
+            }
 
-            <h2 className="mt-6 text-2xl font-black tracking-tight text-[#0b1f4d]">
-              {pkgDict.commTitle}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              {pkgDict.commDesc}
-            </p>
+            return (
+              <article
+                key={plan.id}
+                data-testid={`package-${plan.id}`}
+                className={`relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-white p-6 shadow-[0_18px_48px_-28px_rgba(15,23,42,0.22)] ring-1 sm:p-8 ${
+                  isCurrentPlan ? "ring-2 ring-[#0b1f4d]" : "ring-slate-900/[0.06]"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-[#0b1f4d]">
+                      <FileText className="size-6" strokeWidth={2} />
+                    </div>
+                    {isCurrentPlan ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0b1f4d] px-3 py-1 text-[11px] font-bold text-white">
+                        <Check className="size-3" strokeWidth={2.6} />
+                        {pkgDict.activePlanBtn}
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
+                        {badgeText}
+                      </span>
+                    )}
+                  </div>
 
-            <div className="mt-6 flex items-baseline gap-1.5">
-              <span className="text-4xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
-                {formatMinor(
-                  commPlan?.priceMinor ?? (interval === "year" ? 60000 : 6000),
-                  commPlan?.currency ?? "USD"
-                )}
-              </span>
-              <span className="text-sm font-semibold text-slate-400">
-                {interval === "year" ? pkgDict.perYear : pkgDict.perMonth}
-              </span>
-            </div>
-            <p className="mt-1 text-xs font-bold text-slate-500">
-              {pkgDict.monthlyQuota30}
-            </p>
+                  <h2 className="mt-6 text-2xl font-black tracking-tight text-[#0b1f4d]">
+                    {plan.name}
+                  </h2>
+                  {plan.description && (
+                    <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                      {plan.description}
+                    </p>
+                  )}
 
-            <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm">
-              {pkgDict.commFeatures.map((feat) => (
-                <li key={feat} className="flex items-start gap-2.5 text-slate-700">
-                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                    <Check className="size-3.5" strokeWidth={2.5} />
-                  </span>
-                  <span>{feat}</span>
-                </li>
-              ))}
-              {pkgDict.commLocked.map((feat) => (
-                <li key={feat} className="flex items-start gap-2.5 text-slate-400">
-                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                    <Lock className="size-3" strokeWidth={2.2} />
-                  </span>
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+                  <div className="mt-6 flex items-baseline gap-1.5">
+                    <span className="text-4xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
+                      {formatMinor(plan.priceMinor, plan.currency)}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-400">
+                      {plan.interval === "year" ? pkgDict.perYear : pkgDict.perMonth}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs font-bold text-slate-500">
+                    {quotaText}
+                  </p>
 
-          <button
-            type="button"
-            disabled={isPending || (isCurrentComm && subscription?.planId === commPlanId)}
-            onClick={() => handleSelectPlan(commPlanId, pkgDict.commTitle)}
-            data-testid="select-communication"
-            className={`mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
-              isCurrentComm && subscription?.planId === commPlanId
-                ? "bg-slate-100 text-slate-500"
-                : "bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/20 hover:bg-[#132f6e]"
-            }`}
-          >
-            {switchingPlanId === commPlanId ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                <span>{dict.common.saving}</span>
-              </>
-            ) : isCurrentComm && subscription?.planId === commPlanId ? (
-              <>
-                <Check className="size-4" strokeWidth={2.5} />
-                <span>{pkgDict.activePlanBtn}</span>
-              </>
-            ) : (
-              <>
-                <span>{pkgDict.selectComm}</span>
-                <ArrowRight className="size-4" strokeWidth={2.2} />
-              </>
-            )}
-          </button>
-        </article>
+                  {plan.features.length > 0 && (
+                    <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm">
+                      {plan.features.map((feat, idx) => (
+                        <li
+                          key={`${plan.id}-feat-${idx}`}
+                          className="flex items-start gap-2.5 text-slate-700"
+                        >
+                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                            <Check className="size-3.5" strokeWidth={2.5} />
+                          </span>
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
 
-        {/* 2. Professional Paket */}
-        <article
-          data-testid="package-professional"
-          className={`relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0b1f4d] via-[#13295e] to-[#1e3a78] p-6 sm:p-8 text-white shadow-[0_24px_60px_-24px_rgba(11,31,77,0.55)] ${
-            isCurrentPro ? "ring-2 ring-[#f0c56a]" : ""
-          }`}
-        >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-amber-300/15 blur-3xl"
-          />
-
-          <div className="relative">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#fff7dc] to-[#ffe6a3] text-[#b8860b] shadow-md">
-                <Crown className="size-6" strokeWidth={2.1} />
-              </div>
-              {isCurrentPro ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#f0c56a] px-3 py-1 text-[11px] font-extrabold text-[#4a3406]">
-                  <Check className="size-3" strokeWidth={2.6} />
-                  {pkgDict.activePlanBtn}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-amber-200 ring-1 ring-white/20">
-                  <Sparkles className="size-3" />
-                  {pkgDict.pdfAndWebBadge}
-                </span>
-              )}
-            </div>
-
-            <h2 className="mt-6 text-2xl font-black tracking-tight text-white">
-              {pkgDict.proTitle}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              {pkgDict.proDesc}
-            </p>
-
-            <div className="mt-6 flex items-baseline gap-1.5">
-              <span className="text-4xl font-black tracking-tight tabular-nums text-white">
-                {formatMinor(
-                  proPlan?.priceMinor ?? (interval === "year" ? 100000 : 10000),
-                  proPlan?.currency ?? "USD"
-                )}
-              </span>
-              <span className="text-sm font-semibold text-slate-300/80">
-                {interval === "year" ? pkgDict.perYear : pkgDict.perMonth}
-              </span>
-            </div>
-            <p className="mt-1 text-xs font-bold text-amber-200">
-              {pkgDict.monthlyQuota60}
-            </p>
-
-            <ul className="mt-6 space-y-3 border-t border-white/10 pt-6 text-sm">
-              {pkgDict.proFeatures.map((feat) => (
-                <li key={feat} className="flex items-start gap-2.5 text-slate-100">
-                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
-                    <Check className="size-3.5" strokeWidth={2.5} />
-                  </span>
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <button
-            type="button"
-            disabled={isPending || (isCurrentPro && subscription?.planId === proPlanId)}
-            onClick={() => handleSelectPlan(proPlanId, pkgDict.proTitle)}
-            data-testid="select-professional"
-            className={`relative mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 ${
-              isCurrentPro && subscription?.planId === proPlanId
-                ? "bg-white/15 text-white/70"
-                : "bg-gradient-to-r from-[#f5d07a] via-[#f0c56a] to-[#e4ae3d] text-[#3d2b05] shadow-lg shadow-amber-500/25 hover:brightness-105"
-            }`}
-          >
-            {switchingPlanId === proPlanId ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                <span>{dict.common.saving}</span>
-              </>
-            ) : isCurrentPro && subscription?.planId === proPlanId ? (
-              <>
-                <Check className="size-4" strokeWidth={2.5} />
-                <span>{pkgDict.activePlanBtn}</span>
-              </>
-            ) : (
-              <>
-                <Crown className="size-4" strokeWidth={2.2} />
-                <span>{pkgDict.upgradePro}</span>
-                <ArrowRight className="size-4" strokeWidth={2.2} />
-              </>
-            )}
-          </button>
-        </article>
-      </div>
+                <button
+                  type="button"
+                  disabled={isPending || isCurrentPlan}
+                  onClick={() => handleSelectPlan(plan.id, plan.name)}
+                  data-testid={`select-${plan.id}`}
+                  className={`mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                    isCurrentPlan
+                      ? "bg-slate-100 text-slate-500"
+                      : "bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/20 hover:bg-[#132f6e]"
+                  }`}
+                >
+                  {switchingPlanId === plan.id ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      <span>{dict.common.saving}</span>
+                    </>
+                  ) : isCurrentPlan ? (
+                    <>
+                      <Check className="size-4" strokeWidth={2.5} />
+                      <span>{pkgDict.activePlanBtn}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{selectButtonLabel}</span>
+                      <ArrowRight className="size-4" strokeWidth={2.2} />
+                    </>
+                  )}
+                </button>
+              </article>
+            );
+          })}
+        </div>
       )}
     </div>
   );

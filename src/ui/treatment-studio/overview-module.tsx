@@ -747,7 +747,7 @@ export function OverviewModule({
     if (selectedDoctors && selectedDoctors.length > 0) return selectedDoctors;
     if (clinicSettings?.doctor?.name?.trim()) return [clinicSettings.doctor];
     return [];
-  }, [selectedDoctors, clinicSettings?.doctor]);
+  }, [selectedDoctors, clinicSettings]);
 
   const summaryLocaleLabel = useMemo(() => {
     const loc = clinicSettings?.locale || "tr";
@@ -772,6 +772,14 @@ export function OverviewModule({
 
   const summaryGrandTotal = Math.max(0, subtotal - summaryDiscountTotal);
 
+  const [creditNowMs, setCreditNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!showConfirmLock) return;
+    const timer = window.setTimeout(() => setCreditNowMs(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, [showConfirmLock]);
+
   const creditInfo = useMemo(() => {
     const MAX_FREE_EDITS = 3;
     const FREE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
@@ -781,7 +789,7 @@ export function OverviewModule({
     const chargedMs = pdfQuotaChargedAt ? Date.parse(pdfQuotaChargedAt) : NaN;
     const remainingMs =
       hasBeenCharged && Number.isFinite(chargedMs)
-        ? Math.max(0, chargedMs + FREE_WINDOW_MS - Date.now())
+        ? Math.max(0, chargedMs + FREE_WINDOW_MS - creditNowMs)
         : 0;
 
     let remainingTimeLabel = "Süre doldu";
@@ -818,7 +826,7 @@ export function OverviewModule({
       needsCredit,
       expiredReason,
     };
-  }, [pdfQuotaChargedAt, freeEditsUsed, showConfirmLock]);
+  }, [pdfQuotaChargedAt, freeEditsUsed, creditNowMs]);
 
   const summaryVisitGroups = useMemo(() => {
     const sortedVisits = [...visits].sort(

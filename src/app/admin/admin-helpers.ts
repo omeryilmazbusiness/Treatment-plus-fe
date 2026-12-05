@@ -45,9 +45,8 @@ export function roleLabel(role: string): string {
     case "admin":
       return "Admin";
     case "clinic":
-      return "Klinik";
     case "personal":
-      return "Bireysel";
+      return "Klinik";
     default:
       return role;
   }
@@ -71,22 +70,7 @@ export function subStatusLabel(status: string): string {
 }
 
 export function docStatusLabel(status: string): string {
-  switch (status) {
-    case "draft":
-      return "Taslak";
-    case "ready":
-      return "Hazır";
-    case "sent":
-      return "Gönderildi";
-    case "viewed":
-      return "Görüntülendi";
-    case "accepted":
-      return "Onaylandı";
-    case "expired":
-      return "Süresi Doldu";
-    default:
-      return status;
-  }
+  return status === "draft" ? "Taslak" : "Hazır";
 }
 
 export function auditActionLabel(action: string): string {
@@ -103,6 +87,10 @@ export function auditActionLabel(action: string): string {
       return "Yeni Paket Oluşturuldu";
     case "plan.update":
       return "Paket Güncellendi";
+    case "addon.create":
+      return "Yeni Ek Paket Oluşturuldu";
+    case "addon.update":
+      return "Ek Paket Güncellendi";
     case "settings.free_trial":
       return "İlk Kayıt Ücretsiz Hak Değiştirildi";
     case "admin.create":

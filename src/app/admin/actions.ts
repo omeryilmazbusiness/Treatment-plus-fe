@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 
 import { getRuntime } from "@/bootstrap";
 import type {
+  AdminAddonPack,
   AdminAuditEntry,
+  AdminCreateAddonInput,
   AdminCreateAdminInput,
   AdminCreatePlanInput,
   AdminDocument,
@@ -15,6 +17,7 @@ import type {
   AdminPlan,
   AdminSubscriptionInfo,
   AdminSubscriptionPatch,
+  AdminUpdateAddonPatch,
   AdminUpdatePlanPatch,
   AdminUserDetail,
   AdminUserFilter,
@@ -54,6 +57,7 @@ export type AdminBootstrapData = {
   overview: AdminOverview;
   users: AdminPage<AdminUserSummary>;
   plans: AdminPlan[];
+  addons: AdminAddonPack[];
   freeTrial: AdminFreeTrial;
 };
 
@@ -70,10 +74,11 @@ export async function fetchAdminBootstrapAction(): Promise<
   }
   try {
     const token = auth.session.accessToken;
-    const [overview, users, plans, freeTrial, selfDetail] = await Promise.all([
+    const [overview, users, plans, addons, freeTrial, selfDetail] = await Promise.all([
       auth.runtime.admin.overview(token),
       auth.runtime.admin.listUsers({ limit: 25, offset: 0, sort: "created_at", order: "desc" }, token),
       auth.runtime.admin.listPlans(token),
+      auth.runtime.admin.listAddons(token).catch(() => []),
       auth.runtime.admin.getFreeTrial(token),
       auth.runtime.admin.getUser(auth.session.userId, token).catch(() => null),
     ]);
@@ -86,6 +91,7 @@ export async function fetchAdminBootstrapAction(): Promise<
         overview,
         users,
         plans,
+        addons,
         freeTrial,
       },
     };
@@ -154,6 +160,8 @@ export async function updateAdminUserSubscriptionAction(
       auth.session.accessToken
     );
     revalidatePath("/admin");
+    revalidatePath("/app");
+    revalidatePath("/app/packages");
     return { success: true, data };
   } catch (err) {
     return { success: false, error: formatError(err, "Abonelik güncellenemedi.") };
@@ -216,6 +224,8 @@ export async function createAdminPlanAction(
   try {
     const data = await auth.runtime.admin.createPlan(input, auth.session.accessToken);
     revalidatePath("/admin");
+    revalidatePath("/app");
+    revalidatePath("/app/packages");
     return { success: true, data };
   } catch (err) {
     return { success: false, error: formatError(err, "Paket oluşturulamadı.") };
@@ -233,9 +243,61 @@ export async function updateAdminPlanAction(
   try {
     const data = await auth.runtime.admin.updatePlan(planId, patch, auth.session.accessToken);
     revalidatePath("/admin");
+    revalidatePath("/app");
+    revalidatePath("/app/packages");
     return { success: true, data };
   } catch (err) {
     return { success: false, error: formatError(err, "Paket güncellenemedi.") };
+  }
+}
+
+export async function fetchAdminAddonsAction(): Promise<AdminActionResult<AdminAddonPack[]>> {
+  const auth = await requireAdminSession();
+  if (!auth.ok) {
+    return { success: false, unauthenticated: auth.unauthenticated, forbidden: auth.forbidden };
+  }
+  try {
+    const data = await auth.runtime.admin.listAddons(auth.session.accessToken);
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, error: formatError(err, "Ek paketler yüklenemedi.") };
+  }
+}
+
+export async function createAdminAddonAction(
+  input: AdminCreateAddonInput
+): Promise<AdminActionResult<AdminAddonPack>> {
+  const auth = await requireAdminSession();
+  if (!auth.ok) {
+    return { success: false, unauthenticated: auth.unauthenticated, forbidden: auth.forbidden };
+  }
+  try {
+    const data = await auth.runtime.admin.createAddon(input, auth.session.accessToken);
+    revalidatePath("/admin");
+    revalidatePath("/app");
+    revalidatePath("/app/packages");
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, error: formatError(err, "Ek paket oluşturulamadı.") };
+  }
+}
+
+export async function updateAdminAddonAction(
+  packId: string,
+  patch: AdminUpdateAddonPatch
+): Promise<AdminActionResult<AdminAddonPack>> {
+  const auth = await requireAdminSession();
+  if (!auth.ok) {
+    return { success: false, unauthenticated: auth.unauthenticated, forbidden: auth.forbidden };
+  }
+  try {
+    const data = await auth.runtime.admin.updateAddon(packId, patch, auth.session.accessToken);
+    revalidatePath("/admin");
+    revalidatePath("/app");
+    revalidatePath("/app/packages");
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, error: formatError(err, "Ek paket güncellenemedi.") };
   }
 }
 
@@ -249,6 +311,8 @@ export async function updateAdminFreeTrialAction(
   try {
     const data = await auth.runtime.admin.setFreeTrial(credits, auth.session.accessToken);
     revalidatePath("/admin");
+    revalidatePath("/app");
+    revalidatePath("/app/packages");
     revalidatePath("/");
     revalidatePath("/en");
     revalidatePath("/ar");

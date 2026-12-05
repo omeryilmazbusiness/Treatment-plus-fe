@@ -191,6 +191,35 @@ export type AdminCreatePlanInput = {
 
 export type AdminUpdatePlanPatch = Partial<Omit<AdminCreatePlanInput, "id">>;
 
+export type AdminAddonPack = {
+  id: string;
+  label: string;
+  description: string;
+  credits: number;
+  priceCents: number;
+  currency: string;
+  popular: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  purchaseCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminCreateAddonInput = {
+  id: string;
+  label: string;
+  description: string;
+  credits: number;
+  priceCents: number;
+  currency: string;
+  popular: boolean;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+export type AdminUpdateAddonPatch = Partial<Omit<AdminCreateAddonInput, "id">>;
+
 export type AdminCreateAdminInput = {
   name: string;
   email: string;

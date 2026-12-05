@@ -21,6 +21,8 @@ import {
   intervalLabel,
   isFreeStarterPlan,
   isProfessionalTier,
+  isSubscriptionActive,
+  isSubscriptionExpired,
   statusLabel,
   subscriptionDisplayName,
   usageOf,
@@ -140,9 +142,18 @@ export function PlansCard({
   }
 
   const usage = usageOf(subscription);
-  const pro = isProfessionalTier(subscription.tier);
+  const pro = subscription.hasPatientPortal ?? isProfessionalTier(subscription.tier);
   const isFree = isFreeStarterPlan(subscription.planId);
   const isTrial = subscription.planId === PLAN_ID_FREE_TRIAL;
+  const expired = isSubscriptionExpired(subscription);
+  const active = isSubscriptionActive(subscription);
+  const statusText = !active
+    ? subscription.status !== "active" && subscription.status !== "trialing"
+      ? statusLabel(subscription.status)
+      : "Süresi Doldu"
+    : isFree
+      ? d.noPackageBadge
+      : statusLabel(subscription.status);
   const displayUsed = usage.unlimited
     ? usage.used
     : usage.quota === 0
@@ -221,27 +232,35 @@ export function PlansCard({
           <span
             data-testid="plan-status"
             className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold sm:inline-flex ${
-              pro
-                ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25"
-                : isTrial
-                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
-                  : isFree
-                    ? "bg-slate-100 text-slate-600 ring-1 ring-slate-200/80"
-                    : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+              !active
+                ? expired && subscription.status === "active"
+                  ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80"
+                  : "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80"
+                : pro
+                  ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25"
+                  : isTrial
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+                    : isFree
+                      ? "bg-slate-100 text-slate-600 ring-1 ring-slate-200/80"
+                      : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
             }`}
           >
             <span
               className={`size-1.5 rounded-full ${
-                pro
-                  ? "bg-sky-400"
-                  : isTrial
-                    ? "bg-emerald-500"
-                    : isFree
-                      ? "bg-slate-400"
-                      : "bg-emerald-500"
+                !active
+                  ? expired && subscription.status === "active"
+                    ? "bg-rose-500"
+                    : "bg-amber-500"
+                  : pro
+                    ? "bg-sky-400"
+                    : isTrial
+                      ? "bg-emerald-500"
+                      : isFree
+                        ? "bg-slate-400"
+                        : "bg-emerald-500"
               }`}
             />
-            {isFree ? d.noPackageBadge : statusLabel(subscription.status)}
+            {statusText}
           </span>
         </div>
 
@@ -376,7 +395,7 @@ export function PlansCard({
               {!isFree && (
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   <Clock className="size-3.5" strokeWidth={2} />
-                  <span data-testid="plan-days">{Math.max(0, subscription.usageDaysRemaining)} gün</span>
+                  <span data-testid="plan-days">{Math.max(0, subscription.daysRemaining)} gün</span>
                 </span>
               )}
             </div>
@@ -386,27 +405,35 @@ export function PlansCard({
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div
               className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold ${
-                darkTheme
-                  ? "bg-white/[0.05] text-slate-200 ring-1 ring-white/10"
-                  : "bg-white text-slate-700 ring-1 ring-slate-200/80"
+                !active
+                  ? darkTheme
+                    ? "bg-white/[0.04] text-slate-400 ring-1 ring-white/10"
+                    : "bg-slate-100/80 text-slate-400 ring-1 ring-slate-200/60"
+                  : darkTheme
+                    ? "bg-white/[0.05] text-slate-200 ring-1 ring-white/10"
+                    : "bg-white text-slate-700 ring-1 ring-slate-200/80"
               }`}
             >
-              <Check
-                className={`size-3.5 shrink-0 ${darkTheme ? "text-emerald-400" : "text-emerald-600"}`}
-                strokeWidth={2.6}
-              />
+              {active ? (
+                <Check
+                  className={`size-3.5 shrink-0 ${darkTheme ? "text-emerald-400" : "text-emerald-600"}`}
+                  strokeWidth={2.6}
+                />
+              ) : (
+                <Lock className="size-3.5 shrink-0" strokeWidth={2.2} />
+              )}
               <span>{d.pdfPlan}</span>
             </div>
             <div
               className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold ${
-                pro
+                pro && active
                   ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25"
                   : darkTheme
                     ? "bg-white/[0.04] text-slate-400 ring-1 ring-white/10"
                     : "bg-slate-100/80 text-slate-400 ring-1 ring-slate-200/60"
               }`}
             >
-              {pro ? (
+              {pro && active ? (
                 <>
                   <Check
                     className="size-3.5 shrink-0 text-emerald-400 sm:hidden"
@@ -420,7 +447,7 @@ export function PlansCard({
               ) : (
                 <Lock className="size-3.5 shrink-0" strokeWidth={2.2} />
               )}
-              <span>{pro ? d.presentationActive : d.presentationLocked}</span>
+              <span>{pro && active ? d.presentationActive : d.presentationLocked}</span>
             </div>
           </div>
         </div>

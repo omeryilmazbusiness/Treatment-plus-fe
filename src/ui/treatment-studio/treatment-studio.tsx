@@ -336,6 +336,7 @@ export function TreatmentStudio({
   // Plan lock & status state
   const [localStatus, setLocalStatus] = useState<string | undefined>(planStatus);
   const [showUnlockConfirm, setShowUnlockConfirm] = useState(false);
+  const [unlockNowMs, setUnlockNowMs] = useState(() => Date.now());
   const [isUnlocking, setIsUnlocking] = useState(false);
   useEffect(() => {
     if (planStatus !== undefined) setLocalStatus(planStatus);
@@ -838,7 +839,10 @@ export function TreatmentStudio({
             onUnlockPlan ? (
               <button
                 type="button"
-                onClick={() => setShowUnlockConfirm(true)}
+                onClick={() => {
+                  setUnlockNowMs(Date.now());
+                  setShowUnlockConfirm(true);
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-2xs transition cursor-pointer"
                 title="Planı düzenlemeye aç"
                 aria-label="Kilidi Aç"
@@ -1110,7 +1114,7 @@ export function TreatmentStudio({
             const chargedMs = pdfQuotaChargedAt ? Date.parse(pdfQuotaChargedAt) : NaN;
             const remMs =
               hasBeenCharged && Number.isFinite(chargedMs)
-                ? Math.max(0, chargedMs + WINDOW_MS - Date.now())
+                ? Math.max(0, chargedMs + WINDOW_MS - unlockNowMs)
                 : 0;
             const editsExhausted = hasBeenCharged && remEdits <= 0;
             const timeExhausted = hasBeenCharged && remMs <= 0;

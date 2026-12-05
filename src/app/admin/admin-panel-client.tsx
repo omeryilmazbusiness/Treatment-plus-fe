@@ -2,8 +2,10 @@
 
 import {
   Activity,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Crown,
   Edit3,
   FileText,
   Gift,
@@ -12,16 +14,20 @@ import {
   Package,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Shield,
   ShieldCheck,
+  Sparkles,
   UserPlus,
   Users,
+  Zap,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { logoutClinicAction } from "@/app/login/actions";
 import type {
+  AdminAddonPack,
   AdminAuditEntry,
   AdminDocument,
   AdminFreeTrial,
@@ -30,9 +36,11 @@ import type {
   AdminPlan,
   AdminUserSummary,
 } from "@/modules/admin/domain/admin";
+import { isFreeStarterPlan } from "@/modules/subscription/domain/subscription";
 import { Mark } from "@/ui/mark";
 import {
   createAdminAccountAction,
+  fetchAdminAddonsAction,
   fetchAdminAuditLogAction,
   fetchAdminDocumentsAction,
   fetchAdminOverviewAction,
@@ -41,6 +49,7 @@ import {
   updateAdminFreeTrialAction,
   type AdminBootstrapData,
 } from "./actions";
+import { AddonEditorModal } from "./addon-editor-modal";
 import {
   auditActionLabel,
   docStatusLabel,
@@ -49,9 +58,9 @@ import {
   formatMoneyCents,
   formatQuota,
   roleLabel,
-  subStatusLabel,
 } from "./admin-helpers";
 import { PlanEditorModal } from "./plan-editor-modal";
+import { AdminSelect } from "./admin-select";
 import { UserDetailModal } from "./user-detail-modal";
 
 type TabKey = "overview" | "users" | "plans" | "documents" | "admins";
@@ -64,14 +73,45 @@ const NAV_ITEMS: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboar
   { key: "admins", label: "Yöneticiler & Kayıtlar", icon: ShieldCheck },
 ];
 
-export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapData }) {
-  const [tab, setTab] = useState<TabKey>("overview");
+export function AdminPanelClient({
+  initialData,
+  initialTab = "overview",
+}: {
+  initialData: AdminBootstrapData;
+  initialTab?: TabKey;
+}) {
+  const [tab, setTab] = useState<TabKey>(initialTab);
+
+  const handleTabChange = useCallback((nextTab: TabKey) => {
+    setTab(nextTab);
+    const url = new URL(window.location.href);
+    if (nextTab === "overview") {
+      url.searchParams.delete("tab");
+    } else {
+      url.searchParams.set("tab", nextTab);
+    }
+    window.history.replaceState(null, "", url.toString());
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = new URLSearchParams(window.location.search).get("tab") as TabKey | null;
+      if (next && NAV_ITEMS.some((item) => item.key === next)) {
+        setTab(next);
+      } else {
+        setTab("overview");
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   // Core state
   const [overview, setOverview] = useState<AdminOverview>(initialData.overview);
   const [plans, setPlans] = useState<AdminPlan[]>(initialData.plans);
+  const [addons, setAddons] = useState<AdminAddonPack[]>(initialData.addons);
   const [freeTrial, setFreeTrial] = useState<AdminFreeTrial>(initialData.freeTrial);
   const [freeTrialInput, setFreeTrialInput] = useState(String(initialData.freeTrial.credits));
   const [savingTrial, setSavingTrial] = useState(false);
@@ -82,14 +122,15 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
   const [userRole, setUserRole] = useState("");
   const [userPlanId, setUserPlanId] = useState("");
   const [userAccount, setUserAccount] = useState("");
-  const [userSort, setUserSort] = useState("created_at");
   const [userOffset, setUserOffset] = useState(0);
   const [usersLoading, setUsersLoading] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
-  // Plans tab modal
+  // Plans tab state & modals
+  const [planCatalogTab, setPlanCatalogTab] = useState<"month" | "year" | "addons">("month");
   const [editingPlan, setEditingPlan] = useState<AdminPlan | null | undefined>(undefined);
-  // undefined = closed, null = create new, AdminPlan = edit
+  const [editingAddon, setEditingAddon] = useState<AdminAddonPack | null | undefined>(undefined);
+  // undefined = closed, null = create new, AdminPlan/AdminAddonPack = edit
 
   // Documents tab state
   const [docsPage, setDocsPage] = useState<AdminPage<AdminDocument>>({
@@ -100,7 +141,6 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
   });
   const [docQuery, setDocQuery] = useState("");
   const [docStatus, setDocStatus] = useState("");
-  const [docKind, setDocKind] = useState("");
   const [docOffset, setDocOffset] = useState(0);
   const [docsLoading, setDocsLoading] = useState(false);
 
@@ -129,24 +169,38 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
   }, [toast]);
 
   const loadOverviewAndPlans = useCallback(async () => {
-    const [ovRes, plRes] = await Promise.all([
+    const [ovRes, plRes, adRes] = await Promise.all([
       fetchAdminOverviewAction(),
       fetchAdminPlansAction(),
+      fetchAdminAddonsAction(),
     ]);
     if (ovRes.success && ovRes.data) setOverview(ovRes.data);
     if (plRes.success && plRes.data) setPlans(plRes.data);
+    if (adRes.success && adRes.data) setAddons(adRes.data);
   }, []);
 
   const loadUsers = useCallback(
-    async (offsetOverride?: number) => {
+    async (
+      offsetOverride?: number,
+      overrides?: {
+        q?: string;
+        role?: string;
+        planId?: string;
+        account?: string;
+      }
+    ) => {
       setUsersLoading(true);
       const off = offsetOverride ?? userOffset;
+      const q = overrides?.q ?? userQuery;
+      const role = overrides?.role ?? userRole;
+      const planId = overrides?.planId ?? userPlanId;
+      const account = overrides?.account ?? userAccount;
       const res = await fetchAdminUsersAction({
-        q: userQuery || undefined,
-        role: userRole || undefined,
-        planId: userPlanId || undefined,
-        account: userAccount || undefined,
-        sort: userSort,
+        q: q || undefined,
+        role: role || undefined,
+        planId: planId || undefined,
+        account: account || undefined,
+        sort: "created_at",
         order: "desc",
         limit: 25,
         offset: off,
@@ -158,17 +212,24 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
         notify(res.error, "err");
       }
     },
-    [userQuery, userRole, userPlanId, userAccount, userSort, userOffset, notify]
+    [userQuery, userRole, userPlanId, userAccount, userOffset, notify]
   );
 
   const loadDocuments = useCallback(
-    async (offsetOverride?: number) => {
+    async (
+      offsetOverride?: number,
+      overrides?: {
+        q?: string;
+        status?: string;
+      }
+    ) => {
       setDocsLoading(true);
       const off = offsetOverride ?? docOffset;
+      const q = overrides?.q ?? docQuery;
+      const status = overrides?.status ?? docStatus;
       const res = await fetchAdminDocumentsAction({
-        q: docQuery || undefined,
-        status: docStatus || undefined,
-        kind: docKind || undefined,
+        q: q || undefined,
+        status: status || undefined,
         limit: 25,
         offset: off,
       });
@@ -179,7 +240,7 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
         notify(res.error, "err");
       }
     },
-    [docQuery, docStatus, docKind, docOffset, notify]
+    [docQuery, docStatus, docOffset, notify]
   );
 
   const loadAdminsAndAudit = useCallback(
@@ -195,10 +256,34 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
     [auditOffset]
   );
 
+  const loadDocumentsRef = useRef(loadDocuments);
+  const loadAdminsAndAuditRef = useRef(loadAdminsAndAudit);
+
   useEffect(() => {
-    if (tab === "documents") void loadDocuments();
-    if (tab === "admins") void loadAdminsAndAudit();
-  }, [tab, loadDocuments, loadAdminsAndAudit]);
+    loadDocumentsRef.current = loadDocuments;
+  }, [loadDocuments]);
+
+  useEffect(() => {
+    loadAdminsAndAuditRef.current = loadAdminsAndAudit;
+  }, [loadAdminsAndAudit]);
+
+  useEffect(() => {
+    if (tab === "documents") void loadDocumentsRef.current();
+    if (tab === "admins") void loadAdminsAndAuditRef.current();
+  }, [tab]);
+
+  const userSearchTimerRef = useRef<number | null>(null);
+  const docSearchTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (userSearchTimerRef.current) window.clearTimeout(userSearchTimerRef.current);
+      if (docSearchTimerRef.current) window.clearTimeout(docSearchTimerRef.current);
+    };
+  }, []);
+
+  const hasUserFilters = Boolean(userQuery || userRole || userPlanId || userAccount);
+  const hasDocFilters = Boolean(docQuery || docStatus);
 
   const handleGlobalRefresh = async () => {
     setRefreshing(true);
@@ -251,10 +336,26 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
     notify("Yeni admin hesabı oluşturuldu.");
   };
 
+  const planActiveById = new Map(plans.map((p) => [p.id, p.isActive]));
+  const visiblePlanBreakdown = overview.planBreakdown.filter((item) => {
+    if (isFreeStarterPlan(item.planId) || item.planId.startsWith("test_")) {
+      return false;
+    }
+    if (item.users > 0) return true;
+    return planActiveById.get(item.planId) ?? true;
+  });
   const maxBreakdown = Math.max(
     1,
-    ...overview.planBreakdown.map((item) => item.users)
+    ...visiblePlanBreakdown.map((item) => item.users)
   );
+
+  const monthlyPlans = plans.filter(
+    (p) => !isFreeStarterPlan(p.id) && p.billingInterval === "month"
+  );
+  const yearlyPlans = plans.filter(
+    (p) => !isFreeStarterPlan(p.id) && p.billingInterval === "year"
+  );
+  const activeCatalogPlans = planCatalogTab === "month" ? monthlyPlans : yearlyPlans;
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-[#f7f8fa]">
@@ -287,7 +388,7 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
               <button
                 key={item.key}
                 type="button"
-                onClick={() => setTab(item.key)}
+                onClick={() => handleTabChange(item.key)}
                 className={`tp-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold lg:text-sm ${
                   active
                     ? "bg-white text-slate-950 shadow-sm"
@@ -373,23 +474,12 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
         {/* TAB: OVERVIEW */}
         {tab === "overview" && (
           <div className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
                 label="Toplam Hesap"
                 value={overview.totalUsers}
-                sub={`${overview.clinicUsers} Klinik · ${overview.personalUsers} Bireysel · ${overview.adminUsers} Admin`}
+                sub={`${overview.clinicUsers + overview.personalUsers} Klinik · ${overview.adminUsers} Admin`}
                 badge={`+${overview.newUsers7d} (7g)`}
-              />
-              <StatCard
-                label="Toplam Belge"
-                value={overview.documentsTotal}
-                sub={`${overview.documentsReady} hazır · +${overview.documents30d} (30g)`}
-                badge={`+${overview.documents7d} (7g)`}
-              />
-              <StatCard
-                label="Aktif Ücretli / Deneme"
-                value={`${overview.paidUsers} / ${overview.trialUsers}`}
-                sub={`${overview.expiredSubscriptions} süresi dolmuş · ${overview.noSubscriptionUsers} paketsiz`}
               />
               <StatCard
                 label="Askıdaki Hesaplar"
@@ -398,75 +488,35 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
               />
             </div>
 
-            <div className="grid gap-5 lg:grid-cols-3">
-              {/* Plan breakdown */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-2">
-                <h2 className="text-sm font-bold text-slate-900">Paket Dağılımı</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Kayıtlı hesapların kullandığı paketlere göre dağılımı
-                </p>
-                <div className="mt-4 space-y-3">
-                  {overview.planBreakdown.map((item) => {
-                    const pct = Math.round((item.users / maxBreakdown) * 100);
-                    return (
-                      <div key={item.planId}>
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-slate-800">
-                            {item.planName}{" "}
-                            <span className="text-slate-400">({item.planId})</span>
-                          </span>
-                          <span className="font-bold text-slate-900">
-                            {item.users} hesap
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className="h-full rounded-full bg-[#0b1f4d]"
-                            style={{ width: `${Math.max(item.users > 0 ? 4 : 0, pct)}%` }}
-                          />
-                        </div>
+            {/* Plan breakdown */}
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+              <h2 className="text-sm font-bold text-slate-900">Paket Dağılımı</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Kayıtlı hesapların kullandığı paketlere göre dağılımı
+              </p>
+              <div className="mt-4 space-y-3">
+                {visiblePlanBreakdown.map((item) => {
+                  const pct = Math.round((item.users / maxBreakdown) * 100);
+                  return (
+                    <div key={item.planId}>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-slate-800">
+                          {item.planName}{" "}
+                          <span className="text-slate-400">({item.planId})</span>
+                        </span>
+                        <span className="font-bold text-slate-900">
+                          {item.users} hesap
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Quick Free Trial Credits */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                <div className="flex items-center gap-2">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-[#0b1f4d]/10 text-[#0b1f4d]">
-                    <Gift className="size-4" />
-                  </span>
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900">
-                      İlk Kayıt Ücretsiz Hakkı
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Şu an: <strong>{freeTrial.credits} ücretsiz hak</strong>
-                    </p>
-                  </div>
-                </div>
-                <p className="mt-3 text-xs leading-relaxed text-slate-500">
-                  Yeni kaydolan hesaplara otomatik tanımlanan ücretsiz tedavi planı hakkı.
-                  Değişiklik mevcut deneme hesaplarına da anında yansır.
-                </p>
-                <form onSubmit={handleSaveFreeTrial} className="mt-4 flex gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    max={100000}
-                    value={freeTrialInput}
-                    onChange={(e) => setFreeTrialInput(e.target.value)}
-                    className="w-24 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={savingTrial}
-                    className="tp-btn flex-1 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e] disabled:opacity-50"
-                  >
-                    {savingTrial ? "Güncelleniyor..." : "Hakkı Güncelle"}
-                  </button>
-                </form>
+                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full bg-[#0b1f4d]"
+                          style={{ width: `${Math.max(item.users > 0 ? 4 : 0, pct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -477,77 +527,105 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
           <div className="space-y-4">
             {/* Filters */}
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                <div className="relative lg:col-span-2">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <div className="relative sm:col-span-2 lg:col-span-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     placeholder="E-posta veya klinik adı ara..."
                     value={userQuery}
-                    onChange={(e) => setUserQuery(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setUserQuery(val);
+                      if (userSearchTimerRef.current) {
+                        window.clearTimeout(userSearchTimerRef.current);
+                      }
+                      userSearchTimerRef.current = window.setTimeout(() => {
+                        setUserOffset(0);
+                        void loadUsers(0, { q: val });
+                      }, val ? 250 : 0);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
+                        if (userSearchTimerRef.current) {
+                          window.clearTimeout(userSearchTimerRef.current);
+                        }
                         setUserOffset(0);
-                        void loadUsers(0);
+                        void loadUsers(0, { q: userQuery });
                       }
                     }}
                     className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#0b1f4d] focus:outline-none"
                   />
                 </div>
-                <select
+                <AdminSelect
+                  ariaLabel="Rol filtresi"
                   value={userRole}
-                  onChange={(e) => setUserRole(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
-                >
-                  <option value="">Tüm Roller</option>
-                  <option value="clinic">Klinik</option>
-                  <option value="personal">Bireysel</option>
-                  <option value="admin">Admin</option>
-                </select>
-                <select
+                  onChange={(next) => {
+                    setUserRole(next);
+                    setUserOffset(0);
+                    void loadUsers(0, { role: next });
+                  }}
+                  options={[
+                    { value: "", label: "Tüm Roller" },
+                    { value: "clinic", label: "Klinik" },
+                    { value: "admin", label: "Admin" },
+                  ]}
+                />
+                <AdminSelect
+                  ariaLabel="Paket filtresi"
                   value={userPlanId}
-                  onChange={(e) => setUserPlanId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
-                >
-                  <option value="">Tüm Paketler</option>
-                  <option value="none">Paketsiz</option>
-                  {plans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                <select
+                  onChange={(next) => {
+                    setUserPlanId(next);
+                    setUserOffset(0);
+                    void loadUsers(0, { planId: next });
+                  }}
+                  options={[
+                    { value: "", label: "Tüm Paketler" },
+                    ...plans
+                      .filter(
+                        (p) =>
+                          !isFreeStarterPlan(p.id) &&
+                          !p.id.startsWith("test_") &&
+                          p.isActive
+                      )
+                      .map((p) => ({ value: p.id, label: p.name })),
+                  ]}
+                />
+                <AdminSelect
+                  ariaLabel="Hesap durumu filtresi"
                   value={userAccount}
-                  onChange={(e) => setUserAccount(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
+                  onChange={(next) => {
+                    setUserAccount(next);
+                    setUserOffset(0);
+                    void loadUsers(0, { account: next });
+                  }}
+                  options={[
+                    { value: "", label: "Tüm Hesaplar" },
+                    { value: "active", label: "Aktif" },
+                    { value: "disabled", label: "Askıda" },
+                  ]}
+                />
+                <button
+                  type="button"
+                  disabled={!hasUserFilters}
+                  title="Filtreleri sıfırla"
+                  aria-label="Filtreleri sıfırla"
+                  onClick={() => {
+                    if (userSearchTimerRef.current) {
+                      window.clearTimeout(userSearchTimerRef.current);
+                    }
+                    setUserQuery("");
+                    setUserRole("");
+                    setUserPlanId("");
+                    setUserAccount("");
+                    setUserOffset(0);
+                    void loadUsers(0, { q: "", role: "", planId: "", account: "" });
+                  }}
+                  className="inline-flex h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <option value="">Tüm Hesaplar</option>
-                  <option value="active">Aktif</option>
-                  <option value="disabled">Askıda</option>
-                </select>
-                <div className="flex gap-2">
-                  <select
-                    value={userSort}
-                    onChange={(e) => setUserSort(e.target.value)}
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
-                  >
-                    <option value="created_at">Yeni Kayıt</option>
-                    <option value="documents">Belge Sayısı</option>
-                    <option value="used">Kullanılan Hak</option>
-                    <option value="name">İsim</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserOffset(0);
-                      void loadUsers(0);
-                    }}
-                    className="rounded-xl bg-[#0b1f4d] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#14306e]"
-                  >
-                    Filtrele
-                  </button>
-                </div>
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <span className="lg:hidden">Sıfırla</span>
+                </button>
               </div>
             </div>
 
@@ -557,25 +635,24 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-100 bg-slate-50/80 text-slate-500">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">Hesap / E-posta</th>
-                      <th className="px-4 py-3 font-semibold">Rol</th>
-                      <th className="px-4 py-3 font-semibold">Paket</th>
-                      <th className="px-4 py-3 font-semibold">Haklar (Kalan / Toplam)</th>
-                      <th className="px-4 py-3 font-semibold">Belgeler</th>
-                      <th className="px-4 py-3 font-semibold">Kayıt</th>
-                      <th className="px-4 py-3 text-right font-semibold">İşlem</th>
+                      <th className="px-4 py-3 text-left font-semibold">Hesap / E-posta</th>
+                      <th className="px-4 py-3 text-center font-semibold">Rol</th>
+                      <th className="px-4 py-3 text-center font-semibold">Paket</th>
+                      <th className="px-4 py-3 text-center font-semibold">Haklar (Kalan / Toplam)</th>
+                      <th className="px-4 py-3 text-center font-semibold">Kayıt</th>
+                      <th className="px-4 py-3 text-center font-semibold">İşlem</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {usersLoading ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
+                        <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
                           Kullanıcılar yükleniyor...
                         </td>
                       </tr>
                     ) : usersPage.items.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
+                        <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
                           Kriterlere uygun kullanıcı bulunamadı.
                         </td>
                       </tr>
@@ -598,7 +675,7 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
                             </div>
                             <div className="text-[11px] text-slate-500">{u.email}</div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-center">
                             <span
                               className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                                 u.role === "admin"
@@ -611,72 +688,33 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
                               {roleLabel(u.role)}
                             </span>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-center">
                             {u.role === "admin" ? (
                               <span className="text-slate-400">—</span>
                             ) : u.subscription ? (
-                              <div>
-                                <div className="font-semibold text-slate-800">
-                                  {u.subscription.planName}
-                                </div>
-                                <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-                                  <span
-                                    className={`rounded px-1.5 py-0.5 font-medium ${
-                                      u.subscription.isExpired
-                                        ? "bg-rose-50 text-rose-700"
-                                        : u.subscription.isTrial
-                                          ? "bg-amber-50 text-amber-700"
-                                          : "bg-emerald-50 text-emerald-700"
-                                    }`}
-                                  >
-                                    {u.subscription.isExpired
-                                      ? "Süresi Doldu"
-                                      : subStatusLabel(u.subscription.status)}
-                                  </span>
-                                  <span className="text-slate-400">
-                                    {formatDateTR(u.subscription.currentPeriodEnd)}
-                                  </span>
-                                </div>
+                              <div className="font-semibold text-slate-800">
+                                {u.subscription.planName}
                               </div>
                             ) : (
                               <span className="text-slate-400">Paketsiz</span>
                             )}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-center">
                             {u.subscription ? (
-                              <div>
-                                <div className="font-semibold text-slate-900">
-                                  {formatQuota(u.subscription.quotaRemaining)} kalan{" "}
-                                  <span className="font-normal text-slate-400">
-                                    / {formatQuota(u.subscription.planQuota)}
-                                  </span>
-                                </div>
-                                <div className="text-[11px] text-slate-500">
-                                  Kullanılan: {u.subscription.plansCreatedCount}
-                                  {u.subscription.bonusPlanQuota > 0
-                                    ? ` · Bonus: +${u.subscription.bonusPlanQuota}`
-                                    : ""}
-                                  {u.subscription.webPresentationQuota !== 0
-                                    ? ` · Web: ${u.subscription.webPresentationsCreatedCount}/${formatQuota(u.subscription.webPresentationQuota)}`
-                                    : ""}
-                                </div>
+                              <div className="font-semibold text-slate-900">
+                                {formatQuota(u.subscription.quotaRemaining)}{" "}
+                                <span className="font-normal text-slate-400">
+                                  / {formatQuota(u.subscription.planQuota)}
+                                </span>
                               </div>
                             ) : (
                               <span className="text-slate-400">—</span>
                             )}
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="font-semibold text-slate-900">
-                              {u.documentsTotal} belge
-                            </div>
-                            <div className="text-[11px] text-slate-500">
-                              {u.documentsReady} hazır · {u.patientsCount} hasta
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-slate-500">
+                          <td className="px-4 py-3 text-center text-slate-500">
                             {formatDateTR(u.createdAt)}
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-4 py-3 text-center">
                             <button
                               type="button"
                               onClick={() => setSelectedUserId(u.userId)}
@@ -744,132 +782,365 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
               </form>
             </div>
 
-            {/* Packages catalog header */}
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  Paket Kataloğu ({plans.length})
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Fiyat, aylık hak, web sunumu ve özellikleri buradan düzenleyebilirsiniz.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingPlan(null)}
-                className="tp-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e]"
+            {/* Packages catalog tabs & add button */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                role="tablist"
+                aria-label="Paket kataloğu sekmeleri"
+                className="inline-flex rounded-2xl bg-slate-200/70 p-1 ring-1 ring-slate-900/[0.04]"
               >
-                <Plus className="size-4" /> Yeni Paket Ekle
-              </button>
-            </div>
-
-            {/* Plans grid */}
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {plans.map((p) => (
-                <div
-                  key={p.id}
-                  className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-sm ${
-                    p.isActive ? "border-slate-200/80" : "border-dashed border-slate-300 opacity-85"
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={planCatalogTab === "month"}
+                  onClick={() => setPlanCatalogTab("month")}
+                  className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                    planCatalogTab === "month"
+                      ? "bg-white text-[#0b1f4d] shadow-xs"
+                      : "text-slate-600 hover:text-[#0b1f4d]"
                   }`}
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <h3 className="text-sm font-bold text-slate-900">{p.name}</h3>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              p.isActive
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-slate-100 text-slate-500"
+                  Aylık ({monthlyPlans.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={planCatalogTab === "year"}
+                  onClick={() => setPlanCatalogTab("year")}
+                  className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                    planCatalogTab === "year"
+                      ? "bg-white text-[#0b1f4d] shadow-xs"
+                      : "text-slate-600 hover:text-[#0b1f4d]"
+                  }`}
+                >
+                  Yıllık ({yearlyPlans.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={planCatalogTab === "addons"}
+                  onClick={() => setPlanCatalogTab("addons")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                    planCatalogTab === "addons"
+                      ? "bg-white text-[#0b1f4d] shadow-xs"
+                      : "text-slate-600 hover:text-[#0b1f4d]"
+                  }`}
+                >
+                  <Zap className="size-3.5 text-amber-500" strokeWidth={2.3} />
+                  <span>Ek Paketler ({addons.length})</span>
+                </button>
+              </div>
+
+              {planCatalogTab === "addons" ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingAddon(null)}
+                  className="tp-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e]"
+                >
+                  <Plus className="size-4" /> Yeni Ek Paket Ekle
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingPlan(null)}
+                  className="tp-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e]"
+                >
+                  <Plus className="size-4" /> Yeni Paket Ekle
+                </button>
+              )}
+            </div>
+
+            {planCatalogTab === "addons" ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-amber-200/70 bg-amber-50/50 px-4 py-3 text-xs text-slate-600">
+                  <strong className="font-semibold text-slate-900">
+                    Tek Seferlik Aylık Ek Kredi Paketleri:
+                  </strong>{" "}
+                  Aktif aboneliği olan klinikler tarafından satın alınabilir. Yüklenen ek
+                  krediler yalnızca ilgili kullanım ayında geçerlidir ve otomatik yenilenmez.
+                </div>
+                {addons.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
+                    Henüz tanımlı ek kredi paketi bulunmuyor.
+                  </div>
+                ) : (
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {addons.map((pack) => {
+                      const perCreditMinor =
+                        pack.credits > 0 ? Math.round(pack.priceCents / pack.credits) : 0;
+                      return (
+                        <article
+                          key={pack.id}
+                          className={`relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white p-5 text-[#0b1f4d] transition ${
+                            !pack.isActive
+                              ? "opacity-65 ring-1 ring-dashed ring-slate-300 shadow-xs"
+                              : "shadow-[0_10px_28px_-20px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/[0.06]"
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <h3 className="text-base font-black tracking-tight text-[#0b1f4d]">
+                                {pack.label}
+                              </h3>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {!pack.isActive && (
+                                  <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                                    Askıda
+                                  </span>
+                                )}
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                                  Tek Seferlik
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="mt-3">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-2xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
+                                  {formatMoneyCents(pack.priceCents, pack.currency)}
+                                </span>
+                                <span className="text-xs font-semibold text-slate-400">
+                                  / tek seferlik
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-[11px] font-bold tabular-nums text-slate-500">
+                                {formatMoneyCents(perCreditMinor, pack.currency)} / kredi
+                              </p>
+                            </div>
+
+                            <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                              <li className="flex items-center gap-2">
+                                <Check
+                                  className="size-3.5 shrink-0 text-emerald-600"
+                                  strokeWidth={2.6}
+                                />
+                                <span>Bu aya özel +{pack.credits} tedavi planı kredisi</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <Check
+                                  className="size-3.5 shrink-0 text-emerald-600"
+                                  strokeWidth={2.6}
+                                />
+                                <span>Anında mevcut kotanıza tanımlanır</span>
+                              </li>
+                            </ul>
+                          </div>
+
+                          <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                              <Zap className="size-3.5 text-amber-500" />
+                              Satın alınma:{" "}
+                              <strong className="text-slate-900">{pack.purchaseCount}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setEditingAddon(pack)}
+                              className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#0b1f4d] px-3.5 text-xs font-bold text-white shadow-sm shadow-[#0b1f4d]/20 transition hover:bg-[#132f6e]"
+                            >
+                              <Edit3 className="size-3.5" />
+                              <span>Düzenle</span>
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                {activeCatalogPlans.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
+                    Bu faturalama dönemi için tanımlı paket bulunmuyor.
+                  </div>
+                ) : (
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {activeCatalogPlans.map((p) => {
+                      const isPro = p.hasPatientPortal;
+                      const badgeText =
+                        p.has3dViz && p.hasPatientPortal
+                          ? "PDF + Web Sunumu"
+                          : p.hasPatientPortal
+                            ? "Web Sunumu"
+                            : "Sadece PDF Sunumu";
+                      const quotaLine =
+                        p.planQuota < 0
+                          ? "Sınırsız belge hakkı"
+                          : `Aylık ${p.planQuota} kredi`;
+
+                      if (isPro) {
+                        return (
+                          <article
+                            key={p.id}
+                            className={`relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1f4d] via-[#13295e] to-[#1e3a78] p-5 text-white shadow-[0_18px_44px_-22px_rgba(11,31,77,0.55)] ${
+                              !p.isActive ? "opacity-65 ring-1 ring-dashed ring-rose-300/60" : ""
                             }`}
                           >
-                            {p.isActive ? "Satışta" : "Pasif / Sistem"}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 font-mono text-[11px] text-slate-400">
-                          {p.id} · {p.tier}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setEditingPlan(p)}
-                        className="tp-icon-btn rounded-xl border border-slate-200 p-2 text-slate-500 hover:border-[#0b1f4d] hover:text-[#0b1f4d]"
-                        title="Paketi Düzenle"
-                      >
-                        <Edit3 className="size-4" />
-                      </button>
-                    </div>
+                            <div
+                              aria-hidden
+                              className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-amber-300/15 blur-3xl"
+                            />
+                            <div className="relative">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#fff7dc] to-[#ffe6a3] text-[#b8860b] shadow-sm">
+                                  <Crown className="size-4.5" strokeWidth={2.1} />
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  {!p.isActive && (
+                                    <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-bold text-rose-200 ring-1 ring-rose-300/30">
+                                      Askıda
+                                    </span>
+                                  )}
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-200 ring-1 ring-white/20">
+                                    <Sparkles className="size-3" />
+                                    {badgeText}
+                                  </span>
+                                </div>
+                              </div>
 
-                    <div className="mt-3 flex items-baseline gap-1">
-                      <span className="text-2xl font-bold text-slate-900">
-                        {formatMoneyCents(p.priceCents, p.currency)}
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        / {p.billingInterval === "year" ? "yıl" : "ay"}
-                      </span>
-                    </div>
+                              <h3 className="mt-4 text-lg font-black tracking-tight text-white">
+                                {p.name}
+                              </h3>
+                              {p.description && (
+                                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                                  {p.description}
+                                </p>
+                              )}
 
-                    {p.description && (
-                      <p className="mt-2 text-xs text-slate-500">{p.description}</p>
-                    )}
+                              <div className="mt-4 flex items-baseline gap-1">
+                                <span className="text-2xl font-black tracking-tight tabular-nums text-white">
+                                  {formatMoneyCents(p.priceCents, p.currency)}
+                                </span>
+                                <span className="text-xs font-semibold text-slate-300/80">
+                                  / {p.billingInterval === "year" ? "yıl" : "ay"}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-[11px] font-bold text-amber-200">
+                                {quotaLine}
+                              </p>
 
-                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
-                      <div>
-                        <div className="text-slate-400">Belge Hakkı</div>
-                        <div className="font-bold text-slate-900">
-                          {formatQuota(p.planQuota)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-slate-400">Web Sunumu</div>
-                        <div className="font-bold text-slate-900">
-                          {p.webPresentationQuota === 0
-                            ? "Yok"
-                            : formatQuota(p.webPresentationQuota)}
-                        </div>
-                      </div>
-                    </div>
+                              {p.features.length > 0 && (
+                                <ul className="mt-4 space-y-2 border-t border-white/10 pt-4 text-xs">
+                                  {p.features.map((feat, idx) => (
+                                    <li
+                                      key={`${p.id}-feat-${idx}`}
+                                      className="flex items-start gap-2 text-slate-100"
+                                    >
+                                      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-amber-300/20 text-amber-300">
+                                        <Check className="size-2.5" strokeWidth={2.8} />
+                                      </span>
+                                      <span>{feat}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
 
-                    <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-                      {p.has3dViz && (
-                        <span className="rounded-md bg-blue-50 px-2 py-0.5 font-medium text-blue-700">
-                          3D Simülasyon
-                        </span>
-                      )}
-                      {p.hasPatientPortal && (
-                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
-                          Hasta Portalı
-                        </span>
-                      )}
-                      {p.hasTelemetry && (
-                        <span className="rounded-md bg-teal-50 px-2 py-0.5 font-medium text-teal-700">
-                          Analitik
-                        </span>
-                      )}
-                      {p.hasDigitalSignature && (
-                        <span className="rounded-md bg-purple-50 px-2 py-0.5 font-medium text-purple-700">
-                          Dijital İmza
-                        </span>
-                      )}
-                    </div>
+                            <div className="relative mt-5 flex items-center justify-between gap-2 border-t border-white/10 pt-4">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+                                <Users className="size-3.5 text-amber-200" />
+                                Aktif kullanıcı:{" "}
+                                <strong className="text-white">{p.subscribers}</strong>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setEditingPlan(p)}
+                                className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#f5d07a] via-[#f0c56a] to-[#e4ae3d] px-3.5 text-xs font-extrabold text-[#3d2b05] shadow-sm shadow-amber-500/20 transition hover:brightness-105"
+                              >
+                                <Edit3 className="size-3.5" />
+                                Düzenle
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      }
+
+                      return (
+                        <article
+                          key={p.id}
+                          className={`relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white p-5 transition ${
+                            !p.isActive
+                              ? "opacity-65 ring-1 ring-dashed ring-slate-300 shadow-xs"
+                              : "shadow-[0_14px_36px_-22px_rgba(15,23,42,0.2)] ring-1 ring-slate-900/[0.06]"
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex size-9 items-center justify-center rounded-xl bg-slate-100 text-[#0b1f4d]">
+                                <FileText className="size-4.5" strokeWidth={2} />
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                {!p.isActive && (
+                                  <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-600">
+                                    Askıda
+                                  </span>
+                                )}
+                                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                  {badgeText}
+                                </span>
+                              </div>
+                            </div>
+
+                            <h3 className="mt-4 text-lg font-black tracking-tight text-[#0b1f4d]">
+                              {p.name}
+                            </h3>
+                            {p.description && (
+                              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                                {p.description}
+                              </p>
+                            )}
+
+                            <div className="mt-4 flex items-baseline gap-1">
+                              <span className="text-2xl font-black tracking-tight tabular-nums text-[#0b1f4d]">
+                                {formatMoneyCents(p.priceCents, p.currency)}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-400">
+                                / {p.billingInterval === "year" ? "yıl" : "ay"}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[11px] font-bold text-slate-500">
+                              {quotaLine}
+                            </p>
+
+                            {p.features.length > 0 && (
+                              <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-xs">
+                                {p.features.map((feat, idx) => (
+                                  <li
+                                    key={`${p.id}-feat-${idx}`}
+                                    className="flex items-start gap-2 text-slate-700"
+                                  >
+                                    <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                                      <Check className="size-2.5" strokeWidth={2.8} />
+                                    </span>
+                                    <span>{feat}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+
+                          <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                              <Users className="size-3.5 text-[#0b1f4d]" />
+                              Aktif kullanıcı:{" "}
+                              <strong className="text-slate-900">{p.subscribers}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setEditingPlan(p)}
+                              className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#0b1f4d] px-3.5 text-xs font-bold text-white shadow-sm shadow-[#0b1f4d]/20 transition hover:bg-[#132f6e]"
+                            >
+                              <Edit3 className="size-3.5" />
+                              Düzenle
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-                    <span>
-                      Aktif kullanıcı: <strong className="text-slate-900">{p.subscribers}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setEditingPlan(p)}
-                      className="font-semibold text-[#0b1f4d] hover:underline"
-                    >
-                      Düzenle
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -877,55 +1148,68 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
         {tab === "documents" && (
           <div className="space-y-4">
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="relative lg:col-span-2">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+                <div className="relative sm:col-span-2 lg:col-span-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Belge başlığı, klinik veya e-posta ara..."
                     value={docQuery}
-                    onChange={(e) => setDocQuery(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDocQuery(val);
+                      if (docSearchTimerRef.current) {
+                        window.clearTimeout(docSearchTimerRef.current);
+                      }
+                      docSearchTimerRef.current = window.setTimeout(() => {
+                        setDocOffset(0);
+                        void loadDocuments(0, { q: val });
+                      }, val ? 250 : 0);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
+                        if (docSearchTimerRef.current) {
+                          window.clearTimeout(docSearchTimerRef.current);
+                        }
                         setDocOffset(0);
-                        void loadDocuments(0);
+                        void loadDocuments(0, { q: docQuery });
                       }
                     }}
                     className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#0b1f4d] focus:outline-none"
                   />
                 </div>
-                <select
+                <AdminSelect
+                  ariaLabel="Belge durumu filtresi"
                   value={docStatus}
-                  onChange={(e) => setDocStatus(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
-                >
-                  <option value="">Tüm Durumlar</option>
-                  <option value="draft">Taslak</option>
-                  <option value="ready">Hazır</option>
-                  <option value="sent">Gönderildi</option>
-                  <option value="viewed">Görüntülendi</option>
-                  <option value="accepted">Onaylandı</option>
-                  <option value="expired">Süresi Doldu</option>
-                </select>
-                <select
-                  value={docKind}
-                  onChange={(e) => setDocKind(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
-                >
-                  <option value="">Tüm Türler</option>
-                  <option value="classic">Classic</option>
-                  <option value="ultimate">Ultimate</option>
-                  <option value="both">Both</option>
-                </select>
+                  onChange={(next) => {
+                    setDocStatus(next);
+                    setDocOffset(0);
+                    void loadDocuments(0, { status: next });
+                  }}
+                  options={[
+                    { value: "", label: "Tüm Durumlar" },
+                    { value: "draft", label: "Taslak" },
+                    { value: "ready", label: "Hazır" },
+                  ]}
+                />
                 <button
                   type="button"
+                  disabled={!hasDocFilters}
+                  title="Filtreleri sıfırla"
+                  aria-label="Filtreleri sıfırla"
                   onClick={() => {
+                    if (docSearchTimerRef.current) {
+                      window.clearTimeout(docSearchTimerRef.current);
+                    }
+                    setDocQuery("");
+                    setDocStatus("");
                     setDocOffset(0);
-                    void loadDocuments(0);
+                    void loadDocuments(0, { q: "", status: "" });
                   }}
-                  className="rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e]"
+                  className="inline-flex h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Filtrele
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <span className="lg:hidden">Sıfırla</span>
                 </button>
               </div>
             </div>
@@ -937,7 +1221,6 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
                     <tr>
                       <th className="px-4 py-3 font-semibold">Belge</th>
                       <th className="px-4 py-3 font-semibold">Klinik / Hesap</th>
-                      <th className="px-4 py-3 font-semibold">Tür</th>
                       <th className="px-4 py-3 font-semibold">Durum</th>
                       <th className="px-4 py-3 font-semibold">Tutar</th>
                       <th className="px-4 py-3 font-semibold">Tarih</th>
@@ -946,13 +1229,13 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
                   <tbody className="divide-y divide-slate-100">
                     {docsLoading ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                        <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
                           Belgeler yükleniyor...
                         </td>
                       </tr>
                     ) : docsPage.items.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                        <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
                           Belge bulunamadı.
                         </td>
                       </tr>
@@ -966,7 +1249,6 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
                             <div className="font-medium text-slate-800">{d.workspaceName}</div>
                             <div className="text-[11px] text-slate-400">{d.ownerEmail}</div>
                           </td>
-                          <td className="px-4 py-3 capitalize text-slate-600">{d.kind}</td>
                           <td className="px-4 py-3">
                             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">
                               {docStatusLabel(d.status)}
@@ -1176,9 +1458,22 @@ export function AdminPanelClient({ initialData }: { initialData: AdminBootstrapD
       {editingPlan !== undefined && (
         <PlanEditorModal
           plan={editingPlan ?? undefined}
+          defaultBillingInterval={planCatalogTab === "year" ? "year" : "month"}
           onClose={() => setEditingPlan(undefined)}
           onSaved={(msg) => {
             setEditingPlan(undefined);
+            notify(msg);
+            void loadOverviewAndPlans();
+          }}
+        />
+      )}
+
+      {editingAddon !== undefined && (
+        <AddonEditorModal
+          addon={editingAddon ?? undefined}
+          onClose={() => setEditingAddon(undefined)}
+          onSaved={(msg) => {
+            setEditingAddon(undefined);
             notify(msg);
             void loadOverviewAndPlans();
           }}

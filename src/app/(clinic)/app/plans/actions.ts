@@ -12,7 +12,10 @@ import type {
   ShareResult,
   UltimatePlanDTO,
 } from "@/modules/share/domain/share";
-import { isProfessionalTier } from "@/modules/subscription/domain/subscription";
+import {
+  isProfessionalTier,
+  isSubscriptionActive,
+} from "@/modules/subscription/domain/subscription";
 import { resolveActiveSession } from "@/platform/auth/session";
 import type { ID } from "@/shared/id";
 
@@ -67,7 +70,11 @@ export async function fetchPlansListAction(): Promise<
         patients,
         doctors,
         currency: settings?.currency || "TRY",
-        allowsWebPresentation: Boolean(subscription && isProfessionalTier(subscription.tier)),
+        allowsWebPresentation: Boolean(
+          subscription &&
+            isSubscriptionActive(subscription) &&
+            (subscription.hasPatientPortal ?? isProfessionalTier(subscription.tier))
+        ),
       },
     };
   } catch (err: unknown) {
@@ -160,7 +167,11 @@ export async function fetchPlanDetailAction(planId: string): Promise<
         treatments,
         priceLists,
         clinicSettings,
-        allowsWebPresentation: Boolean(subscription && isProfessionalTier(subscription.tier)),
+        allowsWebPresentation: Boolean(
+          subscription &&
+            isSubscriptionActive(subscription) &&
+            (subscription.hasPatientPortal ?? isProfessionalTier(subscription.tier))
+        ),
       },
     };
   } catch (err: unknown) {

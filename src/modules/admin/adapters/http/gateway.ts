@@ -2,7 +2,9 @@ import type { BackendGateway } from "@/platform/http/types";
 
 import type { AdminGateway } from "../../application/ports";
 import type {
+  AdminAddonPack,
   AdminAuditEntry,
+  AdminCreateAddonInput,
   AdminCreateAdminInput,
   AdminCreatePlanInput,
   AdminDocument,
@@ -13,11 +15,27 @@ import type {
   AdminPlan,
   AdminSubscriptionInfo,
   AdminSubscriptionPatch,
+  AdminUpdateAddonPatch,
   AdminUpdatePlanPatch,
   AdminUserDetail,
   AdminUserFilter,
   AdminUserSummary,
 } from "../../domain/admin";
+
+type RawAddonPack = {
+  id: string;
+  label: string;
+  description?: string;
+  credits: number;
+  price_cents: number;
+  currency: string;
+  popular: boolean;
+  sort_order: number;
+  is_active: boolean;
+  purchase_count?: number;
+  created_at: string;
+  updated_at: string;
+};
 
 type RawSubscriptionInfo = {
   plan_id: string;
@@ -228,6 +246,23 @@ function toAudit(r: RawAuditEntry): AdminAuditEntry {
     targetEmail: r.target_email,
     details: r.details ?? {},
     createdAt: r.created_at,
+  };
+}
+
+function toAddonPack(r: RawAddonPack): AdminAddonPack {
+  return {
+    id: r.id,
+    label: r.label,
+    description: r.description ?? "",
+    credits: r.credits,
+    priceCents: r.price_cents,
+    currency: r.currency,
+    popular: Boolean(r.popular),
+    sortOrder: r.sort_order ?? 0,
+    isActive: Boolean(r.is_active),
+    purchaseCount: r.purchase_count ?? 0,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
   };
 }
 
@@ -457,6 +492,61 @@ export class AdminHttpGateway implements AdminGateway {
       body,
     });
     return toPlan(r);
+  }
+
+  async listAddons(accessToken: string): Promise<AdminAddonPack[]> {
+    const r = await this.http.request<{ addons: RawAddonPack[] }>({
+      path: "/v1/admin/addons",
+      accessToken,
+    });
+    return (r.addons ?? []).map(toAddonPack);
+  }
+
+  async createAddon(
+    input: AdminCreateAddonInput,
+    accessToken: string
+  ): Promise<AdminAddonPack> {
+    const r = await this.http.request<RawAddonPack>({
+      path: "/v1/admin/addons",
+      method: "POST",
+      accessToken,
+      body: {
+        id: input.id,
+        label: input.label,
+        description: input.description,
+        credits: input.credits,
+        price_cents: input.priceCents,
+        currency: input.currency,
+        popular: input.popular,
+        sort_order: input.sortOrder,
+        is_active: input.isActive,
+      },
+    });
+    return toAddonPack(r);
+  }
+
+  async updateAddon(
+    packId: string,
+    patch: AdminUpdateAddonPatch,
+    accessToken: string
+  ): Promise<AdminAddonPack> {
+    const body: Record<string, unknown> = {};
+    if (patch.label !== undefined) body.label = patch.label;
+    if (patch.description !== undefined) body.description = patch.description;
+    if (patch.credits !== undefined) body.credits = patch.credits;
+    if (patch.priceCents !== undefined) body.price_cents = patch.priceCents;
+    if (patch.currency !== undefined) body.currency = patch.currency;
+    if (patch.popular !== undefined) body.popular = patch.popular;
+    if (patch.sortOrder !== undefined) body.sort_order = patch.sortOrder;
+    if (patch.isActive !== undefined) body.is_active = patch.isActive;
+
+    const r = await this.http.request<RawAddonPack>({
+      path: `/v1/admin/addons/${encodeURIComponent(packId)}`,
+      method: "PATCH",
+      accessToken,
+      body,
+    });
+    return toAddonPack(r);
   }
 
   async getFreeTrial(accessToken: string): Promise<AdminFreeTrial> {

@@ -44,7 +44,7 @@ export const EXTRA_PDF_PACKS: readonly ExtraPdfPack[] = [
   { pdfs: 25, listPriceMinor: 4000, discountPercent: 50, currency: "USD" },
 ];
 
-export type CreditAddonPackId = "addon_10" | "addon_30" | "addon_60";
+export type CreditAddonPackId = string;
 
 /** Tek seferlik aylık ek kredi paketleri (tüm paketler için sabit fiyatlı, USD cent). */
 export type CreditAddonPack = {
@@ -55,6 +55,8 @@ export type CreditAddonPack = {
   priceMinor: number;
   currency: string;
   popular?: boolean;
+  sortOrder?: number;
+  isActive?: boolean;
 };
 
 export const CREDIT_ADDON_PACKS: readonly CreditAddonPack[] = [
@@ -120,6 +122,7 @@ export type PlanCatalogItem = {
   id: string;
   tier: Tier;
   name: string;
+  description: string;
   interval: BillingInterval;
   /** Küçük para birimi (cent). */
   priceMinor: number;
@@ -128,11 +131,16 @@ export type PlanCatalogItem = {
   webQuota: number;
   has3dViz: boolean;
   hasPatientPortal: boolean;
+  hasTelemetry: boolean;
   hasDigitalSignature: boolean;
+  hasOnboardingSession: boolean;
+  features: string[];
+  isActive: boolean;
 };
 
 export type Subscription = {
   planId: string;
+  planName?: string;
   tier: Tier;
   status: SubscriptionStatus;
   interval: BillingInterval;
@@ -152,6 +160,8 @@ export type Subscription = {
   usageDaysRemaining: number;
   priceMinor: number;
   currency: string;
+  has3dViz?: boolean;
+  hasPatientPortal?: boolean;
 };
 
 export type UpgradeOffer = {
@@ -182,10 +192,14 @@ export function tierLabel(tier: Tier): string {
 }
 
 export function subscriptionDisplayName(
-  sub: Pick<Subscription, "planId" | "tier">
+  sub: Pick<Subscription, "planId" | "tier" | "planName">
 ): string {
   if (sub.planId === PLAN_ID_FREE_ZERO || sub.planId === PLAN_ID_FREE_TRIAL) {
     return "Paket Seçili Değil";
+  }
+  const customName = sub.planName?.trim();
+  if (customName) {
+    return customName;
   }
   switch (sub.tier) {
     case Tier.CLASSIC:
@@ -238,6 +252,26 @@ export function catalogPdfAllowanceLabel(tier: Tier): string {
 
 export function intervalLabel(interval: BillingInterval): string {
   return interval === "year" ? "Yıllık" : "Aylık";
+}
+
+export function isSubscriptionExpired(
+  sub: Pick<Subscription, "periodEnd">,
+  nowMs: number = Date.now()
+): boolean {
+  if (!sub.periodEnd) return false;
+  const endMs = Date.parse(sub.periodEnd);
+  if (Number.isNaN(endMs)) return false;
+  return endMs <= nowMs;
+}
+
+export function isSubscriptionActive(
+  sub: Pick<Subscription, "status" | "periodEnd">,
+  nowMs: number = Date.now()
+): boolean {
+  if (sub.status !== "active" && sub.status !== "trialing") {
+    return false;
+  }
+  return !isSubscriptionExpired(sub, nowMs);
 }
 
 export function statusLabel(status: SubscriptionStatus): string {

@@ -620,6 +620,7 @@ export async function fetchPackagesDataAction(): Promise<
     clinicName: string;
     subscription: Subscription | null;
     plans: import("@/modules/subscription/domain/subscription").PlanCatalogItem[];
+    addons: import("@/modules/subscription/domain/subscription").CreditAddonPack[];
   }>
 > {
   try {
@@ -633,10 +634,11 @@ export async function fetchPackagesDataAction(): Promise<
       };
     }
 
-    const [settings, subscription, plans] = await Promise.all([
-      runtime.clinic.getSettings(session.accessToken).catch(() => null),
+    const settings = await runtime.clinic.getSettings(session.accessToken);
+    const [subscription, plans, addons] = await Promise.all([
       runtime.subscription.getCurrent(session.accessToken).catch(() => null),
       runtime.subscription.listPlans(session.accessToken).catch(() => []),
+      runtime.subscription.listAddons(session.accessToken).catch(() => null),
     ]);
 
     return {
@@ -646,6 +648,7 @@ export async function fetchPackagesDataAction(): Promise<
         clinicName: settings?.name?.trim() || "Klinik",
         subscription,
         plans,
+        addons: addons ?? [],
       },
     };
   } catch (err: unknown) {
@@ -683,6 +686,13 @@ export async function changeSubscriptionPlanAction(
     return { success: true, data: updated };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Paket güncellenemedi.";
+    if (msg.includes("unauthenticated")) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
     return { success: false, error: msg };
   }
 }
@@ -709,6 +719,13 @@ export async function purchaseCreditAddonAction(
     return { success: true, data: updated };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Ek paket yüklenemedi.";
+    if (msg.includes("unauthenticated")) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
     return { success: false, error: msg };
   }
 }

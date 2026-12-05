@@ -4,15 +4,29 @@ import type { SubscriptionReader, SubscriptionWriter } from "../../application/p
 import {
   Tier,
   type BillingInterval,
+  type CreditAddonPack,
   type PlanCatalogItem,
   type Subscription,
   type SubscriptionStatus,
 } from "../../domain/subscription";
 
+type RawAddonPack = {
+  id: string;
+  label?: string;
+  description?: string;
+  credits?: number;
+  price_cents?: number;
+  currency?: string;
+  popular?: boolean;
+  sort_order?: number;
+  is_active?: boolean;
+};
+
 type RawPlan = {
   id: string;
   tier: string;
   name?: string;
+  description?: string;
   billing_interval?: string;
   price_cents?: number;
   currency?: string;
@@ -20,7 +34,11 @@ type RawPlan = {
   web_presentation_quota?: number;
   has_3d_viz?: boolean;
   has_patient_portal?: boolean;
+  has_telemetry?: boolean;
   has_digital_signature?: boolean;
+  has_onboarding_session?: boolean;
+  features?: string[];
+  is_active?: boolean;
 };
 
 type RawSubscription = {
@@ -69,6 +87,7 @@ function toPlan(raw: RawPlan): PlanCatalogItem {
     id: raw.id,
     tier: toTier(raw.tier),
     name: raw.name ?? raw.id,
+    description: raw.description ?? "",
     interval: toInterval(raw.billing_interval),
     priceMinor: raw.price_cents ?? 0,
     currency: raw.currency ?? "USD",
@@ -76,13 +95,20 @@ function toPlan(raw: RawPlan): PlanCatalogItem {
     webQuota: raw.web_presentation_quota ?? 0,
     has3dViz: Boolean(raw.has_3d_viz),
     hasPatientPortal: Boolean(raw.has_patient_portal),
+    hasTelemetry: Boolean(raw.has_telemetry),
     hasDigitalSignature: Boolean(raw.has_digital_signature),
+    hasOnboardingSession: Boolean(raw.has_onboarding_session),
+    features: Array.isArray(raw.features)
+      ? raw.features.filter((f): f is string => typeof f === "string" && f.trim().length > 0)
+      : [],
+    isActive: raw.is_active ?? true,
   };
 }
 
 function toSubscription(raw: RawSubscription): Subscription {
   return {
     planId: raw.plan_id,
+    planName: raw.plan?.name,
     tier: toTier(raw.tier),
     status: toStatus(raw.status),
     interval: toInterval(raw.billing_interval),
@@ -101,6 +127,8 @@ function toSubscription(raw: RawSubscription): Subscription {
     usageDaysRemaining: raw.usage_days_remaining ?? raw.days_remaining ?? 0,
     priceMinor: raw.plan?.price_cents ?? 0,
     currency: raw.plan?.currency ?? "USD",
+    has3dViz: raw.plan?.has_3d_viz,
+    hasPatientPortal: raw.plan?.has_patient_portal,
   };
 }
 
@@ -142,5 +170,23 @@ export class SubscriptionHttpGateway implements SubscriptionReader, Subscription
       accessToken,
     });
     return (res.plans ?? []).map(toPlan);
+  }
+
+  async listAddons(accessToken?: string): Promise<CreditAddonPack[]> {
+    const res = await this.http.request<{ addons: RawAddonPack[] }>({
+      path: "/v1/subscriptions/addons",
+      accessToken,
+    });
+    return (res.addons ?? []).map((raw) => ({
+      id: raw.id,
+      label: raw.label ?? raw.id,
+      description: raw.description ?? "",
+      credits: raw.credits ?? 0,
+      priceMinor: raw.price_cents ?? 0,
+      currency: raw.currency ?? "USD",
+      popular: Boolean(raw.popular),
+      sortOrder: raw.sort_order ?? 0,
+      isActive: raw.is_active ?? true,
+    }));
   }
 }

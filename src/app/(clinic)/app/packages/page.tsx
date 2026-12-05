@@ -32,6 +32,7 @@ async function PackagesContent() {
       clinicName={result.data.clinicName}
       initialSubscription={result.data.subscription}
       plans={result.data.plans}
+      addons={result.data.addons}
     />
   );
 }

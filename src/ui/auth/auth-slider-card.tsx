@@ -14,6 +14,8 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Loader2,
   Lock,
   Mail,
@@ -123,8 +125,12 @@ function FieldErrorText({ error }: { readonly error?: string }) {
   );
 }
 
-function inputClassName(hasError: boolean, extra = "py-3 font-medium"): string {
-  return `w-full rounded-xl border ${extra} pr-4 pl-11 text-base text-slate-900 transition-all placeholder:text-slate-400 focus:bg-white focus:outline-hidden md:text-sm ${
+function inputClassName(
+  hasError: boolean,
+  extra = "py-3 font-medium",
+  hasTrailingAction = false
+): string {
+  return `w-full rounded-xl border ${extra} ${hasTrailingAction ? "pr-11" : "pr-4"} pl-11 text-base text-slate-900 transition-all placeholder:text-slate-400 focus:bg-white focus:outline-hidden md:text-sm ${
     hasError
       ? "border-rose-300 bg-rose-50/40 focus:border-rose-500 focus:ring-3 focus:ring-rose-500/15"
       : "border-slate-200 bg-slate-50/80 focus:border-blue-600 focus:ring-3 focus:ring-blue-500/15"
@@ -182,6 +188,8 @@ export function AuthSliderCard({
   const [loginBannerError, setLoginBannerError] = useState<string | undefined>(
     undefined
   );
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
   useEffect(() => {
     const syncLoginAutofill = () => {
@@ -693,7 +701,7 @@ export function AuthSliderCard({
                 />
                 <input
                   name="password"
-                  type="password"
+                  type={showRegisterPassword ? "text" : "password"}
                   placeholder={dict.register.passwordPlaceholder}
                   required
                   minLength={8}
@@ -711,9 +719,26 @@ export function AuthSliderCard({
                   aria-label="Şifre"
                   aria-invalid={Boolean(registerFieldErrors.password)}
                   className={inputClassName(
-                    Boolean(registerFieldErrors.password)
+                    Boolean(registerFieldErrors.password),
+                    "py-3 font-medium",
+                    true
                   )}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowRegisterPassword((prev) => !prev)}
+                  aria-label={
+                    showRegisterPassword ? "Şifreyi gizle" : "Şifreyi göster"
+                  }
+                  aria-pressed={showRegisterPassword}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+                >
+                  {showRegisterPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
               </div>
               <FieldErrorText error={registerFieldErrors.password} />
             </div>
@@ -940,7 +965,7 @@ export function AuthSliderCard({
                 <input
                   ref={loginPasswordRef}
                   name="password"
-                  type="password"
+                  type={showLoginPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder={dict.login.passwordPlaceholder}
                   required
@@ -980,9 +1005,25 @@ export function AuthSliderCard({
                   aria-invalid={Boolean(loginFieldErrors.password)}
                   className={inputClassName(
                     Boolean(loginFieldErrors.password),
-                    "py-3.5"
+                    "py-3.5",
+                    true
                   )}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((prev) => !prev)}
+                  aria-label={
+                    showLoginPassword ? "Şifreyi gizle" : "Şifreyi göster"
+                  }
+                  aria-pressed={showLoginPassword}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+                >
+                  {showLoginPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
               </div>
               <FieldErrorText error={loginFieldErrors.password} />
             </div>

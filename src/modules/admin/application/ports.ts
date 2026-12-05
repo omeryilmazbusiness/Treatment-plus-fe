@@ -1,5 +1,7 @@
 import type {
+  AdminAddonPack,
   AdminAuditEntry,
+  AdminCreateAddonInput,
   AdminCreateAdminInput,
   AdminCreatePlanInput,
   AdminDocument,
@@ -10,6 +12,7 @@ import type {
   AdminPlan,
   AdminSubscriptionInfo,
   AdminSubscriptionPatch,
+  AdminUpdateAddonPatch,
   AdminUpdatePlanPatch,
   AdminUserDetail,
   AdminUserFilter,
@@ -31,6 +34,13 @@ export interface AdminGateway {
   listPlans(accessToken: string): Promise<AdminPlan[]>;
   createPlan(input: AdminCreatePlanInput, accessToken: string): Promise<AdminPlan>;
   updatePlan(planId: string, patch: AdminUpdatePlanPatch, accessToken: string): Promise<AdminPlan>;
+  listAddons(accessToken: string): Promise<AdminAddonPack[]>;
+  createAddon(input: AdminCreateAddonInput, accessToken: string): Promise<AdminAddonPack>;
+  updateAddon(
+    packId: string,
+    patch: AdminUpdateAddonPatch,
+    accessToken: string
+  ): Promise<AdminAddonPack>;
   getFreeTrial(accessToken: string): Promise<AdminFreeTrial>;
   setFreeTrial(credits: number, accessToken: string): Promise<AdminFreeTrial>;
   createAdmin(

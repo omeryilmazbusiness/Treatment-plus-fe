@@ -6,6 +6,7 @@ import { connection } from "next/server";
 
 import { isLocal, type Config } from "@/platform/config/env";
 import type { BackendGateway } from "@/platform/http/types";
+import { AppError, ErrorCode } from "@/shared/errx";
 
 export type SessionRole = "owner" | "doctor" | "assistant" | "admin";
 
@@ -251,7 +252,13 @@ export async function resolveActiveSession(
       cacheAccountSession(store, accountKey, nextSession);
       await writeSession(cfg, nextSession);
       return nextSession;
-    } catch {
+    } catch (err) {
+      if (
+        err instanceof AppError &&
+        (err.code === ErrorCode.Forbidden || err.code === ErrorCode.Unauthenticated)
+      ) {
+        return null;
+      }
       const recovered = recoverLocalSessionIfValid(cfg, rawSession);
       if (recovered) {
         cacheAccountSession(store, accountKey, recovered);

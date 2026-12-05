@@ -89,6 +89,34 @@ async function refreshSessionToken(
   }
 }
 
+async function isSessionAcceptedByApi(
+  apiUrl: string,
+  timeoutMs: number,
+  accessToken: string
+): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, 5000));
+  try {
+    const res = await fetch(`${apiUrl}/v1/auth/me`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (res.status === 401 || res.status === 403) {
+      return false;
+    }
+    return true;
+  } catch {
+    return true;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function replaceCookieInHeader(
   cookieHeader: string | null,
   name: string,
@@ -176,6 +204,16 @@ export async function proxy(request: NextRequest) {
 
   if (!isServerAction) {
     if (isAuthPage && activeSession) {
+      const valid = await isSessionAcceptedByApi(
+        cfg.api.url,
+        cfg.api.timeoutMs,
+        activeSession.accessToken
+      );
+      if (!valid) {
+        const res = NextResponse.next();
+        res.cookies.delete(cookieName);
+        return res;
+      }
       const dest = activeSession.role === "admin" ? "/admin" : "/app";
       return attachRefreshed(NextResponse.redirect(new URL(dest, request.url)));
     }

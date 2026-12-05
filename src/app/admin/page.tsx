@@ -5,8 +5,22 @@ import { Suspense } from "react";
 import { fetchAdminBootstrapAction } from "./actions";
 import { AdminPanelClient } from "./admin-panel-client";
 
-async function AdminContent() {
+const VALID_TABS = ["overview", "users", "plans", "documents", "admins"] as const;
+type AdminTabKey = (typeof VALID_TABS)[number];
+
+interface AdminPageProps {
+  searchParams?: Promise<{ tab?: string }>;
+}
+
+async function AdminContent({ searchParams }: AdminPageProps) {
   await connection();
+  const sp = searchParams ? await searchParams : {};
+  const rawTab = sp.tab;
+  const initialTab: AdminTabKey =
+    rawTab && (VALID_TABS as readonly string[]).includes(rawTab)
+      ? (rawTab as AdminTabKey)
+      : "overview";
+
   const result = await fetchAdminBootstrapAction();
 
   if (result.unauthenticated) {
@@ -26,10 +40,10 @@ async function AdminContent() {
     );
   }
 
-  return <AdminPanelClient initialData={result.data} />;
+  return <AdminPanelClient initialData={result.data} initialTab={initialTab} />;
 }
 
-export default function AdminPage() {
+export default function AdminPage(props: AdminPageProps) {
   return (
     <Suspense
       fallback={
@@ -38,7 +52,7 @@ export default function AdminPage() {
         </div>
       }
     >
-      <AdminContent />
+      <AdminContent {...props} />
     </Suspense>
   );
 }
