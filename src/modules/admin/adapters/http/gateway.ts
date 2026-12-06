@@ -4,11 +4,13 @@ import type { AdminGateway } from "../../application/ports";
 import type {
   AdminAddonPack,
   AdminAuditEntry,
+  AdminComplaint,
+  AdminComplaintFilter,
+  AdminComplaintPage,
   AdminCreateAddonInput,
   AdminCreateAdminInput,
   AdminCreatePlanInput,
   AdminDocument,
-  AdminDocumentFilter,
   AdminFreeTrial,
   AdminOverview,
   AdminPage,
@@ -16,10 +18,14 @@ import type {
   AdminSubscriptionInfo,
   AdminSubscriptionPatch,
   AdminUpdateAddonPatch,
+  AdminUpdateComplaintPatch,
   AdminUpdatePlanPatch,
   AdminUserDetail,
   AdminUserFilter,
   AdminUserSummary,
+  ComplaintCategory,
+  ComplaintStatus,
+  CreateComplaintInput,
 } from "../../domain/admin";
 
 type RawAddonPack = {
@@ -111,11 +117,15 @@ type RawOverview = {
   documents_ready: number;
   documents_7d: number;
   documents_30d: number;
-  trial_users: number;
+  patients_total?: number;
+  free_users?: number;
+  trial_users?: number;
   paid_users: number;
-  no_subscription_users: number;
+  no_subscription_users?: number;
   expired_subscriptions: number;
+  open_complaints?: number;
   plan_breakdown: Array<{ plan_id: string; plan_name: string; users: number }>;
+  daily_activity?: Array<{ date: string; new_users: number; documents: number }>;
 };
 
 type RawPlan = {
@@ -149,6 +159,42 @@ type RawAuditEntry = {
   details: Record<string, unknown>;
   created_at: string;
 };
+
+type RawComplaint = {
+  id: string;
+  user_id: string;
+  workspace_id: string;
+  user_email?: string;
+  user_name?: string;
+  clinic_name?: string;
+  category: string;
+  subject: string;
+  message: string;
+  status: string;
+  admin_note?: string;
+  resolved_at?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+function toComplaint(r: RawComplaint): AdminComplaint {
+  return {
+    id: r.id,
+    userId: r.user_id,
+    workspaceId: r.workspace_id,
+    userEmail: r.user_email,
+    userName: r.user_name,
+    clinicName: r.clinic_name,
+    category: (r.category as ComplaintCategory) || "general",
+    subject: r.subject,
+    message: r.message,
+    status: (r.status as ComplaintStatus) || "open",
+    adminNote: r.admin_note ?? "",
+    resolvedAt: r.resolved_at,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
 
 function toSubInfo(r: RawSubscriptionInfo): AdminSubscriptionInfo {
   return {
@@ -295,14 +341,20 @@ export class AdminHttpGateway implements AdminGateway {
       documentsReady: r.documents_ready,
       documents7d: r.documents_7d,
       documents30d: r.documents_30d,
-      trialUsers: r.trial_users,
+      patientsTotal: r.patients_total ?? 0,
+      freeUsers: r.free_users ?? (r.trial_users ?? 0) + (r.no_subscription_users ?? 0),
       paidUsers: r.paid_users,
-      noSubscriptionUsers: r.no_subscription_users,
       expiredSubscriptions: r.expired_subscriptions,
+      openComplaints: r.open_complaints ?? 0,
       planBreakdown: (r.plan_breakdown ?? []).map((p) => ({
         planId: p.plan_id,
         planName: p.plan_name,
         users: p.users,
+      })),
+      dailyActivity: (r.daily_activity ?? []).map((d) => ({
+        date: d.date,
+        newUsers: d.new_users,
+        documents: d.documents,
       })),
     };
   }
@@ -398,30 +450,6 @@ export class AdminHttpGateway implements AdminGateway {
       body,
     });
     return toSubInfo(r);
-  }
-
-  async listDocuments(
-    filter: AdminDocumentFilter,
-    accessToken: string
-  ): Promise<AdminPage<AdminDocument>> {
-    const query = qs({
-      user_id: filter.userId,
-      q: filter.q,
-      status: filter.status,
-      kind: filter.kind,
-      limit: filter.limit,
-      offset: filter.offset,
-    });
-    const r = await this.http.request<AdminPage<RawDocument>>({
-      path: `/v1/admin/documents${query}`,
-      accessToken,
-    });
-    return {
-      items: (r.items ?? []).map(toDocument),
-      total: r.total,
-      limit: r.limit,
-      offset: r.offset,
-    };
   }
 
   async listPlans(accessToken: string): Promise<AdminPlan[]> {
@@ -605,5 +633,85 @@ export class AdminHttpGateway implements AdminGateway {
       limit: r.limit,
       offset: r.offset,
     };
+  }
+
+  async createComplaint(input: CreateComplaintInput, accessToken: string): Promise<AdminComplaint> {
+    const r = await this.http.request<RawComplaint>({
+      path: "/v1/complaints",
+      method: "POST",
+      accessToken,
+      body: {
+        category: input.category,
+        subject: input.subject,
+        message: input.message,
+      },
+    });
+    return toComplaint(r);
+  }
+
+  async listMyComplaints(
+    limit: number | undefined,
+    offset: number | undefined,
+    accessToken: string
+  ): Promise<AdminPage<AdminComplaint>> {
+    const r = await this.http.request<AdminPage<RawComplaint>>({
+      path: `/v1/complaints${qs({ limit, offset })}`,
+      accessToken,
+    });
+    return {
+      items: (r.items ?? []).map(toComplaint),
+      total: r.total,
+      limit: r.limit,
+      offset: r.offset,
+    };
+  }
+
+  async listComplaints(
+    filter: AdminComplaintFilter,
+    accessToken: string
+  ): Promise<AdminComplaintPage> {
+    const r = await this.http.request<
+      AdminPage<RawComplaint> & {
+        counts?: { all?: number; open?: number; in_progress?: number; resolved?: number };
+      }
+    >({
+      path: `/v1/admin/complaints${qs({
+        q: filter.q,
+        status: filter.status,
+        category: filter.category,
+        limit: filter.limit,
+        offset: filter.offset,
+      })}`,
+      accessToken,
+    });
+    return {
+      items: (r.items ?? []).map(toComplaint),
+      total: r.total,
+      limit: r.limit,
+      offset: r.offset,
+      counts: {
+        all: r.counts?.all ?? r.total,
+        open: r.counts?.open ?? 0,
+        inProgress: r.counts?.in_progress ?? 0,
+        resolved: r.counts?.resolved ?? 0,
+      },
+    };
+  }
+
+  async updateComplaint(
+    complaintId: string,
+    patch: AdminUpdateComplaintPatch,
+    accessToken: string
+  ): Promise<AdminComplaint> {
+    const body: Record<string, unknown> = {};
+    if (patch.status !== undefined) body.status = patch.status;
+    if (patch.adminNote !== undefined) body.admin_note = patch.adminNote;
+    const r = await this.http.request<RawComplaint>({
+      path: `/v1/admin/complaints/${encodeURIComponent(complaintId)}`,
+      method: "PATCH",
+      accessToken,
+      body,
+    });
+    return toComplaint(r);
   }
 }

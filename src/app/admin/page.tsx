@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { fetchAdminBootstrapAction } from "./actions";
 import { AdminPanelClient } from "./admin-panel-client";
 
-const VALID_TABS = ["overview", "users", "plans", "documents", "admins"] as const;
+const VALID_TABS = ["overview", "users", "plans", "complaints", "admins"] as const;
 type AdminTabKey = (typeof VALID_TABS)[number];
 
 interface AdminPageProps {

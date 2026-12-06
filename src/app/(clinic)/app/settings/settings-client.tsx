@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Coins,
   LogOut,
+  MessageSquareWarning,
   Package,
   UserCheck,
   type LucideIcon,
@@ -43,6 +44,11 @@ const SETTINGS_ITEMS: readonly SettingsItem[] = [
     href: "/app/packages",
     labelKey: "packages",
     icon: Package,
+  },
+  {
+    href: "/app/complaints",
+    labelKey: "complaints",
+    icon: MessageSquareWarning,
   },
 ];
 

@@ -73,6 +73,12 @@ export type AdminPlanCount = {
   users: number;
 };
 
+export type AdminDailyMetric = {
+  date: string;
+  newUsers: number;
+  documents: number;
+};
+
 export type AdminOverview = {
   totalUsers: number;
   clinicUsers: number;
@@ -85,11 +91,13 @@ export type AdminOverview = {
   documentsReady: number;
   documents7d: number;
   documents30d: number;
-  trialUsers: number;
+  patientsTotal: number;
+  freeUsers: number;
   paidUsers: number;
-  noSubscriptionUsers: number;
   expiredSubscriptions: number;
+  openComplaints: number;
   planBreakdown: AdminPlanCount[];
+  dailyActivity: AdminDailyMetric[];
 };
 
 export type AdminPlan = {
@@ -145,15 +153,6 @@ export type AdminUserFilter = {
   account?: string;
   sort?: string;
   order?: "asc" | "desc";
-  limit?: number;
-  offset?: number;
-};
-
-export type AdminDocumentFilter = {
-  userId?: string;
-  q?: string;
-  status?: string;
-  kind?: string;
   limit?: number;
   offset?: number;
 };
@@ -224,4 +223,54 @@ export type AdminCreateAdminInput = {
   name: string;
   email: string;
   password: string;
+};
+
+export type ComplaintCategory = "complaint" | "bug" | "suggestion" | "billing" | "general";
+export type ComplaintStatus = "open" | "in_progress" | "resolved";
+
+export type AdminComplaint = {
+  id: string;
+  userId: string;
+  workspaceId: string;
+  userEmail?: string;
+  userName?: string;
+  clinicName?: string;
+  category: ComplaintCategory;
+  subject: string;
+  message: string;
+  status: ComplaintStatus;
+  adminNote: string;
+  resolvedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminComplaintCounts = {
+  all: number;
+  open: number;
+  inProgress: number;
+  resolved: number;
+};
+
+export type AdminComplaintPage = AdminPage<AdminComplaint> & {
+  counts: AdminComplaintCounts;
+};
+
+export type AdminComplaintFilter = {
+  q?: string;
+  status?: string;
+  category?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export type CreateComplaintInput = {
+  category: ComplaintCategory;
+  subject: string;
+  message: string;
+};
+
+export type AdminUpdateComplaintPatch = {
+  status?: ComplaintStatus;
+  adminNote?: string;
 };

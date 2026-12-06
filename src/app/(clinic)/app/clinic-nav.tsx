@@ -9,6 +9,7 @@ import {
   Coins,
   FileText,
   LayoutDashboard,
+  MessageSquareWarning,
   Package,
   Settings,
   UserCheck,
@@ -67,6 +68,12 @@ const SETTINGS_CHILDREN: NavLeaf[] = [
     labelKey: "packages",
     shortKey: "packages",
     icon: Package,
+  },
+  {
+    href: "/app/complaints",
+    labelKey: "complaints",
+    shortKey: "complaints",
+    icon: MessageSquareWarning,
   },
 ];
 

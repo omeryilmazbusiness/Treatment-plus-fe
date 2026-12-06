@@ -38,6 +38,7 @@ export interface PanelDictionary {
     readonly doctors: string;
     readonly pricing: string;
     readonly packages: string;
+    readonly complaints: string;
     readonly logout: string;
     readonly logoutLong: string;
   };
@@ -179,6 +180,7 @@ export const PANEL_DICT: Readonly<Record<Locale, PanelDictionary>> = {
       doctors: "Hekimler",
       pricing: "Fiyatlar",
       packages: "Paket",
+      complaints: "Şikayet & Bildiri",
       logout: "Çıkış Yap",
       logoutLong: "Oturumu Kapat",
     },
@@ -318,6 +320,7 @@ export const PANEL_DICT: Readonly<Record<Locale, PanelDictionary>> = {
       doctors: "Doctors",
       pricing: "Pricing",
       packages: "Billing",
+      complaints: "Complaints & Reports",
       logout: "Sign Out",
       logoutLong: "Sign Out",
     },
@@ -457,6 +460,7 @@ export const PANEL_DICT: Readonly<Record<Locale, PanelDictionary>> = {
       doctors: "الأطباء",
       pricing: "الأسعار",
       packages: "الاشتراك",
+      complaints: "الشكاوى والبلاغات",
       logout: "تسجيل الخروج",
       logoutLong: "تسجيل الخروج",
     },
@@ -596,6 +600,7 @@ export const PANEL_DICT: Readonly<Record<Locale, PanelDictionary>> = {
       doctors: "Врачи",
       pricing: "Прайс-лист",
       packages: "Тариф",
+      complaints: "Жалобы и обращения",
       logout: "Выйти",
       logoutLong: "Выйти из системы",
     },

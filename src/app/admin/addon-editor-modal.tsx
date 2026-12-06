@@ -97,8 +97,8 @@ export function AddonEditorModal({ addon, onClose, onSaved }: Props) {
   return (
     <div className="tp-backdrop-enter fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6">
       <div className="tp-modal-enter relative flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-4">
-          <h2 className="text-lg font-bold text-slate-900">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:px-6 sm:py-4">
+          <h2 className="min-w-0 truncate text-base font-bold text-slate-900 sm:text-lg">
             {isEdit ? `Ek Paketi Düzenle: ${addon?.label}` : "Yeni Ek Paket Oluştur"}
           </h2>
           <button
@@ -110,7 +110,7 @@ export function AddonEditorModal({ addon, onClose, onSaved }: Props) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="tp-scrollbar flex-1 space-y-4 overflow-y-auto p-6">
+        <form onSubmit={handleSubmit} className="tp-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           {error && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}

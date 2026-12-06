@@ -57,7 +57,7 @@ export function subStatusLabel(status: string): string {
     case "active":
       return "Aktif";
     case "trialing":
-      return "Deneme";
+      return "Ücretsiz";
     case "past_due":
       return "Gecikmiş";
     case "canceled":
@@ -95,7 +95,39 @@ export function auditActionLabel(action: string): string {
       return "İlk Kayıt Ücretsiz Hak Değiştirildi";
     case "admin.create":
       return "Yeni Admin Eklendi";
+    case "complaint.update":
+      return "Şikayet / Bildiri Güncellendi";
     default:
       return action;
+  }
+}
+
+export function complaintCategoryLabel(category: string): string {
+  switch (category) {
+    case "complaint":
+      return "Şikayet";
+    case "bug":
+      return "Hata Bildirimi";
+    case "suggestion":
+      return "Öneri";
+    case "billing":
+      return "Fatura / Paket";
+    case "general":
+      return "Genel";
+    default:
+      return category;
+  }
+}
+
+export function complaintStatusLabel(status: string): string {
+  switch (status) {
+    case "open":
+      return "Bekliyor";
+    case "in_progress":
+      return "İncelendi";
+    case "resolved":
+      return "Çözüldü";
+    default:
+      return status;
   }
 }

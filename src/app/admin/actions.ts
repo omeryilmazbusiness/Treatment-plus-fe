@@ -6,11 +6,12 @@ import { getRuntime } from "@/bootstrap";
 import type {
   AdminAddonPack,
   AdminAuditEntry,
+  AdminComplaint,
+  AdminComplaintFilter,
+  AdminComplaintPage,
   AdminCreateAddonInput,
   AdminCreateAdminInput,
   AdminCreatePlanInput,
-  AdminDocument,
-  AdminDocumentFilter,
   AdminFreeTrial,
   AdminOverview,
   AdminPage,
@@ -18,6 +19,7 @@ import type {
   AdminSubscriptionInfo,
   AdminSubscriptionPatch,
   AdminUpdateAddonPatch,
+  AdminUpdateComplaintPatch,
   AdminUpdatePlanPatch,
   AdminUserDetail,
   AdminUserFilter,
@@ -45,8 +47,59 @@ async function requireAdminSession() {
   return { ok: true as const, runtime, session };
 }
 
+const ADMIN_ERROR_MESSAGES: Array<[string, string]> = [
+  [
+    "email already registered or main admin already exists",
+    "Bu e-posta adresi sistemde zaten kayıtlı. Yeni admin için farklı bir e-posta adresi girin.",
+  ],
+  [
+    "email already registered",
+    "Bu e-posta adresi sistemde zaten kayıtlı. Yeni admin için farklı bir e-posta adresi girin.",
+  ],
+  [
+    "only the main admin can create admins",
+    "Yeni admin hesabını yalnızca Ana Admin oluşturabilir.",
+  ],
+  ["name must be 2", "Ad soyad 2 ile 120 karakter arasında olmalıdır."],
+  ["email is required", "E-posta adresi zorunludur."],
+  ["email must be 3", "E-posta adresi 3 ile 254 karakter arasında olmalıdır."],
+  ["email is invalid", "Geçerli bir e-posta adresi girin."],
+  ["password must be 8", "Şifre 8 ile 128 karakter arasında olmalıdır."],
+  [
+    "you cannot modify your own account",
+    "Kendi hesabınız üzerinde bu işlemi yapamazsınız.",
+  ],
+  [
+    "only the main admin can modify admin accounts",
+    "Admin hesaplarını yalnızca Ana Admin yönetebilir.",
+  ],
+  [
+    "the main admin account cannot be modified",
+    "Ana Admin hesabı değiştirilemez veya askıya alınamaz.",
+  ],
+  [
+    "cannot edit subscription of an admin account",
+    "Admin hesaplarının abonelik bilgisi düzenlenemez.",
+  ],
+  ["user not found", "Kullanıcı hesabı bulunamadı."],
+  ["unauthenticated", "Oturumunuz sona erdi. Lütfen tekrar giriş yapın."],
+  ["forbidden", "Bu işlem için yetkiniz bulunmuyor."],
+];
+
 function formatError(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message) return err.message;
+  if (err instanceof Error && err.message) {
+    const raw = err.message.trim();
+    const lower = raw.toLowerCase();
+    for (const [needle, localized] of ADMIN_ERROR_MESSAGES) {
+      if (lower.includes(needle)) {
+        return localized;
+      }
+    }
+    if (lower === "internal error" || lower === "unavailable") {
+      return fallback;
+    }
+    return raw;
+  }
   return fallback;
 }
 
@@ -323,21 +376,6 @@ export async function updateAdminFreeTrialAction(
   }
 }
 
-export async function fetchAdminDocumentsAction(
-  filter: AdminDocumentFilter
-): Promise<AdminActionResult<AdminPage<AdminDocument>>> {
-  const auth = await requireAdminSession();
-  if (!auth.ok) {
-    return { success: false, unauthenticated: auth.unauthenticated, forbidden: auth.forbidden };
-  }
-  try {
-    const data = await auth.runtime.admin.listDocuments(filter, auth.session.accessToken);
-    return { success: true, data };
-  } catch (err) {
-    return { success: false, error: formatError(err, "Belgeler yüklenemedi.") };
-  }
-}
-
 export async function createAdminAccountAction(
   input: AdminCreateAdminInput
 ): Promise<
@@ -369,5 +407,41 @@ export async function fetchAdminAuditLogAction(
     return { success: true, data };
   } catch (err) {
     return { success: false, error: formatError(err, "İşlem kayıtları yüklenemedi.") };
+  }
+}
+
+export async function fetchAdminComplaintsAction(
+  filter: AdminComplaintFilter
+): Promise<AdminActionResult<AdminComplaintPage>> {
+  const auth = await requireAdminSession();
+  if (!auth.ok) {
+    return { success: false, unauthenticated: auth.unauthenticated, forbidden: auth.forbidden };
+  }
+  try {
+    const data = await auth.runtime.admin.listComplaints(filter, auth.session.accessToken);
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, error: formatError(err, "Şikayetler yüklenemedi.") };
+  }
+}
+
+export async function updateAdminComplaintAction(
+  complaintId: string,
+  patch: AdminUpdateComplaintPatch
+): Promise<AdminActionResult<AdminComplaint>> {
+  const auth = await requireAdminSession();
+  if (!auth.ok) {
+    return { success: false, unauthenticated: auth.unauthenticated, forbidden: auth.forbidden };
+  }
+  try {
+    const data = await auth.runtime.admin.updateComplaint(
+      complaintId,
+      patch,
+      auth.session.accessToken
+    );
+    revalidatePath("/admin");
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, error: formatError(err, "Şikayet güncellenemedi.") };
   }
 }

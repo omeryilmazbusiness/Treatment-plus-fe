@@ -190,7 +190,7 @@ export function UserDetailModal({
     <div className="tp-backdrop-enter fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6">
       <div className="tp-modal-enter relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-slate-50/70 px-6 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-lg font-bold text-slate-900">
@@ -230,7 +230,7 @@ export function UserDetailModal({
         </div>
 
         {/* Body */}
-        <div className="tp-scrollbar flex-1 space-y-6 overflow-y-auto p-6">
+        <div className="tp-scrollbar flex-1 space-y-5 overflow-y-auto p-4 sm:space-y-6 sm:p-6">
           {error && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
@@ -244,28 +244,28 @@ export function UserDetailModal({
           ) : (
             <>
               {/* Quick stats */}
-              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4">
-                <div className="grid grid-cols-3 gap-4">
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 sm:p-4">
+                <div className="grid grid-cols-3 gap-2 sm:gap-4">
                   <div>
-                    <div className="text-2xl font-bold text-slate-900">
+                    <div className="text-xl font-bold text-slate-900 sm:text-2xl">
                       {detail.documentsTotal}
                     </div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-[11px] text-slate-500 sm:text-xs">
                       Toplam Belge ({detail.documentsReady} hazır)
                     </div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-slate-900">
+                    <div className="text-xl font-bold text-slate-900 sm:text-2xl">
                       {detail.patientsCount}
                     </div>
-                    <div className="text-xs text-slate-500">Hasta</div>
+                    <div className="text-[11px] text-slate-500 sm:text-xs">Hasta</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-[#0b1f4d]">
+                    <div className="text-xl font-bold text-[#0b1f4d] sm:text-2xl">
                       {detail.subscription ? (
                         <>
                           {formatQuota(detail.subscription.quotaRemaining)}
-                          <span className="text-lg font-medium text-slate-400">
+                          <span className="text-sm font-medium text-slate-400 sm:text-lg">
                             /{formatQuota(detail.subscription.planQuota)}
                           </span>
                         </>
@@ -273,7 +273,7 @@ export function UserDetailModal({
                         "—"
                       )}
                     </div>
-                    <div className="text-xs text-slate-500">Kalan / Toplam Hak</div>
+                    <div className="text-[11px] text-slate-500 sm:text-xs">Kalan / Toplam Hak</div>
                   </div>
                 </div>
               </div>
@@ -390,7 +390,7 @@ export function UserDetailModal({
                       <button
                         type="submit"
                         disabled={saving}
-                        className="tp-btn rounded-xl bg-[#0b1f4d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14306e] disabled:opacity-50"
+                        className="tp-btn w-full rounded-xl bg-[#0b1f4d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14306e] disabled:opacity-50 sm:w-auto"
                       >
                         {saving ? "Kaydediliyor..." : "Paket & Hakları Kaydet"}
                       </button>
@@ -412,7 +412,7 @@ export function UserDetailModal({
                     </div>
                     <div className="flex items-center gap-2">
                       <Mail className="size-3.5 shrink-0 text-slate-400" />
-                      <span>{detail.contact.email || detail.email}</span>
+                      <span className="min-w-0 truncate">{detail.contact.email || detail.email}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <MapPin className="size-3.5 shrink-0 text-slate-400" />
@@ -457,7 +457,7 @@ export function UserDetailModal({
               </div>
 
               {/* Recent Documents */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <div className="flex items-center gap-2">
                   <FileText className="size-4 text-[#0b1f4d]" />
                   <h3 className="text-sm font-bold text-slate-900">
@@ -469,36 +469,56 @@ export function UserDetailModal({
                     Henüz oluşturulmuş belge bulunmuyor.
                   </p>
                 ) : (
-                  <div className="mt-3 overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-slate-100 text-slate-400">
-                          <th className="pb-2 font-medium">Başlık</th>
-                          <th className="pb-2 font-medium">Durum</th>
-                          <th className="pb-2 font-medium">Tutar</th>
-                          <th className="pb-2 font-medium">Tarih</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {detail.recentDocuments.map((doc) => (
-                          <tr key={doc.id}>
-                            <td className="py-2 font-medium text-slate-800">
+                  <>
+                    <div className="mt-3 divide-y divide-slate-100 md:hidden">
+                      {detail.recentDocuments.map((doc) => (
+                        <div key={doc.id} className="space-y-1 py-2.5 text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="min-w-0 truncate font-medium text-slate-800">
                               {doc.title || "İsimsiz Plan"}
-                            </td>
-                            <td className="py-2 text-slate-600">
-                              {docStatusLabel(doc.status)}
-                            </td>
-                            <td className="py-2 text-slate-700">
+                            </span>
+                            <span className="shrink-0 font-semibold text-slate-700">
                               {formatMoneyCents(doc.totalsGrand, doc.currency)}
-                            </td>
-                            <td className="py-2 text-slate-500">
-                              {formatDateTR(doc.createdAt)}
-                            </td>
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                            <span>{docStatusLabel(doc.status)}</span>
+                            <span>{formatDateTR(doc.createdAt)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 hidden overflow-x-auto md:block">
+                      <table className="w-full min-w-[440px] text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-100 text-slate-400">
+                            <th className="pb-2 font-medium">Başlık</th>
+                            <th className="pb-2 font-medium">Durum</th>
+                            <th className="pb-2 font-medium">Tutar</th>
+                            <th className="pb-2 font-medium">Tarih</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {detail.recentDocuments.map((doc) => (
+                            <tr key={doc.id}>
+                              <td className="py-2 font-medium text-slate-800">
+                                {doc.title || "İsimsiz Plan"}
+                              </td>
+                              <td className="py-2 text-slate-600">
+                                {docStatusLabel(doc.status)}
+                              </td>
+                              <td className="py-2 text-slate-700">
+                                {formatMoneyCents(doc.totalsGrand, doc.currency)}
+                              </td>
+                              <td className="py-2 text-slate-500">
+                                {formatDateTR(doc.createdAt)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
             </>

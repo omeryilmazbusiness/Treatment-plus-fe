@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 
 import { getRuntime } from "@/bootstrap";
+import type {
+  AdminComplaint,
+  AdminPage,
+  CreateComplaintInput,
+} from "@/modules/admin/domain/admin";
 import type { PriceList, Treatment } from "@/modules/catalog/domain/catalog";
 import type { ClinicSettings, WorkspaceProducts } from "@/modules/clinic/domain/clinic";
 import type { Patient, Plan } from "@/modules/plan/domain/plan";
@@ -719,6 +724,76 @@ export async function purchaseCreditAddonAction(
     return { success: true, data: updated };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Ek paket yüklenemedi.";
+    if (msg.includes("unauthenticated")) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
+    return { success: false, error: msg };
+  }
+}
+
+export async function fetchMyComplaintsAction(): Promise<
+  ActionResult<{ clinicName: string; page: AdminPage<AdminComplaint> }>
+> {
+  try {
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    if (!session) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum bulunamadı. Lütfen giriş yapın.",
+      };
+    }
+
+    const [settings, page] = await Promise.all([
+      runtime.clinic.getSettings(session.accessToken).catch(() => null),
+      runtime.admin.listMyComplaints(50, 0, session.accessToken),
+    ]);
+
+    return {
+      success: true,
+      data: {
+        clinicName: settings?.name || "",
+        page,
+      },
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Bildiriler yüklenemedi.";
+    if (msg.includes("unauthenticated")) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
+    return { success: false, error: msg };
+  }
+}
+
+export async function submitComplaintAction(
+  input: CreateComplaintInput
+): Promise<ActionResult<AdminComplaint>> {
+  try {
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    if (!session) {
+      return {
+        success: false,
+        unauthenticated: true,
+        error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+      };
+    }
+
+    const created = await runtime.admin.createComplaint(input, session.accessToken);
+    revalidatePath("/app/complaints");
+    revalidatePath("/admin");
+    return { success: true, data: created };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Bildiri gönderilemedi.";
     if (msg.includes("unauthenticated")) {
       return {
         success: false,

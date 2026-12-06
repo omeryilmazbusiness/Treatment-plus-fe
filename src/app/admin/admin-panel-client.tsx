@@ -11,6 +11,7 @@ import {
   Gift,
   LayoutDashboard,
   LogOut,
+  MessageSquareWarning,
   Package,
   Plus,
   RefreshCw,
@@ -18,6 +19,7 @@ import {
   Search,
   Shield,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   UserPlus,
   Users,
@@ -29,7 +31,6 @@ import { logoutClinicAction } from "@/app/login/actions";
 import type {
   AdminAddonPack,
   AdminAuditEntry,
-  AdminDocument,
   AdminFreeTrial,
   AdminOverview,
   AdminPage,
@@ -42,7 +43,6 @@ import {
   createAdminAccountAction,
   fetchAdminAddonsAction,
   fetchAdminAuditLogAction,
-  fetchAdminDocumentsAction,
   fetchAdminOverviewAction,
   fetchAdminPlansAction,
   fetchAdminUsersAction,
@@ -52,24 +52,29 @@ import {
 import { AddonEditorModal } from "./addon-editor-modal";
 import {
   auditActionLabel,
-  docStatusLabel,
   formatDateTimeTR,
   formatDateTR,
   formatMoneyCents,
   formatQuota,
   roleLabel,
 } from "./admin-helpers";
+import { AdminComplaintsTab } from "./admin-complaints-tab";
+import { AdminOverviewTab } from "./admin-overview-tab";
 import { PlanEditorModal } from "./plan-editor-modal";
 import { AdminSelect } from "./admin-select";
 import { UserDetailModal } from "./user-detail-modal";
 
-type TabKey = "overview" | "users" | "plans" | "documents" | "admins";
+type TabKey = "overview" | "users" | "plans" | "complaints" | "admins";
 
-const NAV_ITEMS: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
+const NAV_ITEMS: Array<{
+  key: TabKey;
+  label: string;
+  icon: typeof LayoutDashboard;
+}> = [
   { key: "overview", label: "Genel Bakış", icon: LayoutDashboard },
   { key: "users", label: "Kullanıcılar", icon: Users },
   { key: "plans", label: "Paketler & Haklar", icon: Package },
-  { key: "documents", label: "Belgeler", icon: FileText },
+  { key: "complaints", label: "Şikayetler", icon: MessageSquareWarning },
   { key: "admins", label: "Yöneticiler & Kayıtlar", icon: ShieldCheck },
 ];
 
@@ -107,6 +112,7 @@ export function AdminPanelClient({
   }, []);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [complaintsRefreshSignal, setComplaintsRefreshSignal] = useState(0);
 
   // Core state
   const [overview, setOverview] = useState<AdminOverview>(initialData.overview);
@@ -124,6 +130,7 @@ export function AdminPanelClient({
   const [userAccount, setUserAccount] = useState("");
   const [userOffset, setUserOffset] = useState(0);
   const [usersLoading, setUsersLoading] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   // Plans tab state & modals
@@ -132,31 +139,21 @@ export function AdminPanelClient({
   const [editingAddon, setEditingAddon] = useState<AdminAddonPack | null | undefined>(undefined);
   // undefined = closed, null = create new, AdminPlan/AdminAddonPack = edit
 
-  // Documents tab state
-  const [docsPage, setDocsPage] = useState<AdminPage<AdminDocument>>({
-    items: [],
-    total: 0,
-    limit: 25,
-    offset: 0,
-  });
-  const [docQuery, setDocQuery] = useState("");
-  const [docStatus, setDocStatus] = useState("");
-  const [docOffset, setDocOffset] = useState(0);
-  const [docsLoading, setDocsLoading] = useState(false);
-
   // Admins & Audit tab state
   const [adminUsers, setAdminUsers] = useState<AdminUserSummary[]>([]);
   const [auditPage, setAuditPage] = useState<AdminPage<AdminAuditEntry>>({
     items: [],
     total: 0,
-    limit: 50,
+    limit: 30,
     offset: 0,
   });
   const [auditOffset, setAuditOffset] = useState(0);
+  const [adminsLoading, setAdminsLoading] = useState(false);
   const [newAdminName, setNewAdminName] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [newAdminPassword, setNewAdminPassword] = useState("");
   const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [createAdminError, setCreateAdminError] = useState<string | null>(null);
 
   const notify = useCallback((text: string, kind: "ok" | "err" = "ok") => {
     setToast({ kind, text });
@@ -215,81 +212,55 @@ export function AdminPanelClient({
     [userQuery, userRole, userPlanId, userAccount, userOffset, notify]
   );
 
-  const loadDocuments = useCallback(
-    async (
-      offsetOverride?: number,
-      overrides?: {
-        q?: string;
-        status?: string;
-      }
-    ) => {
-      setDocsLoading(true);
-      const off = offsetOverride ?? docOffset;
-      const q = overrides?.q ?? docQuery;
-      const status = overrides?.status ?? docStatus;
-      const res = await fetchAdminDocumentsAction({
-        q: q || undefined,
-        status: status || undefined,
-        limit: 25,
-        offset: off,
-      });
-      setDocsLoading(false);
-      if (res.success && res.data) {
-        setDocsPage(res.data);
-      } else if (res.error) {
-        notify(res.error, "err");
-      }
-    },
-    [docQuery, docStatus, docOffset, notify]
-  );
-
   const loadAdminsAndAudit = useCallback(
     async (offsetOverride?: number) => {
+      setAdminsLoading(true);
       const off = offsetOverride ?? auditOffset;
       const [admRes, audRes] = await Promise.all([
         fetchAdminUsersAction({ role: "admin", limit: 100, offset: 0 }),
         fetchAdminAuditLogAction(30, off),
       ]);
-      if (admRes.success && admRes.data) setAdminUsers(admRes.data.items);
-      if (audRes.success && audRes.data) setAuditPage(audRes.data);
+      setAdminsLoading(false);
+      if (admRes.success && admRes.data) {
+        setAdminUsers(admRes.data.items);
+      } else if (admRes.error) {
+        notify(admRes.error, "err");
+      }
+      if (audRes.success && audRes.data) {
+        setAuditPage(audRes.data);
+      } else if (audRes.error) {
+        notify(audRes.error, "err");
+      }
     },
-    [auditOffset]
+    [auditOffset, notify]
   );
 
-  const loadDocumentsRef = useRef(loadDocuments);
   const loadAdminsAndAuditRef = useRef(loadAdminsAndAudit);
-
-  useEffect(() => {
-    loadDocumentsRef.current = loadDocuments;
-  }, [loadDocuments]);
 
   useEffect(() => {
     loadAdminsAndAuditRef.current = loadAdminsAndAudit;
   }, [loadAdminsAndAudit]);
 
   useEffect(() => {
-    if (tab === "documents") void loadDocumentsRef.current();
     if (tab === "admins") void loadAdminsAndAuditRef.current();
   }, [tab]);
 
   const userSearchTimerRef = useRef<number | null>(null);
-  const docSearchTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (userSearchTimerRef.current) window.clearTimeout(userSearchTimerRef.current);
-      if (docSearchTimerRef.current) window.clearTimeout(docSearchTimerRef.current);
     };
   }, []);
 
   const hasUserFilters = Boolean(userQuery || userRole || userPlanId || userAccount);
-  const hasDocFilters = Boolean(docQuery || docStatus);
+  const activeSelectFilterCount = [userRole, userPlanId, userAccount].filter(Boolean).length;
 
   const handleGlobalRefresh = async () => {
     setRefreshing(true);
     await loadOverviewAndPlans();
     if (tab === "users") await loadUsers();
-    if (tab === "documents") await loadDocuments();
+    if (tab === "complaints") setComplaintsRefreshSignal((n) => n + 1);
     if (tab === "admins") await loadAdminsAndAudit();
     setRefreshing(false);
     notify("Veriler yenilendi.");
@@ -318,36 +289,49 @@ export function AdminPanelClient({
 
   const handleCreateAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCreateAdminError(null);
+
+    const trimmedName = newAdminName.trim();
+    const trimmedEmail = newAdminEmail.trim();
+    if (trimmedName.length < 2 || trimmedName.length > 120) {
+      const msg = "Ad soyad 2 ile 120 karakter arasında olmalıdır.";
+      setCreateAdminError(msg);
+      notify(msg, "err");
+      return;
+    }
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      const msg = "Geçerli bir e-posta adresi girin.";
+      setCreateAdminError(msg);
+      notify(msg, "err");
+      return;
+    }
+    if (newAdminPassword.length < 8 || newAdminPassword.length > 128) {
+      const msg = "Şifre 8 ile 128 karakter arasında olmalıdır.";
+      setCreateAdminError(msg);
+      notify(msg, "err");
+      return;
+    }
+
     setCreatingAdmin(true);
     const res = await createAdminAccountAction({
-      name: newAdminName.trim(),
-      email: newAdminEmail.trim(),
+      name: trimmedName,
+      email: trimmedEmail,
       password: newAdminPassword,
     });
     setCreatingAdmin(false);
     if (!res.success) {
-      notify(res.error || "Yeni admin eklenemedi.", "err");
+      const msg = res.error || "Yeni admin eklenemedi.";
+      setCreateAdminError(msg);
+      notify(msg, "err");
       return;
     }
     setNewAdminName("");
     setNewAdminEmail("");
     setNewAdminPassword("");
+    setAuditOffset(0);
     await Promise.all([loadAdminsAndAudit(0), loadOverviewAndPlans()]);
     notify("Yeni admin hesabı oluşturuldu.");
   };
-
-  const planActiveById = new Map(plans.map((p) => [p.id, p.isActive]));
-  const visiblePlanBreakdown = overview.planBreakdown.filter((item) => {
-    if (isFreeStarterPlan(item.planId) || item.planId.startsWith("test_")) {
-      return false;
-    }
-    if (item.users > 0) return true;
-    return planActiveById.get(item.planId) ?? true;
-  });
-  const maxBreakdown = Math.max(
-    1,
-    ...visiblePlanBreakdown.map((item) => item.users)
-  );
 
   const monthlyPlans = plans.filter(
     (p) => !isFreeStarterPlan(p.id) && p.billingInterval === "month"
@@ -380,7 +364,7 @@ export function AdminPanelClient({
           </div>
         </div>
 
-        <nav className="flex items-center justify-around gap-1 lg:flex-1 lg:flex-col lg:items-stretch lg:justify-start lg:gap-1.5">
+        <nav className="grid grid-cols-5 gap-1 lg:flex lg:flex-1 lg:flex-col lg:items-stretch lg:justify-start lg:gap-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.key;
@@ -388,15 +372,26 @@ export function AdminPanelClient({
               <button
                 key={item.key}
                 type="button"
+                aria-label={item.label}
+                title={item.label}
                 onClick={() => handleTabChange(item.key)}
-                className={`tp-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold lg:text-sm ${
+                className={`tp-nav-item relative flex items-center justify-center rounded-xl px-1.5 py-2.5 text-center text-[10px] font-semibold lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:py-2.5 lg:text-left lg:text-sm ${
                   active
                     ? "bg-white text-slate-950 shadow-sm"
                     : "text-slate-400 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <Icon className="size-4 shrink-0" />
+                <Icon className="size-5 shrink-0 lg:size-4" />
                 <span className="hidden truncate lg:inline">{item.label}</span>
+                {item.key === "complaints" && overview.openComplaints > 0 && (
+                  <span
+                    className={`absolute right-1.5 top-1 inline-flex min-w-4 items-center justify-center rounded-full px-1 py-0.5 text-[9px] font-bold leading-none lg:static lg:ml-auto lg:px-1.5 lg:text-[10px] ${
+                      active ? "bg-amber-500 text-white" : "bg-amber-400/20 text-amber-300"
+                    }`}
+                  >
+                    {overview.openComplaints}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -425,18 +420,18 @@ export function AdminPanelClient({
       </aside>
 
       {/* Main Content */}
-      <div className="relative flex min-h-dvh flex-col gap-4 px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-3 lg:pb-8 lg:pl-[17.5rem] lg:pr-6 lg:pt-5">
+      <div className="relative flex min-h-dvh w-full min-w-0 flex-col gap-4 px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-3 lg:pb-8 lg:pl-[17.5rem] lg:pr-6 lg:pt-5">
         {/* Top Bar */}
         <header className="relative z-20 flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-white/70 bg-white/85 px-4 py-2.5 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.18)] backdrop-blur-xl sm:px-6">
-          <div>
-            <h1 className="text-base font-bold text-slate-900 sm:text-lg">
+          <div className="min-w-0">
+            <h1 className="truncate text-base font-bold text-slate-900 sm:text-lg">
               {NAV_ITEMS.find((i) => i.key === tab)?.label}
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="hidden truncate text-xs text-slate-500 sm:block">
               Tüm kullanıcı hesapları, paketler, haklar ve platform yönetimi
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={handleGlobalRefresh}
@@ -461,7 +456,7 @@ export function AdminPanelClient({
         {/* Toast */}
         {toast && (
           <div
-            className={`fixed right-5 top-5 z-[80] rounded-2xl border px-4 py-3 text-sm font-medium shadow-xl ${
+            className={`fixed inset-x-3 top-3 z-[80] rounded-2xl border px-4 py-3 text-sm font-medium shadow-xl sm:inset-x-auto sm:right-5 sm:top-5 ${
               toast.kind === "ok"
                 ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                 : "border-rose-200 bg-rose-50 text-rose-800"
@@ -473,138 +468,139 @@ export function AdminPanelClient({
 
         {/* TAB: OVERVIEW */}
         {tab === "overview" && (
-          <div className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <StatCard
-                label="Toplam Hesap"
-                value={overview.totalUsers}
-                sub={`${overview.clinicUsers + overview.personalUsers} Klinik · ${overview.adminUsers} Admin`}
-                badge={`+${overview.newUsers7d} (7g)`}
-              />
-              <StatCard
-                label="Askıdaki Hesaplar"
-                value={overview.disabledUsers}
-                sub={`+${overview.newUsers30d} yeni hesap (30g)`}
-              />
-            </div>
-
-            {/* Plan breakdown */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-              <h2 className="text-sm font-bold text-slate-900">Paket Dağılımı</h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Kayıtlı hesapların kullandığı paketlere göre dağılımı
-              </p>
-              <div className="mt-4 space-y-3">
-                {visiblePlanBreakdown.map((item) => {
-                  const pct = Math.round((item.users / maxBreakdown) * 100);
-                  return (
-                    <div key={item.planId}>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-800">
-                          {item.planName}{" "}
-                          <span className="text-slate-400">({item.planId})</span>
-                        </span>
-                        <span className="font-bold text-slate-900">
-                          {item.users} hesap
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-[#0b1f4d]"
-                          style={{ width: `${Math.max(item.users > 0 ? 4 : 0, pct)}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <AdminOverviewTab
+            overview={overview}
+            plans={plans}
+            onNavigateUsers={(account) => {
+              const nextAccount = account ?? "";
+              setUserQuery("");
+              setUserRole("");
+              setUserPlanId("");
+              setUserAccount(nextAccount);
+              setUserOffset(0);
+              handleTabChange("users");
+              void loadUsers(0, {
+                q: "",
+                role: "",
+                planId: "",
+                account: nextAccount,
+              });
+            }}
+            onNavigateComplaints={() => handleTabChange("complaints")}
+          />
         )}
 
         {/* TAB: USERS */}
         {tab === "users" && (
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             {/* Filters */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-                <div className="relative sm:col-span-2 lg:col-span-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="E-posta veya klinik adı ara..."
-                    value={userQuery}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setUserQuery(val);
-                      if (userSearchTimerRef.current) {
-                        window.clearTimeout(userSearchTimerRef.current);
-                      }
-                      userSearchTimerRef.current = window.setTimeout(() => {
-                        setUserOffset(0);
-                        void loadUsers(0, { q: val });
-                      }, val ? 250 : 0);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
+            <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4">
+              <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="E-posta veya klinik adı ara..."
+                      value={userQuery}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setUserQuery(val);
                         if (userSearchTimerRef.current) {
                           window.clearTimeout(userSearchTimerRef.current);
                         }
-                        setUserOffset(0);
-                        void loadUsers(0, { q: userQuery });
-                      }
+                        userSearchTimerRef.current = window.setTimeout(() => {
+                          setUserOffset(0);
+                          void loadUsers(0, { q: val });
+                        }, val ? 250 : 0);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          if (userSearchTimerRef.current) {
+                            window.clearTimeout(userSearchTimerRef.current);
+                          }
+                          setUserOffset(0);
+                          void loadUsers(0, { q: userQuery });
+                        }
+                      }}
+                      className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#0b1f4d] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen((v) => !v)}
+                    aria-expanded={mobileFiltersOpen}
+                    aria-label="Filtreleri aç veya kapat"
+                    className={`relative inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition sm:hidden ${
+                      mobileFiltersOpen || activeSelectFilterCount > 0
+                        ? "border-[#0b1f4d] bg-[#0b1f4d]/5 text-[#0b1f4d]"
+                        : "border-slate-200 bg-white text-slate-600"
+                    }`}
+                  >
+                    <SlidersHorizontal className="size-3.5" />
+                    <span>Filtre</span>
+                    {activeSelectFilterCount > 0 && (
+                      <span className="inline-flex size-4 items-center justify-center rounded-full bg-[#0b1f4d] text-[10px] font-bold text-white">
+                        {activeSelectFilterCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                <div className={mobileFiltersOpen ? "block" : "hidden sm:block"}>
+                  <AdminSelect
+                    ariaLabel="Rol filtresi"
+                    value={userRole}
+                    onChange={(next) => {
+                      setUserRole(next);
+                      setUserOffset(0);
+                      void loadUsers(0, { role: next });
                     }}
-                    className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#0b1f4d] focus:outline-none"
+                    options={[
+                      { value: "", label: "Tüm Roller" },
+                      { value: "clinic", label: "Klinik" },
+                      { value: "admin", label: "Admin" },
+                    ]}
                   />
                 </div>
-                <AdminSelect
-                  ariaLabel="Rol filtresi"
-                  value={userRole}
-                  onChange={(next) => {
-                    setUserRole(next);
-                    setUserOffset(0);
-                    void loadUsers(0, { role: next });
-                  }}
-                  options={[
-                    { value: "", label: "Tüm Roller" },
-                    { value: "clinic", label: "Klinik" },
-                    { value: "admin", label: "Admin" },
-                  ]}
-                />
-                <AdminSelect
-                  ariaLabel="Paket filtresi"
-                  value={userPlanId}
-                  onChange={(next) => {
-                    setUserPlanId(next);
-                    setUserOffset(0);
-                    void loadUsers(0, { planId: next });
-                  }}
-                  options={[
-                    { value: "", label: "Tüm Paketler" },
-                    ...plans
-                      .filter(
-                        (p) =>
-                          !isFreeStarterPlan(p.id) &&
-                          !p.id.startsWith("test_") &&
-                          p.isActive
-                      )
-                      .map((p) => ({ value: p.id, label: p.name })),
-                  ]}
-                />
-                <AdminSelect
-                  ariaLabel="Hesap durumu filtresi"
-                  value={userAccount}
-                  onChange={(next) => {
-                    setUserAccount(next);
-                    setUserOffset(0);
-                    void loadUsers(0, { account: next });
-                  }}
-                  options={[
-                    { value: "", label: "Tüm Hesaplar" },
-                    { value: "active", label: "Aktif" },
-                    { value: "disabled", label: "Askıda" },
-                  ]}
-                />
+                <div className={mobileFiltersOpen ? "block" : "hidden sm:block"}>
+                  <AdminSelect
+                    ariaLabel="Paket filtresi"
+                    value={userPlanId}
+                    onChange={(next) => {
+                      setUserPlanId(next);
+                      setUserOffset(0);
+                      void loadUsers(0, { planId: next });
+                    }}
+                    options={[
+                      { value: "", label: "Tüm Paketler" },
+                      ...plans
+                        .filter(
+                          (p) =>
+                            !isFreeStarterPlan(p.id) &&
+                            !p.id.startsWith("test_") &&
+                            p.isActive
+                        )
+                        .map((p) => ({ value: p.id, label: p.name })),
+                    ]}
+                  />
+                </div>
+                <div className={mobileFiltersOpen ? "block" : "hidden sm:block"}>
+                  <AdminSelect
+                    ariaLabel="Hesap durumu filtresi"
+                    value={userAccount}
+                    onChange={(next) => {
+                      setUserAccount(next);
+                      setUserOffset(0);
+                      void loadUsers(0, { account: next });
+                    }}
+                    options={[
+                      { value: "", label: "Tüm Hesaplar" },
+                      { value: "active", label: "Aktif" },
+                      { value: "disabled", label: "Askıda" },
+                    ]}
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={!hasUserFilters}
@@ -621,7 +617,9 @@ export function AdminPanelClient({
                     setUserOffset(0);
                     void loadUsers(0, { q: "", role: "", planId: "", account: "" });
                   }}
-                  className="inline-flex h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+                  className={`${
+                    mobileFiltersOpen ? "inline-flex" : "hidden sm:inline-flex"
+                  } h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   <RotateCcw className="size-3.5" aria-hidden="true" />
                   <span className="lg:hidden">Sıfırla</span>
@@ -629,18 +627,93 @@ export function AdminPanelClient({
               </div>
             </div>
 
-            {/* Table */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+            {/* Table / Mobile Cards */}
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+              {/* Mobile list */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {usersLoading ? (
+                  <div className="px-4 py-10 text-center text-xs text-slate-400">
+                    Kullanıcılar yükleniyor...
+                  </div>
+                ) : usersPage.items.length === 0 ? (
+                  <div className="px-4 py-10 text-center text-xs text-slate-400">
+                    Kriterlere uygun kullanıcı bulunamadı.
+                  </div>
+                ) : (
+                  usersPage.items.map((u) => (
+                    <div key={u.userId} className="p-3.5">
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold text-slate-900">
+                              {u.name}
+                            </span>
+                            {u.isRootAdmin && (
+                              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                Ana Admin
+                              </span>
+                            )}
+                            {u.disabled && (
+                              <span className="shrink-0 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                                Askıda
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 truncate text-xs text-slate-500">{u.email}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUserId(u.userId)}
+                          className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0b1f4d] hover:text-[#0b1f4d]"
+                        >
+                          Yönet
+                        </button>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            u.role === "admin"
+                              ? "bg-slate-900 text-white"
+                              : u.role === "clinic"
+                                ? "bg-[#0b1f4d]/10 text-[#0b1f4d]"
+                                : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {roleLabel(u.role)}
+                        </span>
+                        <span className="truncate font-medium text-slate-700">
+                          {u.role === "admin"
+                            ? "Yönetici"
+                            : u.subscription
+                              ? u.subscription.planName
+                              : "Ücretsiz"}
+                        </span>
+                        {u.subscription && (
+                          <span className="shrink-0">
+                            · {formatQuota(u.subscription.quotaRemaining)}/
+                            {formatQuota(u.subscription.planQuota)} hak
+                          </span>
+                        )}
+                        <span className="ml-auto shrink-0 text-slate-400">
+                          {formatDateTR(u.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[680px] text-left text-xs">
                   <thead className="border-b border-slate-100 bg-slate-50/80 text-slate-500">
                     <tr>
                       <th className="px-4 py-3 text-left font-semibold">Hesap / E-posta</th>
-                      <th className="px-4 py-3 text-center font-semibold">Rol</th>
-                      <th className="px-4 py-3 text-center font-semibold">Paket</th>
-                      <th className="px-4 py-3 text-center font-semibold">Haklar (Kalan / Toplam)</th>
-                      <th className="px-4 py-3 text-center font-semibold">Kayıt</th>
-                      <th className="px-4 py-3 text-center font-semibold">İşlem</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-center font-semibold">Rol</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-center font-semibold">Paket</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-center font-semibold">Haklar (Kalan / Toplam)</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-center font-semibold">Kayıt</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-center font-semibold">İşlem</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -696,7 +769,7 @@ export function AdminPanelClient({
                                 {u.subscription.planName}
                               </div>
                             ) : (
-                              <span className="text-slate-400">Paketsiz</span>
+                              <span className="text-slate-400">Ücretsiz</span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-center">
@@ -746,36 +819,36 @@ export function AdminPanelClient({
 
         {/* TAB: PLANS & FREE TRIAL */}
         {tab === "plans" && (
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-4 sm:space-y-5">
             {/* Free trial box */}
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#0b1f4d]/15 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[#0b1f4d]/15 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+              <div className="flex min-w-0 items-start gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d]/10 text-[#0b1f4d]">
                   <Gift className="size-5" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-sm font-bold text-slate-900">
-                    İlk Kayıt Ücretsiz Deneme Hakkı
+                    İlk Kayıt Ücretsiz Hakkı
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-500">
                     Yeni kaydolan hesaplar otomatik <strong>{freeTrial.credits} ücretsiz belge hakkı</strong> ile başlar.
-                    Değiştirdiğinizde mevcut deneme kullanıcılarının limiti de güncellenir.
+                    Değiştirdiğinizde mevcut ücretsiz kullanıcıların limiti de güncellenir.
                   </p>
                 </div>
               </div>
-              <form onSubmit={handleSaveFreeTrial} className="flex shrink-0 items-center gap-2">
+              <form onSubmit={handleSaveFreeTrial} className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
                 <input
                   type="number"
                   min={0}
                   max={100000}
                   value={freeTrialInput}
                   onChange={(e) => setFreeTrialInput(e.target.value)}
-                  className="w-24 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
+                  className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#0b1f4d] focus:outline-none sm:w-24 sm:flex-initial"
                 />
                 <button
                   type="submit"
                   disabled={savingTrial}
-                  className="tp-btn rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e] disabled:opacity-50"
+                  className="tp-btn shrink-0 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e] disabled:opacity-50"
                 >
                   {savingTrial ? "Kaydediliyor..." : "Güncelle"}
                 </button>
@@ -783,18 +856,18 @@ export function AdminPanelClient({
             </div>
 
             {/* Packages catalog tabs & add button */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <div
                 role="tablist"
                 aria-label="Paket kataloğu sekmeleri"
-                className="inline-flex rounded-2xl bg-slate-200/70 p-1 ring-1 ring-slate-900/[0.04]"
+                className="flex w-full rounded-2xl bg-slate-200/70 p-1 ring-1 ring-slate-900/[0.04] sm:inline-flex sm:w-auto"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={planCatalogTab === "month"}
                   onClick={() => setPlanCatalogTab("month")}
-                  className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                  className={`flex-1 cursor-pointer rounded-xl px-2 py-1.5 text-center text-[11px] font-bold transition sm:flex-initial sm:px-3.5 sm:text-xs ${
                     planCatalogTab === "month"
                       ? "bg-white text-[#0b1f4d] shadow-xs"
                       : "text-slate-600 hover:text-[#0b1f4d]"
@@ -807,7 +880,7 @@ export function AdminPanelClient({
                   role="tab"
                   aria-selected={planCatalogTab === "year"}
                   onClick={() => setPlanCatalogTab("year")}
-                  className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                  className={`flex-1 cursor-pointer rounded-xl px-2 py-1.5 text-center text-[11px] font-bold transition sm:flex-initial sm:px-3.5 sm:text-xs ${
                     planCatalogTab === "year"
                       ? "bg-white text-[#0b1f4d] shadow-xs"
                       : "text-slate-600 hover:text-[#0b1f4d]"
@@ -820,14 +893,14 @@ export function AdminPanelClient({
                   role="tab"
                   aria-selected={planCatalogTab === "addons"}
                   onClick={() => setPlanCatalogTab("addons")}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                  className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-bold transition sm:flex-initial sm:gap-1.5 sm:px-3.5 sm:text-xs ${
                     planCatalogTab === "addons"
                       ? "bg-white text-[#0b1f4d] shadow-xs"
                       : "text-slate-600 hover:text-[#0b1f4d]"
                   }`}
                 >
-                  <Zap className="size-3.5 text-amber-500" strokeWidth={2.3} />
-                  <span>Ek Paketler ({addons.length})</span>
+                  <Zap className="size-3 shrink-0 text-amber-500 sm:size-3.5" strokeWidth={2.3} />
+                  <span className="truncate">Ek Paket ({addons.length})</span>
                 </button>
               </div>
 
@@ -835,7 +908,7 @@ export function AdminPanelClient({
                 <button
                   type="button"
                   onClick={() => setEditingAddon(null)}
-                  className="tp-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e]"
+                  className="tp-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e] sm:w-auto"
                 >
                   <Plus className="size-4" /> Yeni Ek Paket Ekle
                 </button>
@@ -843,7 +916,7 @@ export function AdminPanelClient({
                 <button
                   type="button"
                   onClick={() => setEditingPlan(null)}
-                  className="tp-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e]"
+                  className="tp-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e] sm:w-auto"
                 >
                   <Plus className="size-4" /> Yeni Paket Ekle
                 </button>
@@ -1144,147 +1217,21 @@ export function AdminPanelClient({
           </div>
         )}
 
-        {/* TAB: DOCUMENTS */}
-        {tab === "documents" && (
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-                <div className="relative sm:col-span-2 lg:col-span-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Belge başlığı, klinik veya e-posta ara..."
-                    value={docQuery}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setDocQuery(val);
-                      if (docSearchTimerRef.current) {
-                        window.clearTimeout(docSearchTimerRef.current);
-                      }
-                      docSearchTimerRef.current = window.setTimeout(() => {
-                        setDocOffset(0);
-                        void loadDocuments(0, { q: val });
-                      }, val ? 250 : 0);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        if (docSearchTimerRef.current) {
-                          window.clearTimeout(docSearchTimerRef.current);
-                        }
-                        setDocOffset(0);
-                        void loadDocuments(0, { q: docQuery });
-                      }
-                    }}
-                    className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#0b1f4d] focus:outline-none"
-                  />
-                </div>
-                <AdminSelect
-                  ariaLabel="Belge durumu filtresi"
-                  value={docStatus}
-                  onChange={(next) => {
-                    setDocStatus(next);
-                    setDocOffset(0);
-                    void loadDocuments(0, { status: next });
-                  }}
-                  options={[
-                    { value: "", label: "Tüm Durumlar" },
-                    { value: "draft", label: "Taslak" },
-                    { value: "ready", label: "Hazır" },
-                  ]}
-                />
-                <button
-                  type="button"
-                  disabled={!hasDocFilters}
-                  title="Filtreleri sıfırla"
-                  aria-label="Filtreleri sıfırla"
-                  onClick={() => {
-                    if (docSearchTimerRef.current) {
-                      window.clearTimeout(docSearchTimerRef.current);
-                    }
-                    setDocQuery("");
-                    setDocStatus("");
-                    setDocOffset(0);
-                    void loadDocuments(0, { q: "", status: "" });
-                  }}
-                  className="inline-flex h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
-                  <span className="lg:hidden">Sıfırla</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-100 bg-slate-50/80 text-slate-500">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">Belge</th>
-                      <th className="px-4 py-3 font-semibold">Klinik / Hesap</th>
-                      <th className="px-4 py-3 font-semibold">Durum</th>
-                      <th className="px-4 py-3 font-semibold">Tutar</th>
-                      <th className="px-4 py-3 font-semibold">Tarih</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {docsLoading ? (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
-                          Belgeler yükleniyor...
-                        </td>
-                      </tr>
-                    ) : docsPage.items.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
-                          Belge bulunamadı.
-                        </td>
-                      </tr>
-                    ) : (
-                      docsPage.items.map((d) => (
-                        <tr key={d.id} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-3 font-semibold text-slate-900">
-                            {d.title || "İsimsiz Plan"}
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="font-medium text-slate-800">{d.workspaceName}</div>
-                            <div className="text-[11px] text-slate-400">{d.ownerEmail}</div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">
-                              {docStatusLabel(d.status)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 font-medium text-slate-800">
-                            {formatMoneyCents(d.totalsGrand, d.currency)}
-                          </td>
-                          <td className="px-4 py-3 text-slate-500">
-                            {formatDateTimeTR(d.createdAt)}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <PaginationBar
-                total={docsPage.total}
-                limit={docsPage.limit}
-                offset={docsPage.offset}
-                onChange={(nextOffset) => {
-                  setDocOffset(nextOffset);
-                  void loadDocuments(nextOffset);
-                }}
-              />
-            </div>
-          </div>
+        {/* TAB: COMPLAINTS */}
+        {tab === "complaints" && (
+          <AdminComplaintsTab
+            refreshSignal={complaintsRefreshSignal}
+            onNotify={notify}
+            onOverviewChange={() => void loadOverviewAndPlans()}
+          />
         )}
 
         {/* TAB: ADMINS & AUDIT LOG */}
         {tab === "admins" && (
-          <div className="space-y-5">
-            <div className="grid gap-5 lg:grid-cols-2">
+          <div className="min-w-0 space-y-4 sm:space-y-5">
+            <div className="grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-2">
               {/* Admin list */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+              <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
                 <h2 className="text-sm font-bold text-slate-900">
                   Admin Hesapları ({adminUsers.length})
                 </h2>
@@ -1292,78 +1239,122 @@ export function AdminPanelClient({
                   Ana admin diğer adminleri ekleyebilir ve yönetebilir.
                 </p>
                 <div className="mt-4 divide-y divide-slate-100">
-                  {adminUsers.map((a) => (
-                    <div
-                      key={a.userId}
-                      className="flex items-center justify-between gap-2 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-slate-900">
-                            {a.name}
-                          </span>
-                          {a.isRootAdmin && (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                              Ana Admin
-                            </span>
-                          )}
-                          {a.disabled && (
-                            <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-                              Askıda
-                            </span>
-                          )}
-                        </div>
-                        <div className="truncate text-xs text-slate-500">{a.email}</div>
-                      </div>
-                      {initialData.isRootAdmin && !a.isRootAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedUserId(a.userId)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#0b1f4d]"
-                        >
-                          Yönet
-                        </button>
-                      )}
+                  {adminsLoading && adminUsers.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-slate-400">
+                      Admin hesapları yükleniyor...
                     </div>
-                  ))}
+                  ) : adminUsers.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-slate-400">
+                      Admin hesabı bulunamadı.
+                    </div>
+                  ) : (
+                    adminUsers.map((a) => (
+                      <div
+                        key={a.userId}
+                        className="flex items-center justify-between gap-2 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold text-slate-900">
+                              {a.name}
+                            </span>
+                            {a.isRootAdmin && (
+                              <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                Ana Admin
+                              </span>
+                            )}
+                            {a.disabled && (
+                              <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                                Askıda
+                              </span>
+                            )}
+                          </div>
+                          <div className="truncate text-xs text-slate-500">{a.email}</div>
+                        </div>
+                        {initialData.isRootAdmin && !a.isRootAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedUserId(a.userId)}
+                            className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#0b1f4d]"
+                          >
+                            Yönet
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
 
               {/* Create new admin (root admin only) */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+              <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex items-center gap-2">
                   <UserPlus className="size-4 text-[#0b1f4d]" />
                   <h2 className="text-sm font-bold text-slate-900">Yeni Admin Ekle</h2>
                 </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Sistemde kayıtlı olmayan yeni bir e-posta adresiyle alt admin hesabı oluşturur.
+                </p>
                 {!initialData.isRootAdmin ? (
                   <p className="mt-3 text-xs text-slate-500">
                     Yeni admin hesabı yalnızca <strong>Ana Admin</strong> tarafından
                     oluşturulabilir.
                   </p>
                 ) : (
-                  <form onSubmit={handleCreateAdmin} className="mt-4 space-y-3">
+                  <form
+                    onSubmit={handleCreateAdmin}
+                    autoComplete="off"
+                    noValidate
+                    className="mt-4 space-y-3"
+                  >
+                    {createAdminError && (
+                      <div
+                        role="alert"
+                        className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
+                      >
+                        {createAdminError}
+                      </div>
+                    )}
                     <input
                       required
+                      name="new-admin-name"
+                      autoComplete="off"
+                      minLength={2}
+                      maxLength={120}
                       placeholder="Ad Soyad"
                       value={newAdminName}
-                      onChange={(e) => setNewAdminName(e.target.value)}
+                      onChange={(e) => {
+                        setNewAdminName(e.target.value);
+                        if (createAdminError) setCreateAdminError(null);
+                      }}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
                     />
                     <input
                       required
+                      name="new-admin-email"
                       type="email"
+                      autoComplete="off"
                       placeholder="E-posta adresi"
                       value={newAdminEmail}
-                      onChange={(e) => setNewAdminEmail(e.target.value)}
+                      onChange={(e) => {
+                        setNewAdminEmail(e.target.value);
+                        if (createAdminError) setCreateAdminError(null);
+                      }}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
                     />
                     <input
                       required
+                      name="new-admin-password"
                       type="password"
+                      autoComplete="new-password"
                       minLength={8}
+                      maxLength={128}
                       placeholder="Şifre (en az 8 karakter)"
                       value={newAdminPassword}
-                      onChange={(e) => setNewAdminPassword(e.target.value)}
+                      onChange={(e) => {
+                        setNewAdminPassword(e.target.value);
+                        if (createAdminError) setCreateAdminError(null);
+                      }}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#0b1f4d] focus:outline-none"
                     />
                     <button
@@ -1379,25 +1370,68 @@ export function AdminPanelClient({
             </div>
 
             {/* Audit log */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-              <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+              <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
                 <Activity className="size-4 text-[#0b1f4d]" />
                 <h2 className="text-sm font-bold text-slate-900">
                   İşlem Kayıtları ({auditPage.total})
                 </h2>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+
+              {/* Mobile list */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {adminsLoading && auditPage.items.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-xs text-slate-400">
+                    İşlem kayıtları yükleniyor...
+                  </div>
+                ) : auditPage.items.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-xs text-slate-400">
+                    Henüz işlem kaydı yok.
+                  </div>
+                ) : (
+                  auditPage.items.map((a) => (
+                    <div key={a.id} className="space-y-1 p-3.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-semibold text-slate-900">
+                          {auditActionLabel(a.action)}
+                        </span>
+                        <span className="shrink-0 text-[11px] text-slate-400">
+                          {formatDateTimeTR(a.createdAt)}
+                        </span>
+                      </div>
+                      <div className="truncate text-slate-700">
+                        <span className="text-slate-400">Admin:</span>{" "}
+                        {a.adminEmail || a.adminUserId}
+                      </div>
+                      {a.targetEmail && (
+                        <div className="truncate text-slate-500">
+                          <span className="text-slate-400">Hedef:</span> {a.targetEmail}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[560px] text-left text-xs">
                   <thead className="border-b border-slate-100 bg-slate-50/80 text-slate-500">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">Tarih</th>
-                      <th className="px-4 py-3 font-semibold">Admin</th>
-                      <th className="px-4 py-3 font-semibold">İşlem</th>
-                      <th className="px-4 py-3 font-semibold">Hedef Hesap</th>
+                      <th className="whitespace-nowrap px-4 py-3 font-semibold">Tarih</th>
+                      <th className="whitespace-nowrap px-4 py-3 font-semibold">Admin</th>
+                      <th className="whitespace-nowrap px-4 py-3 font-semibold">İşlem</th>
+                      <th className="whitespace-nowrap px-4 py-3 font-semibold">Hedef Hesap</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {auditPage.items.length === 0 ? (
+                    {adminsLoading && auditPage.items.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                          İşlem kayıtları yükleniyor...
+                        </td>
+                      </tr>
+                    ) : auditPage.items.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
                           Henüz işlem kaydı yok.
@@ -1483,35 +1517,6 @@ export function AdminPanelClient({
   );
 }
 
-function StatCard({
-  label,
-  value,
-  sub,
-  badge,
-}: {
-  label: string;
-  value: string | number;
-  sub: string;
-  badge?: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-slate-500">{label}</span>
-        {badge && (
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-            {badge}
-          </span>
-        )}
-      </div>
-      <div className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-        {value}
-      </div>
-      <div className="mt-1 text-xs text-slate-500">{sub}</div>
-    </div>
-  );
-}
-
 function PaginationBar({
   total,
   limit,
@@ -1527,7 +1532,7 @@ function PaginationBar({
   const from = offset + 1;
   const to = Math.min(total, offset + limit);
   return (
-    <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
       <span>
         {from}–{to} / {total} kayıt
       </span>

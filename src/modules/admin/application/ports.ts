@@ -1,11 +1,12 @@
 import type {
   AdminAddonPack,
   AdminAuditEntry,
+  AdminComplaint,
+  AdminComplaintFilter,
+  AdminComplaintPage,
   AdminCreateAddonInput,
   AdminCreateAdminInput,
   AdminCreatePlanInput,
-  AdminDocument,
-  AdminDocumentFilter,
   AdminFreeTrial,
   AdminOverview,
   AdminPage,
@@ -13,10 +14,12 @@ import type {
   AdminSubscriptionInfo,
   AdminSubscriptionPatch,
   AdminUpdateAddonPatch,
+  AdminUpdateComplaintPatch,
   AdminUpdatePlanPatch,
   AdminUserDetail,
   AdminUserFilter,
   AdminUserSummary,
+  CreateComplaintInput,
 } from "../domain/admin";
 
 export interface AdminGateway {
@@ -30,7 +33,6 @@ export interface AdminGateway {
     patch: AdminSubscriptionPatch,
     accessToken: string
   ): Promise<AdminSubscriptionInfo>;
-  listDocuments(filter: AdminDocumentFilter, accessToken: string): Promise<AdminPage<AdminDocument>>;
   listPlans(accessToken: string): Promise<AdminPlan[]>;
   createPlan(input: AdminCreatePlanInput, accessToken: string): Promise<AdminPlan>;
   updatePlan(planId: string, patch: AdminUpdatePlanPatch, accessToken: string): Promise<AdminPlan>;
@@ -52,4 +54,19 @@ export interface AdminGateway {
     offset: number | undefined,
     accessToken: string
   ): Promise<AdminPage<AdminAuditEntry>>;
+  createComplaint(input: CreateComplaintInput, accessToken: string): Promise<AdminComplaint>;
+  listMyComplaints(
+    limit: number | undefined,
+    offset: number | undefined,
+    accessToken: string
+  ): Promise<AdminPage<AdminComplaint>>;
+  listComplaints(
+    filter: AdminComplaintFilter,
+    accessToken: string
+  ): Promise<AdminComplaintPage>;
+  updateComplaint(
+    complaintId: string,
+    patch: AdminUpdateComplaintPatch,
+    accessToken: string
+  ): Promise<AdminComplaint>;
 }
