@@ -3,7 +3,7 @@ import "server-only";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -44,12 +44,19 @@ function findChromeExecutable(): string | null {
  */
 export async function renderHtmlToPdfBuffer(html: string): Promise<Buffer | null> {
   const chromePath = findChromeExecutable();
-  if (!chromePath) return null;
+  if (!chromePath) {
+    console.warn(
+      "renderHtmlToPdfBuffer: no Chromium/Chrome executable found; falling back to backend PDF"
+    );
+    return null;
+  }
 
   const jobId = randomUUID();
   const tmpDir = os.tmpdir();
-  const htmlPath = path.join(tmpDir, `tp-pdf-${jobId}.html`);
-  const pdfPath = path.join(tmpDir, `tp-pdf-${jobId}.pdf`);
+  const jobDir = await mkdtemp(path.join(tmpDir, `tp-pdf-${jobId}-`));
+  const htmlPath = path.join(jobDir, "document.html");
+  const pdfPath = path.join(jobDir, "document.pdf");
+  const userDataDir = path.join(jobDir, "profile");
 
   try {
     await writeFile(htmlPath, html, "utf8");
@@ -61,15 +68,28 @@ export async function renderHtmlToPdfBuffer(html: string): Promise<Buffer | null
         "--headless=new",
         "--disable-gpu",
         "--no-sandbox",
+        "--disable-setuid-sandbox",
         "--disable-dev-shm-usage",
         "--disable-extensions",
+        "--disable-crash-reporter",
+        "--no-first-run",
+        `--user-data-dir=${userDataDir}`,
         "--run-all-compositor-stages-before-draw",
         "--virtual-time-budget=8000",
         "--no-pdf-header-footer",
         `--print-to-pdf=${pdfPath}`,
         fileUrl,
       ],
-      { timeout: 30000, windowsHide: true }
+      {
+        timeout: 45000,
+        windowsHide: true,
+        env: {
+          ...process.env,
+          HOME: jobDir,
+          XDG_CONFIG_HOME: jobDir,
+          XDG_CACHE_HOME: jobDir,
+        },
+      }
     );
 
     if (!existsSync(pdfPath)) return null;
@@ -79,10 +99,7 @@ export async function renderHtmlToPdfBuffer(html: string): Promise<Buffer | null
     console.error("renderHtmlToPdfBuffer failed:", err);
     return null;
   } finally {
-    await Promise.all([
-      rm(htmlPath, { force: true }).catch(() => {}),
-      rm(pdfPath, { force: true }).catch(() => {}),
-    ]);
+    await rm(jobDir, { recursive: true, force: true }).catch(() => {});
   }
 }
 
