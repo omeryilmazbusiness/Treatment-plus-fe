@@ -421,7 +421,7 @@ export async function fetchAdminComplaintsAction(
     const data = await auth.runtime.admin.listComplaints(filter, auth.session.accessToken);
     return { success: true, data };
   } catch (err) {
-    return { success: false, error: formatError(err, "Şikayetler yüklenemedi.") };
+    return { success: false, error: formatError(err, "Destek talepleri yüklenemedi.") };
   }
 }
 
@@ -442,6 +442,6 @@ export async function updateAdminComplaintAction(
     revalidatePath("/admin");
     return { success: true, data };
   } catch (err) {
-    return { success: false, error: formatError(err, "Şikayet güncellenemedi.") };
+    return { success: false, error: formatError(err, "Destek talebi güncellenemedi.") };
   }
 }

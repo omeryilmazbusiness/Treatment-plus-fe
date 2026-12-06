@@ -132,9 +132,9 @@ export function AdminOverviewTab({
           sub={`${overview.documentsReady} hazır · ${Math.max(0, overview.documentsTotal - overview.documentsReady)} taslak`}
         />
         <KpiCard
-          label="Açık Şikayetler"
+          label="Açık Destek Talepleri"
           value={overview.openComplaints}
-          sub={overview.openComplaints > 0 ? "Yanıt bekliyor" : "Açık bildirim yok"}
+          sub={overview.openComplaints > 0 ? "Yanıt bekliyor" : "Açık talep yok"}
           badge={overview.openComplaints > 0 ? "İncele" : undefined}
           badgeTone="amber"
           onClick={onNavigateComplaints}

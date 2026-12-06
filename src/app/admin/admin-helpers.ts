@@ -96,7 +96,7 @@ export function auditActionLabel(action: string): string {
     case "admin.create":
       return "Yeni Admin Eklendi";
     case "complaint.update":
-      return "Şikayet / Bildiri Güncellendi";
+      return "Destek Talebi Güncellendi";
     default:
       return action;
   }

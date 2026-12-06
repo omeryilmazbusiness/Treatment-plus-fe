@@ -10,8 +10,8 @@ import {
   FileText,
   Gift,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
-  MessageSquareWarning,
   Package,
   Plus,
   RefreshCw,
@@ -74,7 +74,7 @@ const NAV_ITEMS: Array<{
   { key: "overview", label: "Genel Bakış", icon: LayoutDashboard },
   { key: "users", label: "Kullanıcılar", icon: Users },
   { key: "plans", label: "Paketler & Haklar", icon: Package },
-  { key: "complaints", label: "Şikayetler", icon: MessageSquareWarning },
+  { key: "complaints", label: "Destek", icon: LifeBuoy },
   { key: "admins", label: "Yöneticiler & Kayıtlar", icon: ShieldCheck },
 ];
 

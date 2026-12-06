@@ -4,7 +4,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  MessageSquareWarning,
+  LifeBuoy,
   RotateCcw,
   Search,
   X,
@@ -122,12 +122,12 @@ export function AdminComplaintsTab({
     });
     setSaving(false);
     if (!res.success || !res.data) {
-      onNotify(res.error || "Şikayet güncellenemedi.", "err");
+      onNotify(res.error || "Destek talebi güncellenemedi.", "err");
       return;
     }
     const updated = res.data;
     setSelected(updated);
-    onNotify("Şikayet durumu güncellendi.");
+    onNotify("Destek talebi durumu güncellendi.");
     onOverviewChange();
     void loadComplaints();
   };
@@ -216,14 +216,14 @@ export function AdminComplaintsTab({
         <div className="divide-y divide-slate-100 md:hidden">
           {loading ? (
             <div className="px-4 py-12 text-center text-xs text-slate-400">
-              Şikayetler yükleniyor...
+              Destek talepleri yükleniyor...
             </div>
           ) : page.items.length === 0 ? (
             <div className="px-4 py-14 text-center">
               <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
-                <MessageSquareWarning className="size-7 text-slate-300" />
+                <LifeBuoy className="size-7 text-slate-300" />
                 <p className="text-xs font-semibold text-slate-600">
-                  Henüz şikayet veya bildiri bulunmuyor
+                  Henüz destek talebi bulunmuyor
                 </p>
               </div>
             </div>
@@ -294,16 +294,16 @@ export function AdminComplaintsTab({
               {loading ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
-                    Şikayetler yükleniyor...
+                    Destek talepleri yükleniyor...
                   </td>
                 </tr>
               ) : page.items.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-14 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
-                      <MessageSquareWarning className="size-7 text-slate-300" />
+                      <LifeBuoy className="size-7 text-slate-300" />
                       <p className="text-xs font-semibold text-slate-600">
-                        Henüz şikayet veya bildiri bulunmuyor
+                        Henüz destek talebi bulunmuyor
                       </p>
                     </div>
                   </td>

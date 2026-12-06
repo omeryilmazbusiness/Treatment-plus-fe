@@ -4,8 +4,8 @@ import {
   Building2,
   ChevronRight,
   Coins,
+  LifeBuoy,
   LogOut,
-  MessageSquareWarning,
   Package,
   UserCheck,
   type LucideIcon,
@@ -48,7 +48,7 @@ const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     href: "/app/complaints",
     labelKey: "complaints",
-    icon: MessageSquareWarning,
+    icon: LifeBuoy,
   },
 ];
 
