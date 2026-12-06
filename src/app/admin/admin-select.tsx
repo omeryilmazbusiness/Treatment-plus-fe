@@ -57,7 +57,7 @@ export function AdminSelect({
   }, [open]);
 
   return (
-    <div ref={rootRef} className={`relative ${className}`}>
+    <div ref={rootRef} className={`relative min-w-0 ${className}`}>
       <button
         ref={triggerRef}
         type="button"
@@ -89,7 +89,7 @@ export function AdminSelect({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`absolute top-full z-[90] mt-1.5 max-h-64 min-w-full overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_18px_40px_-14px_rgba(11,31,77,0.22)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl ${
+          className={`absolute top-full z-[90] mt-1.5 max-h-64 min-w-full max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_18px_40px_-14px_rgba(11,31,77,0.22)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl ${
             menuAlign === "right" ? "right-0" : "left-0"
           }`}
         >

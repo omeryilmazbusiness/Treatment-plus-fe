@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  FileText,
-  MessageSquareWarning,
-  ShieldAlert,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { ArrowUpRight, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {
@@ -126,54 +119,30 @@ export function AdminOverviewTab({
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
       {/* Top KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           label="Toplam Hesap"
           value={overview.totalUsers}
-          sub={`${clinicCount} Klinik · ${overview.adminUsers} Admin`}
-          icon={Users}
-          iconClass="bg-[#0b1f4d]/10 text-[#0b1f4d]"
+          sub={`${clinicCount} klinik · ${overview.adminUsers} admin`}
           onClick={() => onNavigateUsers()}
         />
         <KpiCard
           label="Oluşturulan Planlar"
           value={overview.documentsTotal}
           sub={`${overview.documentsReady} hazır · ${Math.max(0, overview.documentsTotal - overview.documentsReady)} taslak`}
-          icon={FileText}
-          iconClass="bg-emerald-50 text-emerald-700"
         />
         <KpiCard
           label="Açık Şikayetler"
           value={overview.openComplaints}
-          sub={
-            overview.openComplaints > 0
-              ? "Yanıt bekleyen kullanıcı bildirimi var"
-              : "Bekleyen açık şikayet bulunmuyor"
-          }
+          sub={overview.openComplaints > 0 ? "Yanıt bekliyor" : "Açık bildirim yok"}
           badge={overview.openComplaints > 0 ? "İncele" : undefined}
           badgeTone="amber"
-          icon={MessageSquareWarning}
-          iconClass={
-            overview.openComplaints > 0
-              ? "bg-amber-50 text-amber-700"
-              : "bg-slate-100 text-slate-600"
-          }
           onClick={onNavigateComplaints}
         />
         <KpiCard
           label="Askıdaki Hesaplar"
           value={overview.disabledUsers}
-          sub={
-            overview.disabledUsers > 0
-              ? "Erişimi kısıtlanmış hesap bulunuyor"
-              : "Askıya alınmış hesap bulunmuyor"
-          }
-          icon={ShieldAlert}
-          iconClass={
-            overview.disabledUsers > 0
-              ? "bg-rose-50 text-rose-700"
-              : "bg-slate-100 text-slate-600"
-          }
+          sub={overview.disabledUsers > 0 ? "Erişimi kısıtlı" : "Askıda hesap yok"}
           onClick={() => onNavigateUsers("disabled")}
         />
       </div>
@@ -182,13 +151,8 @@ export function AdminOverviewTab({
       <div className="grid min-w-0 gap-4 lg:grid-cols-5">
         {/* Plan breakdown */}
         <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5 lg:col-span-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-slate-900">Paket Dağılımı</h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Kayıtlı hesapların kullandığı paketlere göre dağılımı
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="min-w-0 truncate text-sm font-bold text-slate-900">Paket Dağılımı</h2>
             <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
               {totalPlanUsers} abone
             </span>
@@ -273,51 +237,50 @@ export function AdminOverviewTab({
               </h2>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Seçili dönemde{" "}
-              <span className="font-semibold text-slate-700">{periodUsersSum} yeni hesap</span>{" "}
-              ve{" "}
-              <span className="font-semibold text-slate-700">
-                {periodDocsSum} tedavi planı
-              </span>{" "}
-              oluşturuldu
+              <span className="font-semibold text-slate-700">{periodUsersSum} hesap</span> ·{" "}
+              <span className="font-semibold text-slate-700">{periodDocsSum} plan</span>
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Series Toggles */}
-            <button
-              type="button"
-              onClick={() => {
-                if (showUsersSeries && !showDocsSeries) return;
-                setShowUsersSeries((v) => !v);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                showUsersSeries
-                  ? "border-[#0b1f4d]/25 bg-[#0b1f4d]/5 text-[#0b1f4d]"
-                  : "border-slate-200 bg-white text-slate-400"
-              }`}
-            >
-              <span className="size-2 rounded-full bg-[#0b1f4d]" />
-              Yeni Hesap
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (showDocsSeries && !showUsersSeries) return;
-                setShowDocsSeries((v) => !v);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                showDocsSeries
-                  ? "border-sky-500/30 bg-sky-50 text-sky-700"
-                  : "border-slate-200 bg-white text-slate-400"
-              }`}
-            >
-              <span className="size-2 rounded-full bg-sky-500" />
-              Tedavi Planı
-            </button>
+          <div className="flex items-center justify-between gap-1.5 sm:justify-end sm:gap-2">
+            <div className="flex items-center gap-1.5">
+              {/* Series Toggles */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (showUsersSeries && !showDocsSeries) return;
+                  setShowUsersSeries((v) => !v);
+                }}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition sm:px-2.5 ${
+                  showUsersSeries
+                    ? "border-[#0b1f4d]/25 bg-[#0b1f4d]/5 text-[#0b1f4d]"
+                    : "border-slate-200 bg-white text-slate-400"
+                }`}
+              >
+                <span className="size-2 rounded-full bg-[#0b1f4d]" />
+                <span className="sm:hidden">Hesap</span>
+                <span className="hidden sm:inline">Yeni Hesap</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (showDocsSeries && !showUsersSeries) return;
+                  setShowDocsSeries((v) => !v);
+                }}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition sm:px-2.5 ${
+                  showDocsSeries
+                    ? "border-sky-500/30 bg-sky-50 text-sky-700"
+                    : "border-slate-200 bg-white text-slate-400"
+                }`}
+              >
+                <span className="size-2 rounded-full bg-sky-500" />
+                <span className="sm:hidden">Plan</span>
+                <span className="hidden sm:inline">Tedavi Planı</span>
+              </button>
+            </div>
 
             {/* Range Selector */}
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+            <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
               {([7, 14, 30] as RangeKey[]).map((r) => (
                 <button
                   key={r}
@@ -326,7 +289,7 @@ export function AdminOverviewTab({
                     setRange(r);
                     setHoveredIdx(null);
                   }}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition sm:px-2.5 ${
                     range === r
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-500 hover:text-slate-800"
@@ -359,8 +322,6 @@ function KpiCard({
   sub,
   badge,
   badgeTone = "emerald",
-  icon: Icon,
-  iconClass,
   onClick,
 }: {
   label: string;
@@ -368,8 +329,6 @@ function KpiCard({
   sub: string;
   badge?: string;
   badgeTone?: "emerald" | "blue" | "amber";
-  icon: typeof Users;
-  iconClass: string;
   onClick?: () => void;
 }) {
   const badgeClasses =
@@ -381,26 +340,23 @@ function KpiCard({
 
   const content = (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${iconClass}`}>
-            <Icon className="size-4" />
-          </span>
-          <span className="text-xs font-semibold leading-tight text-slate-500">{label}</span>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-[11px] font-semibold text-slate-500 sm:text-xs">
+          {label}
+        </span>
         {badge && (
           <span
-            className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeClasses}`}
+            className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:text-[11px] ${badgeClasses}`}
           >
             {badge}
             {onClick && <ArrowUpRight className="size-3" />}
           </span>
         )}
       </div>
-      <div className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+      <div className="mt-2 text-2xl font-bold leading-none tracking-tight tabular-nums text-slate-900">
         {value}
       </div>
-      <div className="mt-1 text-xs leading-snug text-slate-500">{sub}</div>
+      <div className="mt-1.5 truncate text-[11px] text-slate-400 sm:text-xs">{sub}</div>
     </>
   );
 
@@ -409,7 +365,7 @@ function KpiCard({
       <button
         type="button"
         onClick={onClick}
-        className="w-full min-w-0 cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left shadow-sm transition hover:border-slate-300 hover:shadow-md sm:p-5"
+        className="flex w-full min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left shadow-xs transition hover:border-slate-300 hover:shadow-sm sm:p-4"
       >
         {content}
       </button>
@@ -417,7 +373,7 @@ function KpiCard({
   }
 
   return (
-    <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:p-5">
+    <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:p-4">
       {content}
     </div>
   );

@@ -669,35 +669,6 @@ export function AdminPanelClient({
                           Yönet
                         </button>
                       </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            u.role === "admin"
-                              ? "bg-slate-900 text-white"
-                              : u.role === "clinic"
-                                ? "bg-[#0b1f4d]/10 text-[#0b1f4d]"
-                                : "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {roleLabel(u.role)}
-                        </span>
-                        <span className="truncate font-medium text-slate-700">
-                          {u.role === "admin"
-                            ? "Yönetici"
-                            : u.subscription
-                              ? u.subscription.planName
-                              : "Ücretsiz"}
-                        </span>
-                        {u.subscription && (
-                          <span className="shrink-0">
-                            · {formatQuota(u.subscription.quotaRemaining)}/
-                            {formatQuota(u.subscription.planQuota)} hak
-                          </span>
-                        )}
-                        <span className="ml-auto shrink-0 text-slate-400">
-                          {formatDateTR(u.createdAt)}
-                        </span>
-                      </div>
                     </div>
                   ))
                 )}

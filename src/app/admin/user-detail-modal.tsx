@@ -188,32 +188,32 @@ export function UserDetailModal({
 
   return (
     <div className="tp-backdrop-enter fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6">
-      <div className="tp-modal-enter relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl">
+      <div className="tp-modal-enter relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl sm:rounded-3xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-lg font-bold text-slate-900">
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 className="max-w-full truncate text-base font-bold text-slate-900 sm:text-lg">
                 {detail ? detail.name : "Hesap Detayı"}
               </h2>
               {detail && (
-                <span className="rounded-full bg-[#0b1f4d]/10 px-2.5 py-0.5 text-xs font-semibold text-[#0b1f4d]">
+                <span className="shrink-0 rounded-full bg-[#0b1f4d]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0b1f4d] sm:text-xs">
                   {roleLabel(detail.role)}
                 </span>
               )}
               {detail?.isRootAdmin && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 sm:text-xs">
                   <Shield className="size-3" /> Ana Admin
                 </span>
               )}
               {detail?.disabled && (
-                <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                <span className="shrink-0 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 sm:text-xs">
                   Askıda
                 </span>
               )}
             </div>
             {detail && (
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-1 break-all text-xs text-slate-500 sm:break-normal">
                 {detail.email} · Kayıt: {formatDateTR(detail.createdAt)}
                 {detail.lastActiveAt ? ` · Son aktivite: ${formatDateTR(detail.lastActiveAt)}` : ""}
               </p>
@@ -222,7 +222,7 @@ export function UserDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="tp-icon-btn rounded-xl p-2 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+            className="tp-icon-btn shrink-0 rounded-xl p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 sm:p-2"
             aria-label="Kapat"
           >
             <X className="size-5" />
@@ -230,7 +230,7 @@ export function UserDetailModal({
         </div>
 
         {/* Body */}
-        <div className="tp-scrollbar flex-1 space-y-5 overflow-y-auto p-4 sm:space-y-6 sm:p-6">
+        <div className="tp-scrollbar min-w-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-4 sm:space-y-6 sm:p-6">
           {error && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
@@ -244,28 +244,30 @@ export function UserDetailModal({
           ) : (
             <>
               {/* Quick stats */}
-              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 sm:p-4">
+              <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 sm:p-4">
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                  <div>
-                    <div className="text-xl font-bold text-slate-900 sm:text-2xl">
+                  <div className="min-w-0">
+                    <div className="text-lg font-bold tabular-nums text-slate-900 sm:text-2xl">
                       {detail.documentsTotal}
                     </div>
-                    <div className="text-[11px] text-slate-500 sm:text-xs">
+                    <div className="mt-0.5 text-[11px] leading-tight text-slate-500 sm:text-xs">
                       Toplam Belge ({detail.documentsReady} hazır)
                     </div>
                   </div>
-                  <div>
-                    <div className="text-xl font-bold text-slate-900 sm:text-2xl">
+                  <div className="min-w-0">
+                    <div className="text-lg font-bold tabular-nums text-slate-900 sm:text-2xl">
                       {detail.patientsCount}
                     </div>
-                    <div className="text-[11px] text-slate-500 sm:text-xs">Hasta</div>
+                    <div className="mt-0.5 text-[11px] leading-tight text-slate-500 sm:text-xs">
+                      Hasta
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-xl font-bold text-[#0b1f4d] sm:text-2xl">
+                  <div className="min-w-0">
+                    <div className="truncate text-lg font-bold tabular-nums text-[#0b1f4d] sm:text-2xl">
                       {detail.subscription ? (
                         <>
                           {formatQuota(detail.subscription.quotaRemaining)}
-                          <span className="text-sm font-medium text-slate-400 sm:text-lg">
+                          <span className="text-xs font-medium text-slate-400 sm:text-lg">
                             /{formatQuota(detail.subscription.planQuota)}
                           </span>
                         </>
@@ -273,24 +275,26 @@ export function UserDetailModal({
                         "—"
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-500 sm:text-xs">Kalan / Toplam Hak</div>
+                    <div className="mt-0.5 text-[11px] leading-tight text-slate-500 sm:text-xs">
+                      Kalan / Toplam Hak
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Subscription & Credits Management (only non-admin accounts) */}
               {detail.role !== "admin" && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                   <div className="flex items-center gap-2">
-                    <Package className="size-4 text-[#0b1f4d]" />
+                    <Package className="size-4 shrink-0 text-[#0b1f4d]" />
                     <h3 className="text-sm font-bold text-slate-900">
                       Paket ve Hak Yönetimi
                     </h3>
                   </div>
 
                   <form onSubmit={handleSaveSubscription} className="mt-4 space-y-4">
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      <div className="block">
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="block min-w-0">
                         <span className="text-xs font-medium text-slate-600">Paket</span>
                         <AdminSelect
                           ariaLabel="Paket"
@@ -320,7 +324,7 @@ export function UserDetailModal({
                         />
                       </div>
 
-                      <div className="block">
+                      <div className="block min-w-0">
                         <span className="text-xs font-medium text-slate-600">Durum</span>
                         <AdminSelect
                           ariaLabel="Durum"
@@ -334,7 +338,7 @@ export function UserDetailModal({
                         />
                       </div>
 
-                      <label className="block">
+                      <label className="block min-w-0">
                         <span className="text-xs font-medium text-slate-600">
                           Dönem Bitiş Tarihi
                         </span>
@@ -342,11 +346,11 @@ export function UserDetailModal({
                           type="date"
                           value={periodEndDate}
                           onChange={(e) => setPeriodEndDate(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
+                          className="mt-1 block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
                         />
                       </label>
 
-                      <label className="block">
+                      <label className="block min-w-0">
                         <span className="text-xs font-medium text-slate-600">
                           Ek Hak Ekle (+/-)
                         </span>
@@ -355,11 +359,11 @@ export function UserDetailModal({
                           placeholder="Örn: 10"
                           value={addCredits}
                           onChange={(e) => setAddCredits(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
+                          className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
                         />
                       </label>
 
-                      <label className="block">
+                      <label className="block min-w-0">
                         <span className="text-xs font-medium text-slate-600">
                           Toplam Bonus Hak
                         </span>
@@ -368,11 +372,11 @@ export function UserDetailModal({
                           min={0}
                           value={bonusQuota}
                           onChange={(e) => setBonusQuota(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
+                          className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
                         />
                       </label>
 
-                      <label className="block">
+                      <label className="block min-w-0">
                         <span className="text-xs font-medium text-slate-600">
                           Kullanılan Belge Hakkı
                         </span>
@@ -381,7 +385,7 @@ export function UserDetailModal({
                           min={0}
                           value={plansUsed}
                           onChange={(e) => setPlansUsed(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
+                          className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b1f4d] focus:outline-none"
                         />
                       </label>
                     </div>
@@ -400,35 +404,35 @@ export function UserDetailModal({
               )}
 
               {/* Contact & Account Status */}
-              <div className={`grid gap-4 ${canManageAccount ? "md:grid-cols-2" : ""}`}>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className={`grid min-w-0 gap-4 ${canManageAccount ? "md:grid-cols-2" : ""}`}>
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Klinik / İletişim Bilgileri
                   </div>
                   <div className="mt-3 space-y-2 text-xs text-slate-600">
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <Phone className="size-3.5 shrink-0 text-slate-400" />
-                      <span>{detail.contact.phone || "—"}</span>
+                      <span className="min-w-0 truncate">{detail.contact.phone || "—"}</span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <Mail className="size-3.5 shrink-0 text-slate-400" />
                       <span className="min-w-0 truncate">{detail.contact.email || detail.email}</span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <MapPin className="size-3.5 shrink-0 text-slate-400" />
-                      <span className="truncate">{detail.contact.address || "—"}</span>
+                      <span className="min-w-0 truncate">{detail.contact.address || "—"}</span>
                     </div>
                   </div>
                 </div>
 
                 {canManageAccount && (
-                  <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4">
                     <div>
                       <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
                         {detail.disabled ? (
-                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
                         ) : (
-                          <Ban className="size-4 text-rose-600" />
+                          <Ban className="size-4 shrink-0 text-rose-600" />
                         )}
                         {detail.disabled ? "Hesabı Yeniden Aktifleştir" : "Hesabı Askıya Al"}
                       </div>
@@ -443,7 +447,7 @@ export function UserDetailModal({
                         type="button"
                         disabled={saving}
                         onClick={handleToggleDisable}
-                        className={`rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 ${
+                        className={`w-full rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 sm:w-auto ${
                           detail.disabled
                             ? "bg-emerald-600 hover:bg-emerald-700"
                             : "bg-rose-600 hover:bg-rose-700"
