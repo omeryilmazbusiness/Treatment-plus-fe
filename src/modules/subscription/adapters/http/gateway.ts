@@ -189,4 +189,12 @@ export class SubscriptionHttpGateway implements SubscriptionReader, Subscription
       isActive: raw.is_active ?? true,
     }));
   }
+
+  async getSalesWhatsApp(accessToken?: string): Promise<string> {
+    const res = await this.http.request<{ whatsapp_number?: string }>({
+      path: "/v1/subscriptions/whatsapp",
+      accessToken,
+    });
+    return (res.whatsapp_number ?? "").trim();
+  }
 }

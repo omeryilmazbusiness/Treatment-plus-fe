@@ -93,6 +93,8 @@ export function auditActionLabel(action: string): string {
       return "Ek Paket Güncellendi";
     case "settings.free_trial":
       return "İlk Kayıt Ücretsiz Hak Değiştirildi";
+    case "settings.whatsapp":
+      return "WhatsApp Numarası Değiştirildi";
     case "admin.create":
       return "Yeni Admin Eklendi";
     case "complaint.update":

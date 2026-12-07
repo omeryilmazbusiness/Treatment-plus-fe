@@ -4,6 +4,7 @@ export interface SubscriptionReader {
   getCurrent(accessToken?: string): Promise<Subscription | null>;
   listPlans(accessToken?: string): Promise<PlanCatalogItem[]>;
   listAddons(accessToken?: string): Promise<CreditAddonPack[]>;
+  getSalesWhatsApp(accessToken?: string): Promise<string>;
 }
 
 export interface SubscriptionWriter {

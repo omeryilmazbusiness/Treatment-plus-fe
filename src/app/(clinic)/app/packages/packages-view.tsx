@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   CalendarClock,
   Check,
@@ -10,9 +10,10 @@ import {
   Crown,
   FileText,
   Globe,
-  Loader2,
   Lock,
+  MessageCircle,
   Sparkles,
+  X,
   Zap,
 } from "lucide-react";
 
@@ -31,7 +32,6 @@ import {
   type PlanCatalogItem,
   type Subscription,
 } from "@/modules/subscription/domain/subscription";
-import { changeSubscriptionPlanAction, purchaseCreditAddonAction } from "../actions";
 import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
 import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
 import { useUiLocale } from "@/ui/i18n/locale-provider";
@@ -51,22 +51,164 @@ function formatMinor(minor: number, currency: string): string {
 
 interface PackagesViewProps {
   clinicName?: string;
+  userEmail?: string;
   initialSubscription: Subscription | null;
   plans: PlanCatalogItem[];
   addons?: CreditAddonPack[];
+  salesWhatsAppNumber?: string;
 }
 
 type PackagesTab = BillingInterval | "addons";
 
+interface SelectedOffer {
+  kind: "plan" | "addon";
+  name: string;
+  priceText: string;
+  periodLabel: string;
+  quotaText: string;
+}
+
+const WHATSAPP_MODAL_COPY: Record<
+  keyof typeof PANEL_DICT,
+  {
+    planTitle: string;
+    addonTitle: string;
+    description: string;
+    selectedLabel: string;
+    nextStepNote: string;
+    missingNumberNote: string;
+    cancelBtn: string;
+    confirmBtn: string;
+    periodMonth: string;
+    periodYear: string;
+    periodOneTime: string;
+    buildMessage: (offer: SelectedOffer, clinicName: string, userEmail: string) => string;
+  }
+> = {
+  tr: {
+    planTitle: "Paket Aktivasyonu Hakkında",
+    addonTitle: "Ek Kredi Paketi Hakkında",
+    description:
+      "Paket tanımlama ve yükseltme işlemleri ekibimiz tarafından WhatsApp üzerinden hızlıca gerçekleştirilmektedir. Onayladığınızda seçtiğiniz paket bilgileriyle birlikte WhatsApp hattımıza yönlendirileceksiniz.",
+    selectedLabel: "Seçilen Paket",
+    nextStepNote:
+      "Ekibimiz hesabınıza paketi anında tanımlayarak size bilgi verecektir.",
+    missingNumberNote:
+      "WhatsApp iletişim numarası henüz tanımlanmamış. Lütfen daha sonra tekrar deneyin veya destek bölümünden bize ulaşın.",
+    cancelBtn: "Vazgeç",
+    confirmBtn: "Tamam, WhatsApp'a Git",
+    periodMonth: "Aylık",
+    periodYear: "Yıllık",
+    periodOneTime: "Tek Seferlik",
+    buildMessage: (offer, clinicName, userEmail) =>
+      [
+        `Merhaba, Treatment+ üzerinden ${offer.kind === "addon" ? "ek kredi paketi" : "paket"} almak istiyorum.`,
+        `Klinik: ${clinicName}`,
+        userEmail ? `Hesap: ${userEmail}` : "",
+        `Paket: ${offer.name} (${offer.periodLabel})`,
+        `Ücret: ${offer.priceText}`,
+        offer.quotaText ? `Kapsam: ${offer.quotaText}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+  },
+  en: {
+    planTitle: "Package Activation Info",
+    addonTitle: "Extra Credits Info",
+    description:
+      "Package activations and upgrades are handled directly by our team via WhatsApp. Click continue to open WhatsApp with your selected package details pre-filled.",
+    selectedLabel: "Selected Package",
+    nextStepNote:
+      "Our team will activate the package on your account and confirm right away.",
+    missingNumberNote:
+      "The WhatsApp contact number is not configured yet. Please try again later or reach out via Support.",
+    cancelBtn: "Cancel",
+    confirmBtn: "Continue to WhatsApp",
+    periodMonth: "Monthly",
+    periodYear: "Yearly",
+    periodOneTime: "One-Time",
+    buildMessage: (offer, clinicName, userEmail) =>
+      [
+        `Hello, I would like to request a ${offer.kind === "addon" ? "credit add-on pack" : "subscription package"} on Treatment+.`,
+        `Clinic: ${clinicName}`,
+        userEmail ? `Account: ${userEmail}` : "",
+        `Package: ${offer.name} (${offer.periodLabel})`,
+        `Price: ${offer.priceText}`,
+        offer.quotaText ? `Details: ${offer.quotaText}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+  },
+  ar: {
+    planTitle: "معلومات تفعيل الباقة",
+    addonTitle: "معلومات باقة الرصيد الإضافي",
+    description:
+      "يتم تفعيل الباقات وترقيتها مباشرة عبر فريقنا على واتساب. عند التأكيد سيتم توجيهك إلى واتساب مع تفاصيل الباقة المختارة.",
+    selectedLabel: "الباقة المختارة",
+    nextStepNote: "سيقوم فريقنا بتفعيل الباقة لحسابك وإبلاغك فورًا.",
+    missingNumberNote:
+      "لم يتم إعداد رقم واتساب بعد. يرجى المحاولة لاحقًا أو التواصل معنا عبر قسم الدعم.",
+    cancelBtn: "إلغاء",
+    confirmBtn: "متابعة إلى واتساب",
+    periodMonth: "شهري",
+    periodYear: "سنوي",
+    periodOneTime: "مرة واحدة",
+    buildMessage: (offer, clinicName, userEmail) =>
+      [
+        `مرحبًا، أود طلب ${offer.kind === "addon" ? "باقة رصيد إضافي" : "باقة اشتراك"} في Treatment+.`,
+        `العيادة: ${clinicName}`,
+        userEmail ? `الحساب: ${userEmail}` : "",
+        `الباقة: ${offer.name} (${offer.periodLabel})`,
+        `السعر: ${offer.priceText}`,
+        offer.quotaText ? `التفاصيل: ${offer.quotaText}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+  },
+  ru: {
+    planTitle: "Активация тарифа",
+    addonTitle: "Дополнительные кредиты",
+    description:
+      "Подключение и смена тарифов выполняются нашей командой через WhatsApp. После подтверждения откроется WhatsApp с данными выбранного тарифа.",
+    selectedLabel: "Выбранный тариф",
+    nextStepNote: "Наша команда быстро активирует тариф для вашего аккаунта.",
+    missingNumberNote:
+      "Номер WhatsApp ещё не настроен. Пожалуйста, повторите попытку позже или свяжитесь с поддержкой.",
+    cancelBtn: "Отмена",
+    confirmBtn: "Перейти в WhatsApp",
+    periodMonth: "Ежемесячно",
+    periodYear: "Ежегодно",
+    periodOneTime: "Разово",
+    buildMessage: (offer, clinicName, userEmail) =>
+      [
+        `Здравствуйте, я хочу подключить ${offer.kind === "addon" ? "пакет дополнительных кредитов" : "тариф"} в Treatment+.`,
+        `Клиника: ${clinicName}`,
+        userEmail ? `Аккаунт: ${userEmail}` : "",
+        `Тариф: ${offer.name} (${offer.periodLabel})`,
+        `Стоимость: ${offer.priceText}`,
+        offer.quotaText ? `Условия: ${offer.quotaText}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+  },
+};
+
+function buildWhatsAppUrl(rawPhone: string, message: string): string | null {
+  const digits = rawPhone.replace(/\D/g, "");
+  if (digits.length < 7) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
 export function PackagesView({
   clinicName = "Klinik",
+  userEmail = "",
   initialSubscription,
   plans,
   addons,
+  salesWhatsAppNumber = "",
 }: PackagesViewProps) {
   const addonPacks = addons ?? [];
-  const router = useRouter();
-  const [subscription, setSubscription] = useState<Subscription | null>(initialSubscription);
+  const subscription = initialSubscription;
   const [activeTab, setActiveTab] = useState<PackagesTab>(
     initialSubscription?.interval === "year" &&
       !isFreeStarterPlan(initialSubscription.planId)
@@ -74,12 +216,16 @@ export function PackagesView({
       : "month"
   );
   const interval: BillingInterval = activeTab === "year" ? "year" : "month";
-  const [isPending, startTransition] = useTransition();
-  const [switchingPlanId, setSwitchingPlanId] = useState<string | null>(null);
-  const [loadingAddonId, setLoadingAddonId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
-    null
-  );
+  const [selectedOffer, setSelectedOffer] = useState<SelectedOffer | null>(null);
+
+  useEffect(() => {
+    if (!selectedOffer) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedOffer(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedOffer]);
 
   const visiblePlans = plans.filter(
     (p) => p.isActive !== false && !isFreeStarterPlan(p.id) && p.interval === interval
@@ -102,63 +248,46 @@ export function PackagesView({
 
   const usage = subscription ? usageOf(subscription) : null;
 
-  const handleSelectPlan = (planId: string, label: string) => {
-    setFeedback(null);
-    setSwitchingPlanId(planId);
-    startTransition(async () => {
-      const res = await changeSubscriptionPlanAction(planId);
-      setSwitchingPlanId(null);
-      if (res.unauthenticated) {
-        window.location.replace("/login");
-        return;
-      }
-      if (!res.success || !res.data) {
-        setFeedback({
-          type: "error",
-          text: res.error || "Paket güncellenirken bir hata oluştu.",
-        });
-        return;
-      }
-      setSubscription(res.data);
-      setFeedback({
-        type: "success",
-        text: `${label} aktif edildi. Yeni kredileriniz hesabınıza tanımlandı.`,
-      });
-      router.refresh();
-    });
-  };
-
-  const handlePurchaseAddon = (pack: CreditAddonPack) => {
-    setFeedback(null);
-    setLoadingAddonId(pack.id);
-    startTransition(async () => {
-      const res = await purchaseCreditAddonAction(pack.id);
-      setLoadingAddonId(null);
-      if (res.unauthenticated) {
-        window.location.replace("/login");
-        return;
-      }
-      if (!res.success || !res.data) {
-        setFeedback({
-          type: "error",
-          text: res.error || "Ek kredi paketi yüklenirken bir hata oluştu.",
-        });
-        return;
-      }
-      setSubscription(res.data);
-      setFeedback({
-        type: "success",
-        text: `+${pack.credits} ek kredi bu aya özel mevcut paketinize yüklendi.`,
-      });
-      router.refresh();
-    });
-  };
-
   const { locale } = useUiLocale();
   const dict = PANEL_DICT[locale];
   const pkgDict = PANEL_VIEWS_DICT[locale].packages;
   const dashExtra = PANEL_VIEWS_DICT[locale].dashboardExtra;
+  const modalCopy = WHATSAPP_MODAL_COPY[locale] ?? WHATSAPP_MODAL_COPY.tr;
   const bonusQuota = subscription?.bonusQuota ?? 0;
+
+  const openPlanPopup = (plan: PlanCatalogItem, quotaText: string) => {
+    const periodSuffix = plan.interval === "year" ? pkgDict.perYear : pkgDict.perMonth;
+    setSelectedOffer({
+      kind: "plan",
+      name: plan.name,
+      priceText: `${formatMinor(plan.priceMinor, plan.currency)} ${periodSuffix}`.trim(),
+      periodLabel: plan.interval === "year" ? modalCopy.periodYear : modalCopy.periodMonth,
+      quotaText,
+    });
+  };
+
+  const openAddonPopup = (pack: CreditAddonPack) => {
+    setSelectedOffer({
+      kind: "addon",
+      name: pack.label,
+      priceText: formatMinor(pack.priceMinor, pack.currency),
+      periodLabel: modalCopy.periodOneTime,
+      quotaText: `+${pack.credits} ${pkgDict.creditUnit}`,
+    });
+  };
+
+  const whatsAppUrl = selectedOffer
+    ? buildWhatsAppUrl(
+        salesWhatsAppNumber,
+        modalCopy.buildMessage(selectedOffer, clinicName, userEmail)
+      )
+    : null;
+
+  const handleConfirmWhatsApp = () => {
+    if (!whatsAppUrl) return;
+    window.open(whatsAppUrl, "_blank", "noopener,noreferrer");
+    setSelectedOffer(null);
+  };
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
@@ -180,10 +309,7 @@ export function PackagesView({
             type="button"
             role="tab"
             aria-selected={activeTab === "month"}
-            onClick={() => {
-              setFeedback(null);
-              setActiveTab("month");
-            }}
+            onClick={() => setActiveTab("month")}
             className={`cursor-pointer rounded-xl px-4 py-1.5 text-xs font-bold transition ${
               activeTab === "month"
                 ? "bg-white text-[#0b1f4d] shadow-xs"
@@ -196,10 +322,7 @@ export function PackagesView({
             type="button"
             role="tab"
             aria-selected={activeTab === "year"}
-            onClick={() => {
-              setFeedback(null);
-              setActiveTab("year");
-            }}
+            onClick={() => setActiveTab("year")}
             className={`cursor-pointer rounded-xl px-4 py-1.5 text-xs font-bold transition ${
               activeTab === "year"
                 ? "bg-white text-[#0b1f4d] shadow-xs"
@@ -213,10 +336,7 @@ export function PackagesView({
             role="tab"
             aria-selected={activeTab === "addons"}
             data-testid="tab-addons"
-            onClick={() => {
-              setFeedback(null);
-              setActiveTab("addons");
-            }}
+            onClick={() => setActiveTab("addons")}
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold transition ${
               activeTab === "addons"
                 ? "bg-white text-[#0b1f4d] shadow-xs"
@@ -312,21 +432,6 @@ export function PackagesView({
         </div>
       )}
 
-      {/* Bildirim */}
-      {feedback && (
-        <div
-          role={feedback.type === "error" ? "alert" : "status"}
-          className={`flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold ${
-            feedback.type === "success"
-              ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border border-rose-200 bg-rose-50 text-rose-800"
-          }`}
-        >
-          {feedback.type === "success" && <Check className="size-4 shrink-0" strokeWidth={2.5} />}
-          <span>{feedback.text}</span>
-        </div>
-      )}
-
       {/* Mobil: Aylık / Yıllık / Ek Paketler Geçiş (Paket kartlarının hemen üstünde) */}
       <div
         role="tablist"
@@ -337,10 +442,7 @@ export function PackagesView({
           type="button"
           role="tab"
           aria-selected={activeTab === "month"}
-          onClick={() => {
-            setFeedback(null);
-            setActiveTab("month");
-          }}
+          onClick={() => setActiveTab("month")}
           className={`flex-1 cursor-pointer whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition ${
             activeTab === "month"
               ? "bg-[#0b1f4d] text-white shadow-xs"
@@ -353,10 +455,7 @@ export function PackagesView({
           type="button"
           role="tab"
           aria-selected={activeTab === "year"}
-          onClick={() => {
-            setFeedback(null);
-            setActiveTab("year");
-          }}
+          onClick={() => setActiveTab("year")}
           className={`flex-1 cursor-pointer whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition ${
             activeTab === "year"
               ? "bg-[#0b1f4d] text-white shadow-xs"
@@ -369,10 +468,7 @@ export function PackagesView({
           type="button"
           role="tab"
           aria-selected={activeTab === "addons"}
-          onClick={() => {
-            setFeedback(null);
-            setActiveTab("addons");
-          }}
+          onClick={() => setActiveTab("addons")}
           className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition ${
             activeTab === "addons"
               ? "bg-[#0b1f4d] text-white shadow-xs"
@@ -440,7 +536,6 @@ export function PackagesView({
                   pack.credits > 0 ? Math.round(pack.priceMinor / pack.credits) : 0;
                 const isUnlimitedPlan = Boolean(usage?.unlimited);
                 const canPurchase = !isFree && subActive && !isUnlimitedPlan;
-                const isThisLoading = loadingAddonId === pack.id;
 
                 return (
                   <article
@@ -515,17 +610,12 @@ export function PackagesView({
 
                     <button
                       type="button"
-                      disabled={isPending || !canPurchase}
-                      onClick={() => handlePurchaseAddon(pack)}
+                      disabled={!canPurchase}
+                      onClick={() => openAddonPopup(pack)}
                       data-testid={`buy-${pack.id}`}
                       className="mt-6 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0b1f4d] text-xs font-extrabold text-white shadow-md shadow-[#0b1f4d]/20 transition hover:bg-[#132f6e] disabled:cursor-not-allowed disabled:opacity-55"
                     >
-                      {isThisLoading ? (
-                        <>
-                          <Loader2 className="size-4 animate-spin" />
-                          <span>Yükleniyor...</span>
-                        </>
-                      ) : isFree || !subActive ? (
+                      {isFree || !subActive ? (
                         <>
                           <Lock className="size-3.5" />
                           <span>{inactiveStatusText ?? "Önce Paket Seçin"}</span>
@@ -658,8 +748,8 @@ export function PackagesView({
 
                   <button
                     type="button"
-                    disabled={isPending || isCurrentPlan}
-                    onClick={() => handleSelectPlan(plan.id, plan.name)}
+                    disabled={isCurrentPlan}
+                    onClick={() => openPlanPopup(plan, quotaText)}
                     data-testid={`select-${plan.id}`}
                     className={`relative mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                       isCurrentPlan
@@ -667,12 +757,7 @@ export function PackagesView({
                         : "bg-gradient-to-r from-[#f5d07a] via-[#f0c56a] to-[#e4ae3d] text-[#3d2b05] shadow-lg shadow-amber-500/25 hover:brightness-105"
                     }`}
                   >
-                    {switchingPlanId === plan.id ? (
-                      <>
-                        <Loader2 className="size-4 animate-spin" />
-                        <span>{dict.common.saving}</span>
-                      </>
-                    ) : isCurrentPlan ? (
+                    {isCurrentPlan ? (
                       <>
                         <Check className="size-4" strokeWidth={2.5} />
                         <span>{pkgDict.activePlanBtn}</span>
@@ -754,8 +839,8 @@ export function PackagesView({
 
                 <button
                   type="button"
-                  disabled={isPending || isCurrentPlan}
-                  onClick={() => handleSelectPlan(plan.id, plan.name)}
+                  disabled={isCurrentPlan}
+                  onClick={() => openPlanPopup(plan, quotaText)}
                   data-testid={`select-${plan.id}`}
                   className={`mt-8 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     isCurrentPlan
@@ -763,12 +848,7 @@ export function PackagesView({
                       : "bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/20 hover:bg-[#132f6e]"
                   }`}
                 >
-                  {switchingPlanId === plan.id ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" />
-                      <span>{dict.common.saving}</span>
-                    </>
-                  ) : isCurrentPlan ? (
+                  {isCurrentPlan ? (
                     <>
                       <Check className="size-4" strokeWidth={2.5} />
                       <span>{pkgDict.activePlanBtn}</span>
@@ -783,6 +863,106 @@ export function PackagesView({
               </article>
             );
           })}
+        </div>
+      )}
+
+      {/* WhatsApp Paket Onay Popup */}
+      {selectedOffer && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+          onClick={() => setSelectedOffer(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="whatsapp-offer-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-slate-900/10"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-5">
+              <div className="flex items-center gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70">
+                  <MessageCircle className="size-5" strokeWidth={2.2} />
+                </span>
+                <div>
+                  <h2
+                    id="whatsapp-offer-title"
+                    className="text-base font-black tracking-tight text-[#0b1f4d]"
+                  >
+                    {selectedOffer.kind === "addon" ? modalCopy.addonTitle : modalCopy.planTitle}
+                  </h2>
+                  <p className="text-xs font-medium text-slate-500">WhatsApp</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOffer(null)}
+                aria-label={modalCopy.cancelBtn}
+                className="cursor-pointer rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-5">
+              <p className="text-sm leading-relaxed text-slate-600">
+                {modalCopy.description}
+              </p>
+
+              <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-900/[0.05]">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {modalCopy.selectedLabel}
+                </p>
+                <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                  <span className="text-base font-black text-[#0b1f4d]">
+                    {selectedOffer.name}
+                  </span>
+                  <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200/80">
+                    {selectedOffer.periodLabel}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 text-xs">
+                  <span className="font-semibold text-slate-500">
+                    {selectedOffer.quotaText}
+                  </span>
+                  <span className="text-sm font-black tabular-nums text-[#0b1f4d]">
+                    {selectedOffer.priceText}
+                  </span>
+                </div>
+              </div>
+
+              {whatsAppUrl ? (
+                <p className="text-xs leading-relaxed text-slate-500">
+                  {modalCopy.nextStepNote}
+                </p>
+              ) : (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-medium text-amber-800">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  <span>{modalCopy.missingNumberNote}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedOffer(null)}
+                className="inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+              >
+                {modalCopy.cancelBtn}
+              </button>
+              <button
+                type="button"
+                disabled={!whatsAppUrl}
+                onClick={handleConfirmWhatsApp}
+                data-testid="confirm-whatsapp-redirect"
+                className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-xs font-extrabold text-white shadow-sm shadow-emerald-600/25 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <MessageCircle className="size-4" strokeWidth={2.2} />
+                <span>{modalCopy.confirmBtn}</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

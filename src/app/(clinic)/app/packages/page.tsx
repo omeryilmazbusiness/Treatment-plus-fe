@@ -30,9 +30,11 @@ async function PackagesContent() {
     <PackagesView
       key={result.data.workspaceId}
       clinicName={result.data.clinicName}
+      userEmail={result.data.userEmail}
       initialSubscription={result.data.subscription}
       plans={result.data.plans}
       addons={result.data.addons}
+      salesWhatsAppNumber={result.data.salesWhatsAppNumber}
     />
   );
 }

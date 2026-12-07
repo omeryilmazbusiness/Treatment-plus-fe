@@ -23,6 +23,7 @@ import type {
   AdminUserDetail,
   AdminUserFilter,
   AdminUserSummary,
+  AdminWhatsAppSettings,
   ComplaintCategory,
   ComplaintStatus,
   CreateComplaintInput,
@@ -593,6 +594,27 @@ export class AdminHttpGateway implements AdminGateway {
       body: { credits },
     });
     return { planId: r.plan_id, credits: r.credits, name: r.name };
+  }
+
+  async getSalesWhatsApp(accessToken: string): Promise<AdminWhatsAppSettings> {
+    const r = await this.http.request<{ whatsapp_number: string }>({
+      path: "/v1/admin/settings/whatsapp",
+      accessToken,
+    });
+    return { whatsappNumber: r.whatsapp_number ?? "" };
+  }
+
+  async setSalesWhatsApp(
+    whatsappNumber: string,
+    accessToken: string
+  ): Promise<AdminWhatsAppSettings> {
+    const r = await this.http.request<{ whatsapp_number: string }>({
+      path: "/v1/admin/settings/whatsapp",
+      method: "PUT",
+      accessToken,
+      body: { whatsapp_number: whatsappNumber },
+    });
+    return { whatsappNumber: r.whatsapp_number ?? "" };
   }
 
   async createAdmin(

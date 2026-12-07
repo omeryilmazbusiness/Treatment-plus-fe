@@ -24,6 +24,7 @@ import type {
   AdminUserDetail,
   AdminUserFilter,
   AdminUserSummary,
+  AdminWhatsAppSettings,
 } from "@/modules/admin/domain/admin";
 import { resolveActiveSession } from "@/platform/auth/session";
 
@@ -112,6 +113,7 @@ export type AdminBootstrapData = {
   plans: AdminPlan[];
   addons: AdminAddonPack[];
   freeTrial: AdminFreeTrial;
+  salesWhatsAppNumber: string;
 };
 
 export async function fetchAdminBootstrapAction(): Promise<
@@ -127,12 +129,13 @@ export async function fetchAdminBootstrapAction(): Promise<
   }
   try {
     const token = auth.session.accessToken;
-    const [overview, users, plans, addons, freeTrial, selfDetail] = await Promise.all([
+    const [overview, users, plans, addons, freeTrial, salesWhatsApp, selfDetail] = await Promise.all([
       auth.runtime.admin.overview(token),
       auth.runtime.admin.listUsers({ limit: 25, offset: 0, sort: "created_at", order: "desc" }, token),
       auth.runtime.admin.listPlans(token),
       auth.runtime.admin.listAddons(token).catch(() => []),
       auth.runtime.admin.getFreeTrial(token),
+      auth.runtime.admin.getSalesWhatsApp(token).catch(() => ({ whatsappNumber: "" })),
       auth.runtime.admin.getUser(auth.session.userId, token).catch(() => null),
     ]);
     return {
@@ -146,6 +149,7 @@ export async function fetchAdminBootstrapAction(): Promise<
         plans,
         addons,
         freeTrial,
+        salesWhatsAppNumber: salesWhatsApp.whatsappNumber,
       },
     };
   } catch (err) {
@@ -373,6 +377,26 @@ export async function updateAdminFreeTrialAction(
     return { success: true, data };
   } catch (err) {
     return { success: false, error: formatError(err, "Ücretsiz deneme hakkı güncellenemedi.") };
+  }
+}
+
+export async function updateAdminSalesWhatsAppAction(
+  whatsappNumber: string
+): Promise<AdminActionResult<AdminWhatsAppSettings>> {
+  const auth = await requireAdminSession();
+  if (!auth.ok) {
+    return { success: false, unauthenticated: auth.unauthenticated, forbidden: auth.forbidden };
+  }
+  try {
+    const data = await auth.runtime.admin.setSalesWhatsApp(
+      whatsappNumber,
+      auth.session.accessToken
+    );
+    revalidatePath("/admin");
+    revalidatePath("/app/packages");
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, error: formatError(err, "WhatsApp numarası güncellenemedi.") };
   }
 }
 

@@ -19,6 +19,7 @@ import type {
   AdminUserDetail,
   AdminUserFilter,
   AdminUserSummary,
+  AdminWhatsAppSettings,
   CreateComplaintInput,
 } from "../domain/admin";
 
@@ -45,6 +46,8 @@ export interface AdminGateway {
   ): Promise<AdminAddonPack>;
   getFreeTrial(accessToken: string): Promise<AdminFreeTrial>;
   setFreeTrial(credits: number, accessToken: string): Promise<AdminFreeTrial>;
+  getSalesWhatsApp(accessToken: string): Promise<AdminWhatsAppSettings>;
+  setSalesWhatsApp(whatsappNumber: string, accessToken: string): Promise<AdminWhatsAppSettings>;
   createAdmin(
     input: AdminCreateAdminInput,
     accessToken: string

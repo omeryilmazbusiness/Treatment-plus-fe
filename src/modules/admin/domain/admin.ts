@@ -127,6 +127,10 @@ export type AdminFreeTrial = {
   name: string;
 };
 
+export type AdminWhatsAppSettings = {
+  whatsappNumber: string;
+};
+
 export type AdminAuditEntry = {
   id: string;
   adminUserId: string;

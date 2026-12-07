@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   LogOut,
+  MessageCircle,
   Package,
   Plus,
   RefreshCw,
@@ -38,6 +39,7 @@ import type {
   AdminUserSummary,
 } from "@/modules/admin/domain/admin";
 import { isFreeStarterPlan } from "@/modules/subscription/domain/subscription";
+import { COUNTRY_OPTIONS } from "@/shared/countries";
 import { Mark } from "@/ui/mark";
 import {
   createAdminAccountAction,
@@ -47,6 +49,7 @@ import {
   fetchAdminPlansAction,
   fetchAdminUsersAction,
   updateAdminFreeTrialAction,
+  updateAdminSalesWhatsAppAction,
   type AdminBootstrapData,
 } from "./actions";
 import { AddonEditorModal } from "./addon-editor-modal";
@@ -61,8 +64,39 @@ import {
 import { AdminComplaintsTab } from "./admin-complaints-tab";
 import { AdminOverviewTab } from "./admin-overview-tab";
 import { PlanEditorModal } from "./plan-editor-modal";
-import { AdminSelect } from "./admin-select";
+import { AdminSelect, type AdminSelectOption } from "./admin-select";
 import { UserDetailModal } from "./user-detail-modal";
+
+const WHATSAPP_DIAL_OPTIONS: readonly AdminSelectOption[] = (() => {
+  const seen = new Set<string>();
+  const out: AdminSelectOption[] = [];
+  for (const c of COUNTRY_OPTIONS) {
+    if (!c.dial || seen.has(c.dial)) continue;
+    seen.add(c.dial);
+    out.push({
+      value: c.dial,
+      label: `${c.code} ${c.dial}`,
+      hint: c.dial === "+1" ? "ABD / Kanada" : c.name,
+    });
+  }
+  return out;
+})();
+
+const DIAL_CODES_DESC = [...WHATSAPP_DIAL_OPTIONS]
+  .map((o) => o.value)
+  .sort((a, b) => b.length - a.length);
+
+function splitWhatsAppNumber(raw: string): { dial: string; local: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { dial: "+90", local: "" };
+  const normalized = trimmed.startsWith("+") ? trimmed : `+${trimmed.replace(/\D/g, "")}`;
+  for (const dial of DIAL_CODES_DESC) {
+    if (normalized.startsWith(dial)) {
+      return { dial, local: normalized.slice(dial.length).replace(/\D/g, "") };
+    }
+  }
+  return { dial: "+90", local: trimmed.replace(/\D/g, "") };
+}
 
 type TabKey = "overview" | "users" | "plans" | "complaints" | "admins";
 
@@ -121,6 +155,11 @@ export function AdminPanelClient({
   const [freeTrial, setFreeTrial] = useState<AdminFreeTrial>(initialData.freeTrial);
   const [freeTrialInput, setFreeTrialInput] = useState(String(initialData.freeTrial.credits));
   const [savingTrial, setSavingTrial] = useState(false);
+  const [salesWhatsApp, setSalesWhatsApp] = useState(initialData.salesWhatsAppNumber ?? "");
+  const initialSplitWhatsApp = splitWhatsAppNumber(initialData.salesWhatsAppNumber ?? "");
+  const [salesWhatsAppDial, setSalesWhatsAppDial] = useState(initialSplitWhatsApp.dial);
+  const [salesWhatsAppLocal, setSalesWhatsAppLocal] = useState(initialSplitWhatsApp.local);
+  const [savingWhatsApp, setSavingWhatsApp] = useState(false);
 
   // Users tab state
   const [usersPage, setUsersPage] = useState<AdminPage<AdminUserSummary>>(initialData.users);
@@ -285,6 +324,28 @@ export function AdminPanelClient({
     await loadOverviewAndPlans();
     if (tab === "users") await loadUsers();
     notify(`İlk kayıt ücretsiz hakkı ${res.data.credits} olarak güncellendi.`);
+  };
+
+  const handleSaveWhatsApp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const localDigits = salesWhatsAppLocal.replace(/\D/g, "").replace(/^0+/, "");
+    const combined = localDigits ? `${salesWhatsAppDial}${localDigits}` : "";
+    setSavingWhatsApp(true);
+    const res = await updateAdminSalesWhatsAppAction(combined);
+    setSavingWhatsApp(false);
+    if (!res.success || !res.data) {
+      notify(res.error || "WhatsApp numarası güncellenemedi.", "err");
+      return;
+    }
+    setSalesWhatsApp(res.data.whatsappNumber);
+    const next = splitWhatsAppNumber(res.data.whatsappNumber);
+    setSalesWhatsAppDial(next.dial);
+    setSalesWhatsAppLocal(next.local);
+    notify(
+      res.data.whatsappNumber
+        ? `WhatsApp yönlendirme numarası ${res.data.whatsappNumber} olarak güncellendi.`
+        : "WhatsApp yönlendirme numarası temizlendi."
+    );
   };
 
   const handleCreateAdmin = async (e: React.FormEvent) => {
@@ -791,39 +852,92 @@ export function AdminPanelClient({
         {/* TAB: PLANS & FREE TRIAL */}
         {tab === "plans" && (
           <div className="min-w-0 space-y-4 sm:space-y-5">
-            {/* Free trial box */}
-            <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[#0b1f4d]/15 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
-              <div className="flex min-w-0 items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d]/10 text-[#0b1f4d]">
-                  <Gift className="size-5" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-sm font-bold text-slate-900">
-                    İlk Kayıt Ücretsiz Hakkı
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Yeni kaydolan hesaplar otomatik <strong>{freeTrial.credits} ücretsiz belge hakkı</strong> ile başlar.
-                    Değiştirdiğinizde mevcut ücretsiz kullanıcıların limiti de güncellenir.
-                  </p>
+            {/* Free trial & WhatsApp contact boxes */}
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[#0b1f4d]/15 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d]/10 text-[#0b1f4d]">
+                    <Gift className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-bold text-slate-900">
+                      İlk Kayıt Ücretsiz Hakkı
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Yeni kaydolan hesaplar otomatik <strong>{freeTrial.credits} ücretsiz belge hakkı</strong> ile başlar.
+                      Değiştirdiğinizde mevcut ücretsiz kullanıcıların limiti de güncellenir.
+                    </p>
+                  </div>
                 </div>
+                <form onSubmit={handleSaveFreeTrial} className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100000}
+                    value={freeTrialInput}
+                    onChange={(e) => setFreeTrialInput(e.target.value)}
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#0b1f4d] focus:outline-none sm:w-24 sm:flex-initial"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingTrial}
+                    className="tp-btn shrink-0 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e] disabled:opacity-50"
+                  >
+                    {savingTrial ? "Kaydediliyor..." : "Güncelle"}
+                  </button>
+                </form>
               </div>
-              <form onSubmit={handleSaveFreeTrial} className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-                <input
-                  type="number"
-                  min={0}
-                  max={100000}
-                  value={freeTrialInput}
-                  onChange={(e) => setFreeTrialInput(e.target.value)}
-                  className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#0b1f4d] focus:outline-none sm:w-24 sm:flex-initial"
-                />
-                <button
-                  type="submit"
-                  disabled={savingTrial}
-                  className="tp-btn shrink-0 rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14306e] disabled:opacity-50"
-                >
-                  {savingTrial ? "Kaydediliyor..." : "Güncelle"}
-                </button>
-              </form>
+
+              <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-emerald-600/20 bg-white p-4 shadow-sm sm:p-5">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <MessageCircle className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-bold text-slate-900">
+                      WhatsApp Yönlendirme Numarası
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Kullanıcılar paket seçtiğinde açılan onay penceresinden bu numaraya yönlendirilir.
+                      {salesWhatsApp ? (
+                        <>
+                          {" "}
+                          Aktif: <strong className="text-slate-800">{salesWhatsApp}</strong>
+                        </>
+                      ) : (
+                        <>
+                          {" "}
+                          <span className="font-semibold text-amber-600">Henüz tanımlanmadı.</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <form onSubmit={handleSaveWhatsApp} className="flex w-full flex-wrap items-center gap-2 sm:flex-nowrap">
+                  <AdminSelect
+                    value={salesWhatsAppDial}
+                    onChange={setSalesWhatsAppDial}
+                    options={WHATSAPP_DIAL_OPTIONS}
+                    ariaLabel="Ülke kodu"
+                    className="w-32 shrink-0"
+                  />
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    value={salesWhatsAppLocal}
+                    onChange={(e) => setSalesWhatsAppLocal(e.target.value)}
+                    placeholder="555 123 45 67"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingWhatsApp}
+                    className="tp-btn shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {savingWhatsApp ? "Kaydediliyor..." : "Güncelle"}
+                  </button>
+                </form>
+              </div>
             </div>
 
             {/* Packages catalog tabs & add button */}

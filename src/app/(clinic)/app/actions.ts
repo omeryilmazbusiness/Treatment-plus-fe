@@ -623,9 +623,11 @@ export async function fetchPackagesDataAction(): Promise<
   ActionResult<{
     workspaceId: string;
     clinicName: string;
+    userEmail: string;
     subscription: Subscription | null;
     plans: import("@/modules/subscription/domain/subscription").PlanCatalogItem[];
     addons: import("@/modules/subscription/domain/subscription").CreditAddonPack[];
+    salesWhatsAppNumber: string;
   }>
 > {
   try {
@@ -640,10 +642,11 @@ export async function fetchPackagesDataAction(): Promise<
     }
 
     const settings = await runtime.clinic.getSettings(session.accessToken);
-    const [subscription, plans, addons] = await Promise.all([
+    const [subscription, plans, addons, salesWhatsAppNumber] = await Promise.all([
       runtime.subscription.getCurrent(session.accessToken).catch(() => null),
       runtime.subscription.listPlans(session.accessToken).catch(() => []),
       runtime.subscription.listAddons(session.accessToken).catch(() => null),
+      runtime.subscription.getSalesWhatsApp(session.accessToken).catch(() => ""),
     ]);
 
     return {
@@ -651,9 +654,11 @@ export async function fetchPackagesDataAction(): Promise<
       data: {
         workspaceId: session.clinicId,
         clinicName: settings?.name?.trim() || "Klinik",
+        userEmail: session.userEmail || "",
         subscription,
         plans,
         addons: addons ?? [],
+        salesWhatsAppNumber,
       },
     };
   } catch (err: unknown) {
