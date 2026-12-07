@@ -22,6 +22,7 @@ import {
 import type { ClinicSettings, Locale } from "@/modules/clinic/domain/clinic";
 import {
   isPlaceholderAddress,
+  isPlaceholderClinicName,
   isPlaceholderPhone,
   validateClinicStep,
   type FieldErrors,
@@ -143,8 +144,10 @@ export function ClinicStep({
   onBack,
   onSaved,
 }: SettingsStepProps & { locale: Locale }) {
-  const [name, setName] = useState(settings.name);
-  // Kayıt formunun bıraktığı yer tutucuyu gerçek değer gibi göstermeyelim.
+  // Kayıt formunun bıraktığı yer tutucuları gerçek değer gibi göstermeyelim.
+  const [name, setName] = useState(
+    isPlaceholderClinicName(settings.name) ? "" : settings.name
+  );
   const [phone, setPhone] = useState(isPlaceholderPhone(settings.phone) ? "" : settings.phone);
   const [email, setEmail] = useState(settings.email);
   const [address, setAddress] = useState(

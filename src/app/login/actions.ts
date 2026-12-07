@@ -66,6 +66,7 @@ export async function loginAction(formData: FormData) {
     role: isAdmin ? "admin" : "owner",
   };
   await writeSession(runtime.config, session);
+  await clearSetupDeferral();
   revalidatePath("/", "layout");
   revalidatePath("/app", "layout");
   revalidatePath("/admin", "layout");
@@ -124,6 +125,7 @@ export async function loginClinicAction(
       role: isAdmin ? "admin" : "owner",
     };
     await writeSession(runtime.config, session);
+    await clearSetupDeferral();
     revalidatePath("/", "layout");
     revalidatePath("/app", "layout");
     revalidatePath("/admin", "layout");

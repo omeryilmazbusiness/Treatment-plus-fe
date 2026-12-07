@@ -12,7 +12,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
-  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -22,7 +21,6 @@ import {
   MapPin,
   Phone,
   Sparkles,
-  User,
   X,
 } from "lucide-react";
 
@@ -55,10 +53,7 @@ const initialRegisterState: RegisterActionState = {};
 
 type LoginFieldErrors = Partial<Record<"email" | "password", string>>;
 type RegisterFieldErrors = Partial<
-  Record<
-    "name" | "signerName" | "email" | "phone" | "address" | "password" | "terms",
-    string
-  >
+  Record<"email" | "phone" | "address" | "password" | "terms", string>
 >;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -234,8 +229,6 @@ export function AuthSliderCard({
   }, []);
 
   const [registerFields, setRegisterFields] = useState({
-    name: "",
-    signerName: "",
     email: "",
     phone: "",
     address: "",
@@ -301,7 +294,7 @@ export function AuthSliderCard({
     async (prevState: RegisterActionState, formData: FormData) => {
       const result = await registerClinicAction(prevState, formData);
       if (!result.error) {
-        router.replace("/app");
+        router.replace("/setup");
         router.refresh();
       } else {
         setRegisterBannerError(result.error);
@@ -314,21 +307,9 @@ export function AuthSliderCard({
   const handleRegisterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const errors: RegisterFieldErrors = {};
-    const nameTrim = registerFields.name.trim();
-    const signerTrim = registerFields.signerName.trim();
     const emailTrim = registerFields.email.trim();
     const phoneTrim = registerFields.phone.trim();
     const addressTrim = registerFields.address.trim();
-
-    if (!nameTrim) {
-      errors.name = dict.register.errors.nameRequired;
-    } else if (nameTrim.length < 2) {
-      errors.name = dict.register.errors.nameMin;
-    }
-
-    if (!signerTrim) {
-      errors.signerName = dict.register.errors.signerRequired;
-    }
 
     if (!emailTrim) {
       errors.email = dict.register.errors.emailRequired;
@@ -412,9 +393,7 @@ export function AuthSliderCard({
   const activeLoginBanner = loginBannerError ?? loginState.error;
 
   const isRegisterReady = Boolean(
-    registerFields.name.trim() &&
-      registerFields.signerName.trim() &&
-      registerFields.email.trim() &&
+    registerFields.email.trim() &&
       registerFields.phone.trim() &&
       registerFields.address.trim() &&
       registerFields.password.length >= 8 &&
@@ -531,74 +510,6 @@ export function AuthSliderCard({
           </div>
 
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <div className="relative">
-                  <Building2
-                    className={iconClassName(Boolean(registerFieldErrors.name))}
-                  />
-                  <input
-                    name="name"
-                    type="text"
-                    placeholder={dict.register.namePlaceholder}
-                    required
-                    minLength={2}
-                    value={registerFields.name}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setRegisterFields((prev) => ({ ...prev, name: val }));
-                      if (registerFieldErrors.name) {
-                        setRegisterFieldErrors((prev) => ({
-                          ...prev,
-                          name: undefined,
-                        }));
-                      }
-                    }}
-                    aria-label="Klinik veya Poliklinik Adı"
-                    aria-invalid={Boolean(registerFieldErrors.name)}
-                    className={inputClassName(Boolean(registerFieldErrors.name))}
-                  />
-                </div>
-                <FieldErrorText error={registerFieldErrors.name} />
-              </div>
-
-              <div>
-                <div className="relative">
-                  <User
-                    className={iconClassName(
-                      Boolean(registerFieldErrors.signerName)
-                    )}
-                  />
-                  <input
-                    name="signerName"
-                    type="text"
-                    placeholder={dict.register.signerPlaceholder}
-                    required
-                    value={registerFields.signerName}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setRegisterFields((prev) => ({
-                        ...prev,
-                        signerName: val,
-                      }));
-                      if (registerFieldErrors.signerName) {
-                        setRegisterFieldErrors((prev) => ({
-                          ...prev,
-                          signerName: undefined,
-                        }));
-                      }
-                    }}
-                    aria-label="Yetkili Hekim Adı"
-                    aria-invalid={Boolean(registerFieldErrors.signerName)}
-                    className={inputClassName(
-                      Boolean(registerFieldErrors.signerName)
-                    )}
-                  />
-                </div>
-                <FieldErrorText error={registerFieldErrors.signerName} />
-              </div>
-            </div>
-
             <div>
               <div className="relative">
                 <Mail

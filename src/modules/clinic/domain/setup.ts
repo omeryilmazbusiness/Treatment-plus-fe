@@ -26,7 +26,23 @@ export type SetupOverview = {
 };
 
 /** Kayıt formunun bıraktığı yer tutucu değerler "doldurulmuş" sayılmaz. */
-const PLACEHOLDER_ADDRESSES = new Set(["istanbul, türkiye", "i̇stanbul, türkiye"]);
+const PLACEHOLDER_CLINIC_NAMES = new Set([
+  "yeni klinik",
+  "clinic workspace",
+  "new clinic",
+]);
+
+const PLACEHOLDER_ADDRESSES = new Set([
+  "istanbul, türkiye",
+  "i̇stanbul, türkiye",
+  "istanbul, turkey",
+  "i̇stanbul, turkey",
+]);
+
+export function isPlaceholderClinicName(name: string): boolean {
+  const normalized = name.trim().toLocaleLowerCase("tr");
+  return normalized.length < 2 || PLACEHOLDER_CLINIC_NAMES.has(normalized);
+}
 
 export function isPlaceholderPhone(phone: string): boolean {
   const digits = phone.replace(/\D/g, "");
@@ -47,7 +63,7 @@ export function validateClinicStep(
   draft: ClinicStepDraft
 ): FieldErrors<keyof ClinicStepDraft> {
   const errors: FieldErrors<keyof ClinicStepDraft> = {};
-  if (draft.name.trim().length < 2) errors.name = "Klinik adı en az 2 karakter olmalı.";
+  if (isPlaceholderClinicName(draft.name)) errors.name = "Klinik adı en az 2 karakter olmalı.";
   if (isPlaceholderPhone(draft.phone)) errors.phone = "Geçerli bir telefon numarası girin.";
   if (isPlaceholderAddress(draft.address)) errors.address = "Klinik adresini girin.";
   const email = draft.email.trim();

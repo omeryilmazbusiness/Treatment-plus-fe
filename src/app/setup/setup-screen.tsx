@@ -14,6 +14,7 @@ import {
 import type { ClinicSettings, Locale } from "@/modules/clinic/domain/clinic";
 import {
   buildSetupOverview,
+  isPlaceholderClinicName,
   isStepLocked,
   neighborStep,
   needsSetup,
@@ -146,7 +147,7 @@ function LanguageStep({
       <div className="text-center">
         <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
           {current.text}
-          {clinicName ? `, ${clinicName}` : ""}
+          {clinicName && !isPlaceholderClinicName(clinicName) ? `, ${clinicName}` : ""}
         </h2>
         <p className="mt-1.5 text-sm text-white/55">
           {setupDict.languageSubtitle}

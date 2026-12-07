@@ -75,7 +75,7 @@ export function SetupProgressChip({
       data-percent={percent}
       title={dict.dashboard.setupChipLabel}
       aria-label={`${dict.dashboard.setupChipLabel} ${percent}%`}
-      className="tp-btn group inline-flex h-9 items-center gap-1.5 rounded-2xl bg-white/90 px-2.5 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.04] backdrop-blur hover:shadow-[0_14px_32px_-14px_rgba(11,31,77,0.18)] sm:h-11 sm:gap-2.5 sm:px-3.5"
+      className="tp-btn group inline-flex h-10 w-full items-center gap-2.5 rounded-xl bg-white/90 px-3 shadow-[0_10px_28px_-16px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.06] backdrop-blur hover:shadow-[0_14px_32px_-14px_rgba(11,31,77,0.18)] sm:h-11 sm:w-auto sm:rounded-2xl sm:px-3.5"
     >
       <span className="relative flex size-7 shrink-0 items-center justify-center sm:size-8">
         <svg viewBox="0 0 28 28" className="size-7 -rotate-90 sm:size-8" aria-hidden="true">
@@ -93,16 +93,16 @@ export function SetupProgressChip({
           />
         </svg>
       </span>
-      <span className="flex flex-col items-start leading-tight">
+      <span className="flex min-w-0 flex-1 flex-col items-start leading-tight sm:flex-initial">
         <span className="text-xs font-bold tabular-nums text-[#0b1f4d] sm:text-sm">
           {percent}%
         </span>
-        <span className="hidden text-[11px] font-medium text-slate-400 sm:inline">
+        <span className="truncate text-[11px] font-medium text-slate-500 sm:text-slate-400">
           {doneCount}/{totalSteps} · {dict.dashboard.setupChipLabel}
         </span>
       </span>
       <ArrowRight
-        className="size-4 text-slate-400 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d]"
+        className="size-4 shrink-0 text-slate-400 transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-[#0b1f4d]"
         strokeWidth={2.2}
       />
     </Link>

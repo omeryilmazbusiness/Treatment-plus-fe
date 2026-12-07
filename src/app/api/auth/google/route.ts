@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { clearSetupDeferral } from "@/app/setup/guard";
 import { getRuntime } from "@/bootstrap";
 import {
   clearSession,
@@ -118,6 +119,7 @@ export async function POST(request: NextRequest) {
     };
 
     await writeSession(runtime.config, session);
+    await clearSetupDeferral();
     revalidatePath("/", "layout");
     revalidatePath("/app", "layout");
     revalidatePath("/admin", "layout");

@@ -39,6 +39,7 @@ import { CountrySelect } from "@/ui/country-select";
 import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
 import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
 import { localeToIntl, useUiLocale } from "@/ui/i18n/locale-provider";
+import { PanelLanguageSwitcher } from "@/ui/i18n/panel-language-switcher";
 
 import { PlansCard, SetupProgressChip } from "./dashboard-widgets";
 import { PageHeaderPortal } from "./header-context-slot";
@@ -110,13 +111,13 @@ function ActionButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`tp-btn inline-flex size-10 cursor-pointer items-center justify-center rounded-xl text-xs font-semibold sm:h-11 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm ${
+      className={`tp-btn inline-flex size-9 cursor-pointer items-center justify-center rounded-xl text-xs font-semibold sm:h-11 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm ${
         primary
           ? "tp-btn-primary bg-[#0b1f4d] text-white shadow-lg shadow-[#0b1f4d]/25 hover:bg-[#132a5c]"
           : "bg-slate-100/80 text-[#0b1f4d] hover:bg-slate-100 sm:bg-transparent sm:hover:bg-slate-50"
       }`}
     >
-      <Icon className="size-5" strokeWidth={1.8} />
+      <Icon className="size-4 sm:size-5" strokeWidth={1.8} />
       <span className="hidden sm:inline">{label}</span>
     </button>
   );
@@ -353,7 +354,7 @@ export function DashboardClient({
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-12.5rem)] w-full max-w-[1500px] flex-col pb-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[480px]">
       <PageHeaderPortal>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 sm:flex-initial">
           <p className="text-xs font-medium text-slate-400">
             {getGreeting(dict.dashboard)}
           </p>
@@ -362,12 +363,18 @@ export function DashboardClient({
           </h1>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
-          <SetupProgressChip
-            percent={setupPercent}
-            doneCount={setupDone}
-            totalSteps={setupTotal}
-          />
+        {setupPercent < 100 ? (
+          <div className="order-3 w-full sm:order-2 sm:ms-auto sm:w-auto">
+            <SetupProgressChip
+              percent={setupPercent}
+              doneCount={setupDone}
+              totalSteps={setupTotal}
+            />
+          </div>
+        ) : null}
+
+        <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3 sm:gap-2">
+          <PanelLanguageSwitcher />
           <ActionButton
             icon={UserPlus}
             label={dict.dashboard.newPatient}

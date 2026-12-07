@@ -15,17 +15,12 @@ const initialState: RegisterActionState = {};
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type RegisterFieldErrors = Partial<
-  Record<
-    "name" | "signerName" | "email" | "phone" | "address" | "password" | "terms",
-    string
-  >
+  Record<"email" | "phone" | "address" | "password" | "terms", string>
 >;
 
 export function RegisterForm() {
   const router = useRouter();
   const [fields, setFields] = useState({
-    name: "",
-    signerName: "",
     email: "",
     phone: "",
     address: "",
@@ -55,7 +50,7 @@ export function RegisterForm() {
     async (prevState: RegisterActionState, formData: FormData) => {
       const result = await registerClinicAction(prevState, formData);
       if (!result.error) {
-        router.replace("/app");
+        router.replace("/setup");
         router.refresh();
       }
       return result;
@@ -66,14 +61,6 @@ export function RegisterForm() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const errors: RegisterFieldErrors = {};
-    if (!fields.name.trim()) {
-      errors.name = "Klinik veya poliklinik adı zorunludur.";
-    } else if (fields.name.trim().length < 2) {
-      errors.name = "Klinik adı en az 2 karakter olmalıdır.";
-    }
-    if (!fields.signerName.trim()) {
-      errors.signerName = "Yetkili hekim adı zorunludur.";
-    }
     if (!fields.email.trim()) {
       errors.email = "Kurumsal e-posta adresi zorunludur.";
     } else if (!EMAIL_REGEX.test(fields.email.trim())) {
@@ -109,9 +96,7 @@ export function RegisterForm() {
   };
 
   const isRegisterReady = Boolean(
-    fields.name.trim() &&
-      fields.signerName.trim() &&
-      fields.email.trim() &&
+    fields.email.trim() &&
       fields.phone.trim() &&
       fields.address.trim() &&
       fields.password.length >= 8 &&
@@ -147,57 +132,6 @@ export function RegisterForm() {
           </div>
         </div>
       )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">
-          <span className="font-medium text-slate-800">Klinik / Poliklinik Adı</span>
-          <input
-            name="name"
-            type="text"
-            placeholder="Örn: Boğaziçi Diş Kliniği"
-            required
-            minLength={2}
-            value={fields.name}
-            onChange={(e) => {
-              setFields((prev) => ({ ...prev, name: e.target.value }));
-              if (fieldErrors.name) {
-                setFieldErrors((prev) => ({ ...prev, name: undefined }));
-              }
-            }}
-            className={inputCls(Boolean(fieldErrors.name))}
-          />
-          {fieldErrors.name && (
-            <span className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-600">
-              <AlertCircle className="h-3 w-3 shrink-0" />
-              {fieldErrors.name}
-            </span>
-          )}
-        </label>
-
-        <label className="block text-sm">
-          <span className="font-medium text-slate-800">Yetkili Hekim Adı</span>
-          <input
-            name="signerName"
-            type="text"
-            placeholder="Örn: Dt. Ahmet Yılmaz"
-            required
-            value={fields.signerName}
-            onChange={(e) => {
-              setFields((prev) => ({ ...prev, signerName: e.target.value }));
-              if (fieldErrors.signerName) {
-                setFieldErrors((prev) => ({ ...prev, signerName: undefined }));
-              }
-            }}
-            className={inputCls(Boolean(fieldErrors.signerName))}
-          />
-          {fieldErrors.signerName && (
-            <span className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-600">
-              <AlertCircle className="h-3 w-3 shrink-0" />
-              {fieldErrors.signerName}
-            </span>
-          )}
-        </label>
-      </div>
 
       <label className="block text-sm">
         <span className="font-medium text-slate-800">Kurumsal E-posta</span>

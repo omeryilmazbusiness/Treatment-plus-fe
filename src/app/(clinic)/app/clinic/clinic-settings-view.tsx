@@ -20,7 +20,6 @@ import {
 import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
 import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
 import { useUiLocale } from "@/ui/i18n/locale-provider";
-import { PanelLanguageSwitcher } from "@/ui/i18n/panel-language-switcher";
 import { PageHeaderPortal } from "../header-context-slot";
 
 import {
@@ -377,7 +376,6 @@ export function ClinicSettingsView({
               <span className="truncate">{statusMessage}</span>
             </div>
           ) : null}
-          <PanelLanguageSwitcher />
         </div>
       </PageHeaderPortal>
 

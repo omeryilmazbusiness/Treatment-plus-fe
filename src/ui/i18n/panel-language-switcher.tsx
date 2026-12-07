@@ -59,7 +59,7 @@ export function PanelLanguageSwitcher({
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+        className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-xl border text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:h-9 sm:w-auto sm:gap-1.5 sm:px-2.5 ${
           tone === "dark"
             ? "border-white/15 bg-white/10 text-white/90 hover:bg-white/15"
             : "border-slate-200/90 bg-white/90 text-slate-700 shadow-2xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
@@ -69,7 +69,7 @@ export function PanelLanguageSwitcher({
           aria-hidden="true"
           className={`size-4 ${tone === "dark" ? "text-sky-300" : "text-[#0b1f4d]"}`}
         />
-        <span dir="ltr" className="tracking-wide">
+        <span dir="ltr" className="hidden tracking-wide sm:inline">
           {LOCALE_META[locale].shortCode}
         </span>
       </button>

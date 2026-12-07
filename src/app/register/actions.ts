@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
+import { clearSetupDeferral } from "@/app/setup/guard";
 import { getRuntime } from "@/bootstrap";
 import {
   clearSession,
@@ -52,9 +53,6 @@ export async function registerClinicAction(
     password,
   };
 
-  if (name.length < 2) {
-    return { error: "Klinik adı en az 2 karakter olmalıdır.", fields };
-  }
   if (!email || !email.includes("@")) {
     return { error: "Geçerli bir e-posta adresi giriniz.", fields };
   }
@@ -67,6 +65,9 @@ export async function registerClinicAction(
       fields,
     };
   }
+
+  const resolvedName = name.length >= 2 ? name : "Yeni Klinik";
+  const resolvedSignerName = signerName || "Yetkili Hekim";
 
   const runtime = getRuntime();
 
@@ -103,7 +104,7 @@ export async function registerClinicAction(
       method: "POST",
       headers: auditHeaders,
       body: {
-        name,
+        name: resolvedName,
         email,
         password,
         role: "clinic",
@@ -111,12 +112,12 @@ export async function registerClinicAction(
         terms_version: termsVersion,
         terms_locale: uiLocale,
         clinic: {
-          slogan: `${name} · Digital Treatment Planning`,
+          slogan: `${resolvedName} · Digital Treatment Planning`,
           phone: phone || "+90 (212) 000 00 00",
           email,
           address: address || "Istanbul, Turkey",
           hours: "09:00–19:00",
-          signer_name: signerName || name,
+          signer_name: resolvedSignerName,
           signer_title: uiLocale === "tr" ? "Başhekim" : uiLocale === "ru" ? "Главный врач" : uiLocale === "ar" ? "المدير الطبي" : "Chief Dentist",
           locale: uiLocale,
           currency: uiLocale === "tr" ? "TRY" : "USD",
@@ -134,6 +135,7 @@ export async function registerClinicAction(
     };
 
     await writeSession(runtime.config, session);
+    await clearSetupDeferral();
     revalidatePath("/", "layout");
     revalidatePath("/app", "layout");
   } catch (err: unknown) {
