@@ -75,7 +75,7 @@ const WHATSAPP_DIAL_OPTIONS: readonly AdminSelectOption[] = (() => {
     seen.add(c.dial);
     out.push({
       value: c.dial,
-      label: `${c.code} ${c.dial}`,
+      label: c.dial,
       hint: c.dial === "+1" ? "ABD / Kanada" : c.name,
     });
   }
@@ -913,13 +913,17 @@ export function AdminPanelClient({
                     </p>
                   </div>
                 </div>
-                <form onSubmit={handleSaveWhatsApp} className="flex w-full flex-wrap items-center gap-2 sm:flex-nowrap">
+                <form
+                  onSubmit={handleSaveWhatsApp}
+                  className="flex w-full items-center gap-1.5 sm:gap-2"
+                >
                   <AdminSelect
                     value={salesWhatsAppDial}
                     onChange={setSalesWhatsAppDial}
                     options={WHATSAPP_DIAL_OPTIONS}
                     ariaLabel="Ülke kodu"
-                    className="w-32 shrink-0"
+                    className="w-[62px] shrink-0 sm:w-[82px]"
+                    triggerClassName="!px-2 !gap-0.5 text-xs sm:!px-3 sm:!gap-1.5 sm:text-sm"
                   />
                   <input
                     type="tel"
@@ -927,14 +931,14 @@ export function AdminPanelClient({
                     value={salesWhatsAppLocal}
                     onChange={(e) => setSalesWhatsAppLocal(e.target.value)}
                     placeholder="555 123 45 67"
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-2.5 py-2 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none sm:px-3"
                   />
                   <button
                     type="submit"
                     disabled={savingWhatsApp}
-                    className="tp-btn shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    className="tp-btn shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 sm:px-4"
                   >
-                    {savingWhatsApp ? "Kaydediliyor..." : "Güncelle"}
+                    {savingWhatsApp ? "..." : "Güncelle"}
                   </button>
                 </form>
               </div>

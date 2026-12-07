@@ -16,6 +16,7 @@ export interface AdminSelectProps {
   readonly placeholder?: string;
   readonly ariaLabel?: string;
   readonly className?: string;
+  readonly triggerClassName?: string;
   readonly menuAlign?: "left" | "right";
 }
 
@@ -26,6 +27,7 @@ export function AdminSelect({
   placeholder = "Seçiniz",
   ariaLabel,
   className = "",
+  triggerClassName = "",
   menuAlign = "left",
 }: AdminSelectProps) {
   const [open, setOpen] = useState(false);
@@ -71,7 +73,7 @@ export function AdminSelect({
           open
             ? "border-[#0b1f4d] text-slate-950 ring-3 ring-[#0b1f4d]/10"
             : "border-slate-200/90 text-slate-700 shadow-2xs hover:border-slate-300 hover:bg-slate-50/70 hover:text-slate-950"
-        }`}
+        } ${triggerClassName}`}
       >
         <span className="truncate font-medium">
           {selected ? selected.label : placeholder}
@@ -89,7 +91,7 @@ export function AdminSelect({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`absolute top-full z-[90] mt-1.5 max-h-64 min-w-full max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_18px_40px_-14px_rgba(11,31,77,0.22)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl ${
+          className={`absolute top-full z-[90] mt-1.5 max-h-64 w-max min-w-full max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_18px_40px_-14px_rgba(11,31,77,0.22)] ring-1 ring-slate-900/[0.04] backdrop-blur-xl ${
             menuAlign === "right" ? "right-0" : "left-0"
           }`}
         >
