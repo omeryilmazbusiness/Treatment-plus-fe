@@ -7,6 +7,7 @@ import { getRuntime } from "@/bootstrap";
 import { clearSetupDeferral } from "@/app/setup/guard";
 import {
   clearSession,
+  mapBackendRole,
   readRawSession,
   writeSession,
   type Session,
@@ -56,14 +57,15 @@ export async function loginAction(formData: FormData) {
     body: { email, password },
   });
 
-  const isAdmin = loginRes.user.role === "admin";
+  const role = mapBackendRole(loginRes.user.role);
+  const isAdmin = role === "admin";
   const session: Session = {
     accessToken: loginRes.tokens.access_token,
     refreshToken: loginRes.tokens.refresh_token,
     userId: loginRes.user.id,
     clinicId: loginRes.workspace.id,
     userEmail: loginRes.user.email,
-    role: isAdmin ? "admin" : "owner",
+    role,
   };
   await writeSession(runtime.config, session);
   await clearSetupDeferral();
@@ -115,14 +117,15 @@ export async function loginClinicAction(
       body: { email, password },
     });
 
-    const isAdmin = loginRes.user.role === "admin";
+    const role = mapBackendRole(loginRes.user.role);
+    const isAdmin = role === "admin";
     const session: Session = {
       accessToken: loginRes.tokens.access_token,
       refreshToken: loginRes.tokens.refresh_token,
       userId: loginRes.user.id,
       clinicId: loginRes.workspace.id,
       userEmail: loginRes.user.email,
-      role: isAdmin ? "admin" : "owner",
+      role,
     };
     await writeSession(runtime.config, session);
     await clearSetupDeferral();

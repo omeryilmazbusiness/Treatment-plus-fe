@@ -13,7 +13,7 @@ async function SettingsContent() {
     redirect("/login");
   }
 
-  return <SettingsClient />;
+  return <SettingsClient isStaff={result.data?.userRole === "staff"} />;
 }
 
 export default function SettingsPage() {

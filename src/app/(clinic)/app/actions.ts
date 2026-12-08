@@ -42,6 +42,7 @@ export async function fetchDashboardDataAction(): Promise<
     plans: Plan[];
     patients: Patient[];
     userEmail: string;
+    userRole: string;
     workspaceId: string;
     treatmentCount: number;
     subscription: Subscription | null;
@@ -114,6 +115,7 @@ export async function fetchDashboardDataAction(): Promise<
         plans,
         patients,
         userEmail,
+        userRole: session.role,
         workspaceId: session.clinicId,
         treatmentCount: treatments.length,
         subscription,
@@ -138,6 +140,7 @@ export async function fetchClinicSettingsDataAction(): Promise<
     products: WorkspaceProducts;
     settings: ClinicSettings;
     userEmail: string;
+    userRole: string;
     workspaceId: string;
     treatments: Treatment[];
     priceList: PriceList | null;
@@ -210,6 +213,7 @@ export async function fetchClinicSettingsDataAction(): Promise<
         products,
         settings,
         userEmail,
+        userRole: session.role,
         workspaceId: session.clinicId,
         treatments,
         priceList: priceListWithItems,
@@ -629,11 +633,22 @@ export async function deleteTreatmentAction(
   }
 }
 
+export async function fetchCurrentRoleAction(): Promise<string> {
+  try {
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    return session?.role ?? "owner";
+  } catch {
+    return "owner";
+  }
+}
+
 export async function fetchPackagesDataAction(): Promise<
   ActionResult<{
     workspaceId: string;
     clinicName: string;
     userEmail: string;
+    userRole: string;
     subscription: Subscription | null;
     plans: import("@/modules/subscription/domain/subscription").PlanCatalogItem[];
     addons: import("@/modules/subscription/domain/subscription").CreditAddonPack[];
@@ -665,6 +680,7 @@ export async function fetchPackagesDataAction(): Promise<
         workspaceId: session.clinicId,
         clinicName: settings?.name?.trim() || "Klinik",
         userEmail: session.userEmail || "",
+        userRole: session.role,
         subscription,
         plans,
         addons: addons ?? [],

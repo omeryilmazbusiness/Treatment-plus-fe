@@ -8,6 +8,7 @@ import {
   LogOut,
   Package,
   UserCheck,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +23,7 @@ interface SettingsItem {
   href: string;
   labelKey: keyof PanelDictionary["nav"];
   icon: LucideIcon;
+  ownerOnly?: boolean;
 }
 
 const SETTINGS_ITEMS: readonly SettingsItem[] = [
@@ -29,21 +31,31 @@ const SETTINGS_ITEMS: readonly SettingsItem[] = [
     href: "/app/clinic",
     labelKey: "clinic",
     icon: Building2,
+    ownerOnly: true,
   },
   {
     href: "/app/doctors",
     labelKey: "doctors",
     icon: UserCheck,
+    ownerOnly: true,
+  },
+  {
+    href: "/app/staff",
+    labelKey: "staff",
+    icon: Users,
+    ownerOnly: true,
   },
   {
     href: "/app/pricing",
     labelKey: "pricing",
     icon: Coins,
+    ownerOnly: true,
   },
   {
     href: "/app/packages",
     labelKey: "packages",
     icon: Package,
+    ownerOnly: true,
   },
   {
     href: "/app/complaints",
@@ -52,9 +64,12 @@ const SETTINGS_ITEMS: readonly SettingsItem[] = [
   },
 ];
 
-export function SettingsClient() {
+export function SettingsClient({ isStaff = false }: { isStaff?: boolean }) {
   const { locale } = useUiLocale();
   const nav = PANEL_DICT[locale].nav;
+  const visibleItems = isStaff
+    ? SETTINGS_ITEMS.filter((item) => !item.ownerOnly)
+    : SETTINGS_ITEMS;
 
   return (
     <div
@@ -72,7 +87,7 @@ export function SettingsClient() {
 
       <section className="rounded-3xl border border-slate-200/80 bg-white p-3 shadow-[0_16px_48px_-28px_rgba(15,23,42,0.18)] sm:rounded-[2.25rem] sm:p-6">
         <div className="tp-stagger flex flex-col gap-2">
-          {SETTINGS_ITEMS.map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon;
             return (
               <Link

@@ -36,6 +36,7 @@ export interface PanelDictionary {
     readonly settingsShort: string;
     readonly clinic: string;
     readonly doctors: string;
+    readonly staff: string;
     readonly pricing: string;
     readonly packages: string;
     readonly complaints: string;
@@ -178,6 +179,7 @@ export const PANEL_DICT: Readonly<Record<Locale, PanelDictionary>> = {
       settingsShort: "Ayarlar",
       clinic: "Klinik",
       doctors: "Hekimler",
+      staff: "Çalışanlar",
       pricing: "Fiyatlar",
       packages: "Paket",
       complaints: "Destek",
@@ -318,6 +320,7 @@ export const PANEL_DICT: Readonly<Record<Locale, PanelDictionary>> = {
       settingsShort: "Settings",
       clinic: "Clinic",
       doctors: "Doctors",
+      staff: "Team",
       pricing: "Pricing",
       packages: "Billing",
       complaints: "Support",
@@ -458,6 +461,7 @@ export const PANEL_DICT: Readonly<Record<Locale, PanelDictionary>> = {
       settingsShort: "الإعدادات",
       clinic: "العيادة",
       doctors: "الأطباء",
+      staff: "الموظفون",
       pricing: "الأسعار",
       packages: "الاشتراك",
       complaints: "الدعم",
@@ -598,6 +602,7 @@ export const PANEL_DICT: Readonly<Record<Locale, PanelDictionary>> = {
       settingsShort: "Настройки",
       clinic: "Клиника",
       doctors: "Врачи",
+      staff: "Сотрудники",
       pricing: "Прайс-лист",
       packages: "Тариф",
       complaints: "Поддержка",

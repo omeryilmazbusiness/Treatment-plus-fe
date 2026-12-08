@@ -45,6 +45,10 @@ async function ClinicSettingsContent({ searchParams }: PageProps) {
     );
   }
 
+  if (result.data.userRole === "staff") {
+    redirect("/app");
+  }
+
   return (
     <ClinicSettingsView
       key={result.data.workspaceId}

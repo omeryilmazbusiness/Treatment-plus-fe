@@ -26,6 +26,10 @@ async function PricingContent() {
     );
   }
 
+  if (result.data.userRole === "staff") {
+    redirect("/app");
+  }
+
   return (
     <PricingView
       key={result.data.workspaceId}

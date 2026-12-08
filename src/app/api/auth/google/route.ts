@@ -5,6 +5,7 @@ import { clearSetupDeferral } from "@/app/setup/guard";
 import { getRuntime } from "@/bootstrap";
 import {
   clearSession,
+  mapBackendRole,
   readRawSession,
   writeSession,
   type Session,
@@ -108,7 +109,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const isAdmin = authRes.user.role === "admin";
+    const role = mapBackendRole(authRes.user.role);
+    const isAdmin = role === "admin";
     const session: Session = {
       accessToken: authRes.tokens.access_token,
       refreshToken: authRes.tokens.refresh_token,
@@ -117,7 +119,7 @@ export async function POST(request: NextRequest) {
       userEmail: authRes.user.email,
       userName: authRes.user.name,
       avatarUrl: authRes.user.avatar_url,
-      role: isAdmin ? "admin" : "owner",
+      role,
     };
 
     await writeSession(runtime.config, session);

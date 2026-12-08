@@ -26,6 +26,10 @@ async function DoctorsContent() {
     );
   }
 
+  if (result.data.userRole === "staff") {
+    redirect("/app");
+  }
+
   return (
     <DoctorsView
       key={result.data.workspaceId}

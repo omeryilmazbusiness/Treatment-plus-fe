@@ -6,6 +6,7 @@ import { fetchTermsGateStatusAction } from "@/app/terms/actions";
 import { TermsGateModal } from "@/ui/auth/terms-gate";
 import { PanelDocumentLocale } from "@/ui/i18n/locale-provider";
 import { Mark } from "@/ui/mark";
+import { fetchCurrentRoleAction } from "./actions";
 import { ClinicNav } from "./clinic-nav";
 import { HeaderContextSlot } from "./header-context-slot";
 import { SidebarLogoutButton } from "./logout-button";
@@ -18,6 +19,12 @@ async function TermsGateServer() {
     return null;
   }
   return <TermsGateModal terms={status.terms} />;
+}
+
+async function ClinicNavServer() {
+  await connection();
+  const role = await fetchCurrentRoleAction();
+  return <ClinicNav isStaff={role === "staff"} />;
 }
 
 /**
@@ -49,7 +56,17 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
           </span>
         </Link>
 
-        <ClinicNav />
+        <Suspense
+          fallback={
+            <nav className="flex gap-1 lg:flex-col lg:gap-1.5">
+              <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
+              <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
+              <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
+            </nav>
+          }
+        >
+          <ClinicNavServer />
+        </Suspense>
         <SidebarLogoutButton />
       </aside>
 

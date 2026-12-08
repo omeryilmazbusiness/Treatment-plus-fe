@@ -13,6 +13,7 @@ import {
   Package,
   Settings,
   UserCheck,
+  Users,
 } from "lucide-react";
 
 import { PANEL_DICT, type PanelDictionary } from "@/ui/i18n/dictionaries/panel";
@@ -25,6 +26,7 @@ type NavLeaf = {
   shortKey: keyof PanelDictionary["nav"];
   icon: typeof LayoutDashboard;
   exact?: boolean;
+  ownerOnly?: boolean;
 };
 
 const TOP_ITEMS: NavLeaf[] = [
@@ -50,24 +52,35 @@ const SETTINGS_CHILDREN: NavLeaf[] = [
     shortKey: "clinic",
     icon: Building2,
     exact: true,
+    ownerOnly: true,
   },
   {
     href: "/app/doctors",
     labelKey: "doctors",
     shortKey: "doctors",
     icon: UserCheck,
+    ownerOnly: true,
+  },
+  {
+    href: "/app/staff",
+    labelKey: "staff",
+    shortKey: "staff",
+    icon: Users,
+    ownerOnly: true,
   },
   {
     href: "/app/pricing",
     labelKey: "pricing",
     shortKey: "pricing",
     icon: Coins,
+    ownerOnly: true,
   },
   {
     href: "/app/packages",
     labelKey: "packages",
     shortKey: "packages",
     icon: Package,
+    ownerOnly: true,
   },
   {
     href: "/app/complaints",
@@ -135,11 +148,14 @@ function NavLink({
   );
 }
 
-function ClinicNavContent() {
+function ClinicNavContent({ isStaff = false }: { isStaff?: boolean }) {
   const pathname = usePathname();
   const { locale } = useUiLocale();
   const nav = PANEL_DICT[locale].nav;
-  const isChildActive = SETTINGS_CHILDREN.some((item) =>
+  const visibleSettingsChildren = isStaff
+    ? SETTINGS_CHILDREN.filter((item) => !item.ownerOnly)
+    : SETTINGS_CHILDREN;
+  const isChildActive = visibleSettingsChildren.some((item) =>
     isActive(pathname, item.href, item.exact),
   );
   const isSettingsRoute = isActive(pathname, "/app/settings");
@@ -260,7 +276,7 @@ function ClinicNavContent() {
         >
           <div className="overflow-hidden">
             <div className="relative ms-5 mt-1 flex flex-col gap-1 border-s border-white/10 ps-1">
-              {SETTINGS_CHILDREN.map((item) => (
+              {visibleSettingsChildren.map((item) => (
                 <NavLink key={item.href} item={item} pathname={pathname} nested />
               ))}
             </div>
@@ -271,7 +287,7 @@ function ClinicNavContent() {
   );
 }
 
-export function ClinicNav() {
+export function ClinicNav({ isStaff = false }: { isStaff?: boolean }) {
   return (
     <Suspense
       fallback={
@@ -282,7 +298,7 @@ export function ClinicNav() {
         </nav>
       }
     >
-      <ClinicNavContent />
+      <ClinicNavContent isStaff={isStaff} />
     </Suspense>
   );
 }

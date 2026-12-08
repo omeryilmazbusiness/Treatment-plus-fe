@@ -29,11 +29,12 @@ async function DashboardContent() {
   }
 
   if (
-    await shouldRunSetup(
+    result.data.userRole !== "staff" &&
+    (await shouldRunSetup(
       result.data.settings,
       result.data.treatmentCount,
       result.data.workspaceId
-    )
+    ))
   ) {
     redirect("/setup");
   }

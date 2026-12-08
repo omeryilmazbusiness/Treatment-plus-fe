@@ -8,7 +8,13 @@ import { isLocal, type Config } from "@/platform/config/env";
 import type { BackendGateway } from "@/platform/http/types";
 import { AppError, ErrorCode } from "@/shared/errx";
 
-export type SessionRole = "owner" | "doctor" | "assistant" | "admin";
+export type SessionRole = "owner" | "staff" | "doctor" | "assistant" | "admin";
+
+export function mapBackendRole(raw?: string | null): SessionRole {
+  if (raw === "admin") return "admin";
+  if (raw === "staff") return "staff";
+  return "owner";
+}
 
 /**
  * Session lives only on the Next origin (httpOnly cookie).
@@ -247,7 +253,7 @@ export async function resolveActiveSession(
         userId: refreshed.user.id,
         clinicId: refreshed.workspace.id,
         userEmail: refreshed.user.email || rawSession.userEmail,
-        role: refreshed.user.role === "admin" ? "admin" : rawSession.role,
+        role: mapBackendRole(refreshed.user.role),
       };
       cacheAccountSession(store, accountKey, nextSession);
       await writeSession(cfg, nextSession);

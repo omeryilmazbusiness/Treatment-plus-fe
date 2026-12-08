@@ -26,6 +26,10 @@ async function PackagesContent() {
     );
   }
 
+  if (result.data.userRole === "staff") {
+    redirect("/app");
+  }
+
   return (
     <PackagesView
       key={result.data.workspaceId}

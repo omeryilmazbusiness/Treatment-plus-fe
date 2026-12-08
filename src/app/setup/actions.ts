@@ -29,6 +29,7 @@ export type SetupData = {
   settings: ClinicSettings;
   catalog: SetupCatalog;
   userEmail: string;
+  userRole: string;
   workspaceId: string;
 };
 
@@ -77,6 +78,7 @@ export async function fetchSetupDataAction(): Promise<SetupResult<SetupData>> {
         settings,
         catalog,
         userEmail: session.userEmail || settings.email,
+        userRole: session.role,
         workspaceId: session.clinicId,
       },
     };

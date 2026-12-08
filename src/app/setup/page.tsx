@@ -32,6 +32,10 @@ async function SetupContent() {
     redirect("/login");
   }
 
+  if (result.success && result.data?.userRole === "staff") {
+    redirect("/app");
+  }
+
   if (!result.success || !result.data) {
     return (
       <div className="setup-night relative isolate flex min-h-dvh items-center justify-center px-6 text-center text-white">
