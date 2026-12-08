@@ -589,7 +589,9 @@ export function PricingView({
                           >
                             <span
                               className={`pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm ring-1 ring-slate-900/5 transition-transform duration-200 ${
-                                isActive ? "translate-x-[22px]" : "translate-x-0.5"
+                                isActive
+                                  ? "translate-x-[22px] rtl:-translate-x-[22px]"
+                                  : "translate-x-0.5 rtl:-translate-x-0.5"
                               }`}
                             />
                           </button>
@@ -792,7 +794,9 @@ export function PricingView({
                               >
                                 <span
                                   className={`pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm ring-1 ring-slate-900/5 transition-transform duration-200 ${
-                                    isActive ? "translate-x-[22px]" : "translate-x-0.5"
+                                    isActive
+                                      ? "translate-x-[22px] rtl:-translate-x-[22px]"
+                                      : "translate-x-0.5 rtl:-translate-x-0.5"
                                   }`}
                                 />
                               </button>

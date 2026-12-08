@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ToothCondition } from "./types";
+import { STUDIO_UI_DICT } from "@/ui/i18n/dictionaries/studio-ui";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import {
   AnatomicalToothSvg,
   LOWER_TEETH_FDI,
@@ -25,29 +27,6 @@ const CONDITION_DOT_CLASS: Record<ToothCondition, string> = {
   implant: "bg-teal-500 ring-2 ring-teal-200",
   crown: "bg-amber-400 ring-2 ring-amber-200",
   bridge: "bg-indigo-500 ring-2 ring-indigo-200",
-};
-
-const CONDITION_LABELS_TR: Record<ToothCondition, string> = {
-  intact: "Sağlam",
-  missing: "Eksik Diş",
-  filled: "Dolgulu",
-  caries: "Çürük",
-  root_canal: "Kanal Tedavili",
-  implant: "İmplant",
-  crown: "Kuron",
-  bridge: "Köprü",
-};
-
-/** Compact single-word labels under teeth (intact stays blank). */
-const CONDITION_SHORT_TR: Record<ToothCondition, string> = {
-  intact: "",
-  missing: "Eksik",
-  filled: "Dolgu",
-  caries: "Çürük",
-  root_canal: "Kanal",
-  implant: "İmplant",
-  crown: "Kuron",
-  bridge: "Köprü",
 };
 
 const CONDITION_SHORT_CLASS: Record<ToothCondition, string> = {
@@ -78,6 +57,8 @@ export function FdiOdontogram({
   readonly = false,
   className,
 }: FdiOdontogramProps) {
+  const { locale } = useUiLocale();
+  const odo = STUDIO_UI_DICT[locale].odontogram;
   const selectedSet = useMemo(() => new Set(selectedTeeth), [selectedTeeth]);
 
   // Drag-to-select (paint selection) state refs
@@ -232,13 +213,13 @@ export function FdiOdontogram({
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-slate-900"></span>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Üst Çene (Maksilla)
+              {odo.upperJaw}
             </span>
           </div>
           <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-400">
-            <span>Sağ (Q1)</span>
+            <span>{odo.rightQ1}</span>
             <span className="text-slate-200">|</span>
-            <span>Sol (Q2)</span>
+            <span>{odo.leftQ2}</span>
           </div>
         </div>
 
@@ -288,7 +269,7 @@ export function FdiOdontogram({
                     ? "hover:bg-slate-100/70 hover:shadow-2xs"
                     : ""
                 }`}
-                title={`#${tooth} ${meta?.nameTr || ""} • ${CONDITION_LABELS_TR[condition]}${treatmentHint}`}
+                title={`#${tooth} ${meta?.nameTr || ""} • ${odo.conditionFull[condition]}${treatmentHint}`}
               >
                 {/* Tooth Visual SVG representation (Upper jaw - roots point up) */}
                 <div
@@ -331,7 +312,7 @@ export function FdiOdontogram({
                   <span
                     className={`mt-0.5 max-w-full truncate text-[8px] font-semibold leading-none tracking-tight ${CONDITION_SHORT_CLASS[condition]}`}
                   >
-                    {CONDITION_SHORT_TR[condition]}
+                    {odo.conditionShort[condition]}
                   </span>
                 )}
               </div>
@@ -343,7 +324,7 @@ export function FdiOdontogram({
       <div className="relative my-3 flex items-center justify-center">
         <div className="w-full border-t border-dashed border-slate-200"></div>
         <span className="absolute bg-slate-50/90 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 rounded-full">
-          Oklüzal Düzlem
+          {odo.occlusalPlane}
         </span>
       </div>
 
@@ -392,7 +373,7 @@ export function FdiOdontogram({
                     ? "hover:bg-slate-100/70 hover:shadow-2xs"
                     : ""
                 }`}
-                title={`#${tooth} ${meta?.nameTr || ""} • ${CONDITION_LABELS_TR[condition]}${treatmentHint}`}
+                title={`#${tooth} ${meta?.nameTr || ""} • ${odo.conditionFull[condition]}${treatmentHint}`}
               >
                 {/* Tooth Number */}
                 <span
@@ -435,7 +416,7 @@ export function FdiOdontogram({
                   <span
                     className={`mt-0.5 max-w-full truncate text-[8px] font-semibold leading-none tracking-tight ${CONDITION_SHORT_CLASS[condition]}`}
                   >
-                    {CONDITION_SHORT_TR[condition]}
+                    {odo.conditionShort[condition]}
                   </span>
                 )}
               </div>
@@ -451,13 +432,13 @@ export function FdiOdontogram({
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-slate-900"></span>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Alt Çene (Mandibula)
+              {odo.lowerJaw}
             </span>
           </div>
           <div className="hidden items-center gap-3 text-[11px] font-semibold text-slate-400 md:flex">
-            <span>Sağ (Q4)</span>
+            <span>{odo.rightQ4}</span>
             <span className="text-slate-200">|</span>
-            <span>Sol (Q3)</span>
+            <span>{odo.leftQ3}</span>
           </div>
         </div>
     </div>

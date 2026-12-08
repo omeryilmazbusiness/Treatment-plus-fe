@@ -26,6 +26,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { STUDIO_DICT } from "@/ui/i18n/dictionaries/studio";
+import { STUDIO_UI_DICT } from "@/ui/i18n/dictionaries/studio-ui";
+import { localizeDefaultVisitTitle, localizeTreatmentName } from "@/ui/i18n/dictionaries/treatments";
 import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { ThreeMouthCanvas } from "./three-mouth-canvas";
 import { useTreatmentVideoRecorder } from "./use-treatment-video-recorder";
@@ -1179,7 +1181,7 @@ export function SimulationModule({
                     {currentStageIndex + 1}/{stages.length}
                   </p>
                   <p className="order-1 truncate text-xs font-semibold text-[#0b1f4d] sm:order-none sm:text-sm">
-                    {activeStage.stageName}
+                    {localizeTreatmentName(undefined, activeStage.stageName, uiLocale)}
                   </p>
                 </div>
               </div>
@@ -1323,7 +1325,7 @@ export function SimulationModule({
           <SoftCollapse
             open={calendarOpen}
             icon={Calendar}
-            title="Takvim"
+            title={STUDIO_UI_DICT[uiLocale].simulation.scheduleTitle}
             accent={calendarOpen}
             meta={
               <span className="text-xs font-medium tabular-nums text-slate-400">
@@ -1338,7 +1340,7 @@ export function SimulationModule({
                   <div className="flex items-center gap-1.5 px-1">
                     <Calendar className="size-3 text-slate-300" strokeWidth={1.9} />
                     <span className="truncate text-[10px] font-semibold text-slate-400">
-                      {visitTitle}
+                      {localizeDefaultVisitTitle(visitTitle, uiLocale)}
                     </span>
                   </div>
                   <div className="space-y-1">
@@ -1355,7 +1357,7 @@ export function SimulationModule({
                               : `stage-${stageIndex >= 0 ? stageIndex : sIdx}`
                           }
                           type="button"
-                          title={st.stageName}
+                          title={localizeTreatmentName(undefined, st.stageName, uiLocale)}
                           disabled={isRecording}
                           onClick={() => {
                             if (isRecording || stageIndex < 0) return;
@@ -1388,7 +1390,7 @@ export function SimulationModule({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[11px] font-semibold">
-                              {st.stageName}
+                              {localizeTreatmentName(undefined, st.stageName, uiLocale)}
                             </span>
                             {st.teeth.length > 0 ? (
                               <span

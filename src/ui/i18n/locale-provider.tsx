@@ -6,7 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useSyncExternalStore,
+  useState,
 } from "react";
 import { useRouter } from "next/navigation";
 
@@ -51,18 +51,18 @@ const UiLocaleContext = createContext<UiLocaleContextValue>({
   setLocale: () => {},
 });
 
-const localeListeners = new Set<() => void>();
+const localeListeners = new Set<(next: Locale) => void>();
 
-function subscribeLocale(listener: () => void): () => void {
+function subscribeLocale(listener: (next: Locale) => void): () => void {
   localeListeners.add(listener);
   return () => {
     localeListeners.delete(listener);
   };
 }
 
-function notifyLocaleListeners() {
+function notifyLocaleListeners(next: Locale) {
   for (const listener of localeListeners) {
-    listener();
+    listener(next);
   }
 }
 
@@ -74,16 +74,29 @@ export function UiLocaleProvider({
   readonly children: React.ReactNode;
 }) {
   const router = useRouter();
-  const locale = useSyncExternalStore(
-    subscribeLocale,
-    () => readBrowserLocaleCookie() ?? initialLocale,
-    () => initialLocale
-  );
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+
+  useEffect(() => {
+    let active = true;
+    const fromCookie = readBrowserLocaleCookie();
+    if (fromCookie && fromCookie !== initialLocale) {
+      queueMicrotask(() => {
+        if (active) setLocaleState(fromCookie);
+      });
+    }
+    const unsub = subscribeLocale((next) => {
+      setLocaleState(next);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [initialLocale]);
 
   const setLocale = useCallback(
     (next: Locale) => {
       writeBrowserLocaleCookie(next);
-      notifyLocaleListeners();
+      notifyLocaleListeners(next);
       router.refresh();
     },
     [router]

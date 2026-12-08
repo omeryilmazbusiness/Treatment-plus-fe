@@ -2,6 +2,9 @@
 
 import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { STUDIO_UI_DICT } from "@/ui/i18n/dictionaries/studio-ui";
+import { localizeDefaultVisitTitle, localizeTreatmentName } from "@/ui/i18n/dictionaries/treatments";
+import { localeToIntl, useUiLocale } from "@/ui/i18n/locale-provider";
 import {
   AlertCircle,
   ArrowRight,
@@ -144,6 +147,9 @@ export function OverviewModule({
   allowsWebPresentation = false,
 }: OverviewModuleProps) {
   const router = useRouter();
+  const { locale: uiLocale } = useUiLocale();
+  const presCopy = STUDIO_UI_DICT[uiLocale].presentation;
+  const intlUiLocale = localeToIntl(uiLocale);
   const isInitiallyLocked = Boolean(
     isLockedProp ?? (planStatus && planStatus.toLowerCase() !== "draft")
   );
@@ -967,10 +973,22 @@ export function OverviewModule({
                   <Lock className="size-5" />
                 </div>
                 <h4 className="text-sm font-bold text-slate-800 mb-1.5">
-                  Önizleme Kilitli
+                  {uiLocale === "ru"
+                    ? "Предпросмотр заблокирован"
+                    : uiLocale === "en"
+                      ? "Preview Locked"
+                      : uiLocale === "ar"
+                        ? "المعاينة مقفلة"
+                        : "Önizleme Kilitli"}
                 </h4>
                 <p className="text-xs text-slate-500 leading-relaxed max-w-[220px]">
-                  Sunumu görüntülemek için önce taslağı kilitleyin.
+                  {uiLocale === "ru"
+                    ? "Заблокируйте черновик, чтобы открыть презентацию."
+                    : uiLocale === "en"
+                      ? "Lock the draft first to view the presentation."
+                      : uiLocale === "ar"
+                        ? "اقفل المسودة أولاً لعرض التقديم."
+                        : "Sunumu görüntülemek için önce taslağı kilitleyin."}
                 </p>
               </div>
             ) : previewMode === "web" && effectivePlanId && !activeLink ? (
@@ -1101,9 +1119,17 @@ export function OverviewModule({
                   <FileCheck2 className="size-4" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-sm font-bold text-[#0b1f4d]">Plan Özeti</h4>
+                  <h4 className="text-sm font-bold text-[#0b1f4d]">
+                    {uiLocale === "ru"
+                      ? "Сводка плана"
+                      : uiLocale === "en"
+                        ? "Plan Summary"
+                        : uiLocale === "ar"
+                          ? "ملخص الخطة"
+                          : "Plan Özeti"}
+                  </h4>
                   <p className="truncate text-xs text-slate-400">
-                    {patient?.name || "Hasta"} · {visits.length} seans · {items.length} işlem
+                    {patient?.name || (uiLocale === "ru" ? "Пациент" : uiLocale === "en" ? "Patient" : uiLocale === "ar" ? "المريض" : "Hasta")} · {STUDIO_UI_DICT[uiLocale].header.visitsCount(visits.length)} · {STUDIO_UI_DICT[uiLocale].header.itemsCount(items.length)}
                   </p>
                 </div>
               </div>
@@ -1114,19 +1140,19 @@ export function OverviewModule({
               <div className="rounded-xl bg-slate-50/80 px-3 py-2.5 ring-1 ring-slate-900/[0.04]">
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
                   <UserCheck className="size-3 text-[#0b1f4d]" />
-                  <span>Hekimler</span>
+                  <span>{uiLocale === "ru" ? "Врачи" : uiLocale === "en" ? "Clinicians" : uiLocale === "ar" ? "الأطباء" : "Hekimler"}</span>
                 </div>
                 <p className="mt-1 truncate text-xs font-bold text-[#0b1f4d]" title={summaryDoctors.map((d) => d.name).join(", ")}>
                   {summaryDoctors.length > 0
                     ? summaryDoctors.map((d) => d.name).join(", ")
-                    : "Belirtilmedi"}
+                    : uiLocale === "ru" ? "Не указан" : uiLocale === "en" ? "Not specified" : uiLocale === "ar" ? "غير محدد" : "Belirtilmedi"}
                 </p>
               </div>
 
               <div className="rounded-xl bg-slate-50/80 px-3 py-2.5 ring-1 ring-slate-900/[0.04]">
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
                   <Globe className="size-3 text-[#0b1f4d]" />
-                  <span>Belge Dili</span>
+                  <span>{STUDIO_UI_DICT[uiLocale].document.documentLanguage}</span>
                 </div>
                 <p className="mt-1 truncate text-xs font-bold text-[#0b1f4d]">
                   {summaryLocaleLabel}
@@ -1136,7 +1162,7 @@ export function OverviewModule({
               <div className="rounded-xl bg-slate-50/80 px-3 py-2.5 ring-1 ring-slate-900/[0.04]">
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
                   <Coins className="size-3 text-[#0b1f4d]" />
-                  <span>Para Birimi</span>
+                  <span>{STUDIO_UI_DICT[uiLocale].document.currency}</span>
                 </div>
                 <p className="mt-1 truncate text-xs font-bold text-[#0b1f4d]">
                   {currSymbol} {currency}
@@ -1146,7 +1172,7 @@ export function OverviewModule({
               <div className="rounded-xl bg-slate-50/80 px-3 py-2.5 ring-1 ring-slate-900/[0.04]">
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
                   <Layers className="size-3 text-[#0b1f4d]" />
-                  <span>Tema</span>
+                  <span>{STUDIO_UI_DICT[uiLocale].document.theme}</span>
                 </div>
                 <p className="mt-1 truncate text-xs font-bold text-[#0b1f4d]">
                   {summaryTemplateName}
@@ -1159,18 +1185,24 @@ export function OverviewModule({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                   <Stethoscope className="size-3.5 text-[#0b1f4d]" />
-                  <span>Teşhisler</span>
+                  <span>{STUDIO_UI_DICT[uiLocale].diagnosis.title}</span>
                 </div>
                 {totalDiagnosedTeeth > 0 ? (
                   <span className="text-[11px] font-medium text-slate-400">
-                    {totalDiagnosedTeeth} diş
+                    {totalDiagnosedTeeth} {uiLocale === "ru" ? "зуб." : uiLocale === "en" ? "teeth" : uiLocale === "ar" ? "أسنان" : "diş"}
                   </span>
                 ) : null}
               </div>
 
               {groupedDiagnoses.length === 0 && generalDiagnoses.length === 0 ? (
                 <p className="rounded-xl bg-slate-50/70 px-3 py-2 text-xs text-slate-400">
-                  Henüz teşhis eklenmedi.
+                  {uiLocale === "ru"
+                    ? "Диагнозы ещё не добавлены."
+                    : uiLocale === "en"
+                      ? "No diagnoses added yet."
+                      : uiLocale === "ar"
+                        ? "لم تتم إضافة تشخيصات بعد."
+                        : "Henüz teşhis eklenmedi."}
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
@@ -1183,7 +1215,7 @@ export function OverviewModule({
                         className={`size-2 shrink-0 rounded-full ${config?.dotColor || "bg-slate-400"}`}
                       />
                       <span className="font-semibold text-[#0b1f4d]">
-                        {config?.labelTr || cond}
+                        {STUDIO_UI_DICT[uiLocale].odontogram.conditionShort[cond] || STUDIO_UI_DICT[uiLocale].odontogram.conditionFull[cond] || cond}
                       </span>
                       <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 ring-1 ring-slate-900/[0.05]">
                         {teeth.join(", ")}
@@ -1207,18 +1239,18 @@ export function OverviewModule({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                   <Layers className="size-3.5 text-[#0b1f4d]" />
-                  <span>Tedaviler</span>
+                  <span>{STUDIO_UI_DICT[uiLocale].treatments.title}</span>
                 </div>
                 {items.length > 0 ? (
                   <span className="text-[11px] font-medium text-slate-400">
-                    {items.length} işlem
+                    {STUDIO_UI_DICT[uiLocale].header.itemsCount(items.length)}
                   </span>
                 ) : null}
               </div>
 
               {items.length === 0 ? (
                 <p className="rounded-xl bg-slate-50/70 px-3 py-2 text-xs text-slate-400">
-                  Henüz tedavi eklenmedi.
+                  {STUDIO_UI_DICT[uiLocale].treatments.emptyAdded}
                 </p>
               ) : (
                 <div className="overflow-hidden rounded-2xl bg-slate-50/70 ring-1 ring-slate-900/[0.05]">
@@ -1229,7 +1261,7 @@ export function OverviewModule({
                           <div className="flex min-w-0 items-center gap-1.5">
                             <Calendar className="size-3 shrink-0 text-[#0b1f4d]" />
                             <span className="truncate text-[11px] font-bold text-[#0b1f4d]">
-                              {group.title}
+                              {localizeDefaultVisitTitle(group.title, uiLocale)}
                             </span>
                             {group.phaseLabel ? (
                               <span className="shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
@@ -1238,7 +1270,7 @@ export function OverviewModule({
                             ) : null}
                           </div>
                           <span className="shrink-0 text-[10px] font-semibold text-slate-400">
-                            {group.items.length} işlem
+                            {STUDIO_UI_DICT[uiLocale].header.itemsCount(group.items.length)}
                           </span>
                         </div>
                         <div className="divide-y divide-slate-200/50">
@@ -1254,7 +1286,7 @@ export function OverviewModule({
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <span className="font-semibold text-[#0b1f4d]">
-                                      {it.treatmentName}
+                                      {localizeTreatmentName(it.treatmentCode, it.treatmentName, uiLocale)}
                                     </span>
                                     {it.teeth && it.teeth.length > 0 ? (
                                       <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 ring-1 ring-slate-900/[0.06]">
@@ -1270,9 +1302,9 @@ export function OverviewModule({
                                 </div>
                                 <span className="shrink-0 font-semibold tabular-nums text-[#0b1f4d]">
                                   {it.isPackage
-                                    ? "Paket İçi"
+                                    ? uiLocale === "ru" ? "В пакете" : uiLocale === "en" ? "Included" : uiLocale === "ar" ? "ضمن الباقة" : "Paket İçi"
                                     : lineTotal > 0
-                                      ? `${currSymbol}${Math.round(lineTotal).toLocaleString("tr-TR")}`
+                                      ? `${currSymbol}${Math.round(lineTotal).toLocaleString(intlUiLocale)}`
                                       : "—"}
                                 </span>
                               </div>
@@ -1285,18 +1317,22 @@ export function OverviewModule({
 
                   {summaryDiscountTotal > 0 ? (
                     <div className="flex items-center justify-between border-t border-slate-200/60 bg-emerald-50/50 px-3.5 py-2 text-xs">
-                      <span className="font-semibold text-emerald-700">İndirim</span>
+                      <span className="font-semibold text-emerald-700">
+                        {uiLocale === "ru" ? "Скидка" : uiLocale === "en" ? "Discount" : uiLocale === "ar" ? "خصم" : "İndirim"}
+                      </span>
                       <span className="font-bold tabular-nums text-emerald-700">
-                        -{currSymbol}{Math.round(summaryDiscountTotal).toLocaleString("tr-TR")}
+                        -{currSymbol}{Math.round(summaryDiscountTotal).toLocaleString(intlUiLocale)}
                       </span>
                     </div>
                   ) : null}
 
                   <div className="flex items-center justify-between border-t border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-xs">
-                    <span className="font-semibold text-slate-500">Toplam</span>
+                    <span className="font-semibold text-slate-500">
+                      {uiLocale === "ru" ? "Итого" : uiLocale === "en" ? "Total" : uiLocale === "ar" ? "الإجمالي" : "Toplam"}
+                    </span>
                     <span className="text-sm font-bold tabular-nums text-[#0b1f4d]">
                       {summaryGrandTotal > 0
-                        ? `${currSymbol}${Math.round(summaryGrandTotal).toLocaleString("tr-TR")}`
+                        ? `${currSymbol}${Math.round(summaryGrandTotal).toLocaleString(intlUiLocale)}`
                         : "—"}
                     </span>
                   </div>
@@ -1312,7 +1348,15 @@ export function OverviewModule({
               className="w-full flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold py-3.5 px-4 text-xs shadow-xs transition active:scale-98 disabled:opacity-50"
             >
               <FileCheck2 className="size-4 text-emerald-400" />
-              <span>Taslağı Kilitle ve PDF Sunumunu Oluştur</span>
+              <span>
+                {uiLocale === "ru"
+                  ? "Заблокировать черновик и создать PDF-презентацию"
+                  : uiLocale === "en"
+                    ? "Lock Draft & Generate PDF Presentation"
+                    : uiLocale === "ar"
+                      ? "قفل المسودة وإنشاء عرض PDF"
+                      : "Taslağı Kilitle ve PDF Sunumunu Oluştur"}
+              </span>
             </button>
           </div>
         ) : (
@@ -1329,13 +1373,13 @@ export function OverviewModule({
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-sm font-bold text-slate-900">Kapsamlı Hasta Sunumu</h4>
+                      <h4 className="text-sm font-bold text-slate-900">{presCopy.comprehensiveTitle}</h4>
                       <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-[10px] font-bold text-cyan-700 border border-cyan-200">
                         PDF
                       </span>
                     </div>
                     <p className="hidden text-xs text-slate-500 sm:block">
-                      Kapak, klinik ve hekim tanıtımı, odontogram, seanslar, 3D görselleştirme, lab ve otel
+                      {presCopy.comprehensiveDesc}
                     </p>
                   </div>
                 </div>
@@ -1352,7 +1396,7 @@ export function OverviewModule({
                     ) : (
                       <Download className="size-3.5 text-cyan-400" />
                     )}
-                    <span>{isGeneratingPdf ? "Hazırlanıyor..." : "PDF İndir"}</span>
+                    <span>{isGeneratingPdf ? presCopy.preparingPdf : presCopy.downloadPdf}</span>
                   </button>
                 </div>
               </div>
@@ -1416,13 +1460,13 @@ export function OverviewModule({
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-sm font-bold text-slate-900">İnteraktif Web Sunumu</h4>
+                      <h4 className="text-sm font-bold text-slate-900">{presCopy.interactiveWebTitle}</h4>
                       <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
-                        Şifresiz Doğrudan Erişim
+                        {presCopy.directAccessBadge}
                       </span>
                     </div>
                     <p className="hidden text-xs text-slate-500 sm:block">
-                      Hastaya özel 3D tedavi simülasyonu ve mobil deneyim
+                      {presCopy.interactiveWebDesc}
                     </p>
                   </div>
                 </div>
@@ -1476,7 +1520,7 @@ export function OverviewModule({
                       title="Sunumu Paylaş"
                     >
                       <Share2 className="size-3.5 text-slate-500" />
-                      <span>Paylaş</span>
+                      <span>{presCopy.share}</span>
                     </button>
                   </div>
 
@@ -1489,19 +1533,19 @@ export function OverviewModule({
                             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
                             <span className="relative inline-flex size-2 rounded-full bg-cyan-500" />
                           </span>
-                          <span>{totalViews} Görüntülenme</span>
+                          <span>{presCopy.viewsCount(totalViews)}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500">
                           <span className="size-1.5 rounded-full bg-slate-300" />
-                          <span>Henüz açılmadı</span>
+                          <span>{presCopy.viewsCount(0)}</span>
                         </span>
                       )}
 
                       {formattedLastViewed && (
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600">
                           <Clock className="size-3 text-slate-400" />
-                          <span>Son: {formattedLastViewed}</span>
+                          <span>{presCopy.lastViewedPrefix} {formattedLastViewed}</span>
                         </span>
                       )}
 
@@ -1532,24 +1576,24 @@ export function OverviewModule({
 
             {/* 3. Klinik & Sunum Bilgileri Özeti */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-3 text-xs">
-              <div className="font-bold text-slate-800">Klinik &amp; Karşılama Bilgileri</div>
+              <div className="font-bold text-slate-800">{presCopy.clinicWelcomeTitle}</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-600">
                 <div>
-                  <span className="block font-medium text-slate-400 text-[10px]">Sorumlu Hekim</span>
-                  <span className="font-bold text-slate-900">{clinic.doctorName || "Dr. Selin Yılmaz"}</span>
+                  <span className="block font-medium text-slate-400 text-[10px]">{presCopy.responsibleDoctor}</span>
+                  <span className="font-bold text-slate-900">{clinic.doctorName || "—"}</span>
                 </div>
                 <div>
-                  <span className="block font-medium text-slate-400 text-[10px]">Klinik Adı</span>
-                  <span className="font-bold text-slate-900">{clinic.name || "Avcı Klinik"}</span>
+                  <span className="block font-medium text-slate-400 text-[10px]">{presCopy.clinicName}</span>
+                  <span className="font-bold text-slate-900">{clinic.name || "—"}</span>
                 </div>
                 <div>
-                  <span className="block font-medium text-slate-400 text-[10px]">İletişim Tel</span>
-                  <span className="font-bold text-slate-900">{clinic.phone || "+90 212 555 0100"}</span>
+                  <span className="block font-medium text-slate-400 text-[10px]">{presCopy.contactPhone}</span>
+                  <span className="font-bold text-slate-900">{clinic.phone || "—"}</span>
                 </div>
                 <div>
-                  <span className="block font-medium text-slate-400 text-[10px]">Toplam Bütçe</span>
+                  <span className="block font-medium text-slate-400 text-[10px]">{presCopy.totalBudget}</span>
                   <span className="font-bold text-slate-900">
-                    {currSymbol} {subtotal.toLocaleString("tr-TR")}
+                    {currSymbol} {subtotal.toLocaleString(intlUiLocale)}
                   </span>
                 </div>
               </div>

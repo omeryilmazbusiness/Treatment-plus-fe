@@ -314,7 +314,7 @@ export function CreatePlanModal({
                     </>
                   ) : (
                     <span className="flex-1 text-sm text-slate-400">
-                      Hasta seçin…
+                      {locale === "ru" ? "Выберите пациента…" : locale === "en" ? "Select patient…" : locale === "ar" ? "اختر المريض…" : "Hasta seçin…"}
                     </span>
                   )}
                   <ChevronDown
@@ -336,7 +336,7 @@ export function CreatePlanModal({
                         autoFocus
                         value={patientSearch}
                         onChange={(e) => setPatientSearch(e.target.value)}
-                        placeholder="Hasta ara…"
+                        placeholder={locale === "ru" ? "Поиск пациента…" : locale === "en" ? "Search patient…" : locale === "ar" ? "ابحث عن مريض…" : "Hasta ara…"}
                         className="h-7 w-full bg-transparent pl-6 pr-2 text-xs text-[#0b1f4d] placeholder:text-slate-400 outline-hidden"
                       />
                     </div>

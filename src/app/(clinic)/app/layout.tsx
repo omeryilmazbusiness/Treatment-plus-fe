@@ -3,8 +3,9 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
 import { fetchTermsGateStatusAction } from "@/app/terms/actions";
+import { readUiLocale } from "@/platform/i18n/server";
 import { TermsGateModal } from "@/ui/auth/terms-gate";
-import { PanelDocumentLocale } from "@/ui/i18n/locale-provider";
+import { PanelDocumentLocale, UiLocaleProvider } from "@/ui/i18n/locale-provider";
 import { Mark } from "@/ui/mark";
 import { fetchCurrentRoleAction } from "./actions";
 import { ClinicNav } from "./clinic-nav";
@@ -23,8 +24,15 @@ async function TermsGateServer() {
 
 async function ClinicNavServer() {
   await connection();
-  const role = await fetchCurrentRoleAction();
-  return <ClinicNav isStaff={role === "staff"} />;
+  const [role, initialLocale] = await Promise.all([
+    fetchCurrentRoleAction(),
+    readUiLocale(),
+  ]);
+  return (
+    <UiLocaleProvider initialLocale={initialLocale}>
+      <ClinicNav isStaff={role === "staff"} />
+    </UiLocaleProvider>
+  );
 }
 
 /**

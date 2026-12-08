@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import {
   Check,
   ChevronDown,
@@ -111,11 +112,78 @@ export interface TemplatePanelProps {
   userEmail?: string;
 }
 
+const TEMPLATE_UI_COPY: Record<
+  Locale,
+  {
+    docLanguage: string;
+    currency: string;
+    theme: string;
+    previewPdf: string;
+    textsTitle: string;
+    welcomeTab: string;
+    legalTab: string;
+    welcomeLabel: string;
+    legalLabel: string;
+    previewTitle: string;
+  }
+> = {
+  tr: {
+    docLanguage: "Belge Dili",
+    currency: "Para Birimi",
+    theme: "Tema",
+    previewPdf: "Örnek PDF'i Gör",
+    textsTitle: "Yazılar",
+    welcomeTab: "Karşılama",
+    legalTab: "Yasal",
+    welcomeLabel: "Hasta karşılama metni",
+    legalLabel: "Yasal uyarı metni",
+    previewTitle: "Örnek PDF Önizlemesi",
+  },
+  en: {
+    docLanguage: "Document Language",
+    currency: "Currency",
+    theme: "Theme",
+    previewPdf: "Preview Sample PDF",
+    textsTitle: "Texts",
+    welcomeTab: "Welcome",
+    legalTab: "Legal",
+    welcomeLabel: "Patient welcome message",
+    legalLabel: "Legal notice text",
+    previewTitle: "Sample PDF Preview",
+  },
+  ru: {
+    docLanguage: "Язык документа",
+    currency: "Валюта",
+    theme: "Тема",
+    previewPdf: "Посмотреть образец PDF",
+    textsTitle: "Тексты",
+    welcomeTab: "Приветствие",
+    legalTab: "Юридический",
+    welcomeLabel: "Приветственное письмо пациенту",
+    legalLabel: "Юридическое уведомление",
+    previewTitle: "Предпросмотр образца PDF",
+  },
+  ar: {
+    docLanguage: "لغة المستند",
+    currency: "العملة",
+    theme: "السمة",
+    previewPdf: "معاينة نموذج PDF",
+    textsTitle: "النصوص",
+    welcomeTab: "الترحيب",
+    legalTab: "قانوني",
+    welcomeLabel: "رسالة الترحيب بالمريض",
+    legalLabel: "النص القانوني",
+    previewTitle: "معاينة نموذج PDF",
+  },
+};
+
 export function TemplatePanel({
   settings,
   onFieldChange,
   userEmail = "",
 }: TemplatePanelProps) {
+  const { locale: uiLocale } = useUiLocale();
+  const tc = TEMPLATE_UI_COPY[uiLocale] ?? TEMPLATE_UI_COPY.tr;
   const [pdfTextTab, setPdfTextTab] = useState<"welcome" | "legal">("welcome");
   const [openSection, setOpenSection] = useState<
     "locale" | "currency" | "theme" | null
@@ -272,7 +340,7 @@ export function TemplatePanel({
           <CollapsibleSetting
             open={openSection === "locale"}
             icon={Globe}
-            title="Belge Dili"
+            title={tc.docLanguage}
             valueLabel={activeLocaleLabel}
             onToggle={() => toggleSection("locale")}
           >
@@ -298,7 +366,7 @@ export function TemplatePanel({
           <CollapsibleSetting
             open={openSection === "currency"}
             icon={Coins}
-            title="Para Birimi"
+            title={tc.currency}
             valueLabel={activeCurrencyLabel}
             onToggle={() => toggleSection("currency")}
           >
@@ -324,7 +392,7 @@ export function TemplatePanel({
           <CollapsibleSetting
             open={openSection === "theme"}
             icon={Layers}
-            title="Tema"
+            title={tc.theme}
             valueLabel={activeTemplateName}
             onToggle={() => toggleSection("theme")}
           >
@@ -451,7 +519,7 @@ export function TemplatePanel({
             className="tp-btn inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0b1f4d] text-sm font-semibold text-white shadow-md shadow-[#0b1f4d]/20 transition hover:bg-[#08173d]"
           >
             <Eye className="size-4" />
-            <span>Örnek PDF&apos;i Gör</span>
+            <span>{tc.previewPdf}</span>
           </button>
         </div>
 
@@ -460,13 +528,13 @@ export function TemplatePanel({
           <div className={`${SOFT_CARD} flex flex-1 flex-col`}>
             <div className="mb-3 flex items-center gap-2">
               <FileText className="size-4 text-[#0b1f4d]" />
-              <h2 className="text-sm font-bold text-[#0b1f4d]">Yazılar</h2>
+              <h2 className="text-sm font-bold text-[#0b1f4d]">{tc.textsTitle}</h2>
             </div>
             <div className="flex rounded-2xl bg-white p-1 ring-1 ring-slate-900/[0.05]">
               {(
                 [
-                  { id: "welcome" as const, label: "Karşılama", icon: FileText },
-                  { id: "legal" as const, label: "Yasal", icon: FileCheck2 },
+                  { id: "welcome" as const, label: tc.welcomeTab, icon: FileText },
+                  { id: "legal" as const, label: tc.legalTab, icon: FileCheck2 },
                 ] as const
               ).map((t) => (
                 <button
@@ -486,9 +554,7 @@ export function TemplatePanel({
             </div>
 
             <label className={`${LABEL_CLS} mt-4`}>
-              {pdfTextTab === "welcome"
-                ? "Hasta karşılama metni"
-                : "Yasal uyarı metni"}
+              {pdfTextTab === "welcome" ? tc.welcomeLabel : tc.legalLabel}
             </label>
             <textarea
               rows={8}
@@ -502,9 +568,7 @@ export function TemplatePanel({
                 )
               }
               placeholder={
-                pdfTextTab === "welcome"
-                  ? "Hasta karşılama metni"
-                  : "Yasal uyarı metni"
+                pdfTextTab === "welcome" ? tc.welcomeLabel : tc.legalLabel
               }
               className={`${FIELD_CLS} min-h-[200px] flex-1 resize-y`}
             />
@@ -523,7 +587,7 @@ export function TemplatePanel({
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-[#0b1f4d]">
-                      Örnek PDF Önizlemesi
+                      {tc.previewTitle}
                     </p>
                     <p className="truncate text-[11px] text-slate-400">
                       {activeTemplateName} · {activeLocaleLabel} · {activeCurrencyLabel}

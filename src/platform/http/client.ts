@@ -2,6 +2,7 @@ import "server-only";
 
 import { AppError, ErrorCode } from "@/shared/errx";
 import type { Config } from "@/platform/config/env";
+import { readUiLocale } from "@/platform/i18n/server";
 
 import { errorFromResponse } from "./errors";
 import type { BackendGateway, BackendRequest, HealthStatus } from "./types";
@@ -25,11 +26,13 @@ export class BackendClient implements BackendGateway {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.cfg.api.timeoutMs);
     const requestId = req.requestId ?? "tp-bff";
+    const uiLocale = await readUiLocale();
 
     try {
       const res = await fetch(`${this.cfg.api.url}${req.path}`, {
         method: req.method ?? "GET",
         headers: {
+          "X-Locale": uiLocale,
           ...(req.headers ?? {}),
           Accept: "application/json",
           ...(req.body !== undefined ? { "Content-Type": "application/json" } : {}),

@@ -24,6 +24,8 @@ import {
   isSubscriptionActive,
   isSubscriptionExpired,
   isUnlimited,
+  localizeAddonPackItem,
+  localizePlanCatalogItem,
   statusLabel,
   subscriptionDisplayName,
   usageOf,
@@ -231,13 +233,22 @@ export function PackagesView({
     (p) => p.isActive !== false && !isFreeStarterPlan(p.id) && p.interval === interval
   );
 
+  const { locale } = useUiLocale();
+  const dict = PANEL_DICT[locale];
+  const pkgDict = PANEL_VIEWS_DICT[locale].packages;
+  const dashExtra = PANEL_VIEWS_DICT[locale].dashboardExtra;
+  const modalCopy = WHATSAPP_MODAL_COPY[locale] ?? WHATSAPP_MODAL_COPY.tr;
+  const bonusQuota = subscription?.bonusQuota ?? 0;
+
   const isFree = subscription ? isFreeStarterPlan(subscription.planId) : true;
   const subActive = subscription ? isSubscriptionActive(subscription) : false;
   const subExpired = subscription ? isSubscriptionExpired(subscription) : false;
+  const expiredLabel =
+    locale === "ru" ? "Истёк" : locale === "en" ? "Expired" : locale === "ar" ? "منتهي" : "Süresi Doldu";
   const inactiveStatusText = subscription && !subActive
     ? subscription.status !== "active" && subscription.status !== "trialing"
-      ? statusLabel(subscription.status)
-      : "Süresi Doldu"
+      ? statusLabel(subscription.status, locale)
+      : expiredLabel
     : null;
   const isCurrentPro = Boolean(
     subscription &&
@@ -247,13 +258,6 @@ export function PackagesView({
   );
 
   const usage = subscription ? usageOf(subscription) : null;
-
-  const { locale } = useUiLocale();
-  const dict = PANEL_DICT[locale];
-  const pkgDict = PANEL_VIEWS_DICT[locale].packages;
-  const dashExtra = PANEL_VIEWS_DICT[locale].dashboardExtra;
-  const modalCopy = WHATSAPP_MODAL_COPY[locale] ?? WHATSAPP_MODAL_COPY.tr;
-  const bonusQuota = subscription?.bonusQuota ?? 0;
 
   const openPlanPopup = (plan: PlanCatalogItem, quotaText: string) => {
     const periodSuffix = plan.interval === "year" ? pkgDict.perYear : pkgDict.perMonth;
@@ -527,11 +531,18 @@ export function PackagesView({
           {/* Ek Kredi Kartları */}
           {addonPacks.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-200 bg-white/80 p-10 text-center text-sm text-slate-500">
-              Şu anda aktif ek kredi paketi bulunmuyor.
+              {locale === "ru"
+                ? "Сейчас нет активных пакетов доп. кредитов."
+                : locale === "en"
+                  ? "No active credit add-on packs at the moment."
+                  : locale === "ar"
+                    ? "لا توجد باقات رصيد إضافية نشطة حالياً."
+                    : "Şu anda aktif ek kredi paketi bulunmuyor."}
             </div>
           ) : (
             <div className="grid gap-5 md:grid-cols-3">
-              {addonPacks.map((pack) => {
+              {addonPacks.map((rawPack) => {
+                const pack = localizeAddonPackItem(rawPack, locale);
                 const perCreditMinor =
                   pack.credits > 0 ? Math.round(pack.priceMinor / pack.credits) : 0;
                 const isUnlimitedPlan = Boolean(usage?.unlimited);
@@ -653,7 +664,8 @@ export function PackagesView({
                 : "md:grid-cols-2 xl:grid-cols-3"
           }`}
         >
-          {visiblePlans.map((plan) => {
+          {visiblePlans.map((rawPlan) => {
+            const plan = localizePlanCatalogItem(rawPlan, locale);
             const isPro = plan.hasPatientPortal || isProfessionalTier(plan.tier);
             const isCurrentPlan = Boolean(
               subscription && subActive && !isFree && subscription.planId === plan.id

@@ -93,15 +93,65 @@ export function localizeTreatmentName(
   name: string,
   locale: Locale
 ): string {
+  const trimmed = (name ?? "").trim();
   const key = (code ?? "").trim().toUpperCase();
   const entry = STANDARD_TREATMENT_NAMES[key];
-  if (!entry) return name;
-  const trimmed = name.trim();
-  // Preserve custom clinic renames; translate only when still matching a default label
-  const isDefaultName =
-    trimmed === entry.tr ||
-    trimmed === entry.en ||
-    trimmed === entry.ar ||
-    trimmed === entry.ru;
-  return isDefaultName ? entry[locale] : name;
+  if (entry) {
+    // Preserve custom clinic renames; translate only when still matching a default label
+    const isDefaultName =
+      trimmed === entry.tr ||
+      trimmed === entry.en ||
+      trimmed === entry.ar ||
+      trimmed === entry.ru;
+    return isDefaultName ? entry[locale] : name;
+  }
+  // Fallback: match by exact default treatment name when catalog code isn't present on plan item
+  for (const candidate of Object.values(STANDARD_TREATMENT_NAMES)) {
+    if (
+      trimmed === candidate.tr ||
+      trimmed === candidate.en ||
+      trimmed === candidate.ar ||
+      trimmed === candidate.ru
+    ) {
+      return candidate[locale];
+    }
+  }
+  return name;
+}
+
+/**
+ * Localizes auto-generated default visit titles (e.g. "1. Seans: Muayene & Tedavi" or "1. Seans").
+ * Custom user-edited visit titles are returned unchanged.
+ */
+export function localizeDefaultVisitTitle(title: string, locale: Locale): string {
+  const trimmed = (title ?? "").trim();
+  const examMatch = /^(\d+)\.\s*Seans:\s*Muayene\s*&\s*Tedavi$/i.exec(trimmed);
+  if (examMatch) {
+    const n = examMatch[1];
+    switch (locale) {
+      case "en":
+        return `Visit ${n}: Exam & Treatment`;
+      case "ru":
+        return `Визит ${n}: Осмотр и лечение`;
+      case "ar":
+        return `الجلسة ${n}: الفحص والعلاج`;
+      default:
+        return `${n}. Seans: Muayene & Tedavi`;
+    }
+  }
+  const simpleMatch = /^(\d+)\.\s*Seans$/i.exec(trimmed);
+  if (simpleMatch) {
+    const n = simpleMatch[1];
+    switch (locale) {
+      case "en":
+        return `Visit ${n}`;
+      case "ru":
+        return `Визит ${n}`;
+      case "ar":
+        return `الجلسة ${n}`;
+      default:
+        return `${n}. Seans`;
+    }
+  }
+  return title;
 }

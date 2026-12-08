@@ -55,6 +55,7 @@ import {
   type TemplateId,
 } from "@/ui/pdf-templates";
 import { STUDIO_DICT } from "@/ui/i18n/dictionaries/studio";
+import { STUDIO_UI_DICT } from "@/ui/i18n/dictionaries/studio-ui";
 import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { DiagnosisModule } from "./diagnosis-module";
 import { TreatmentsModule } from "./treatments-module";
@@ -830,9 +831,9 @@ export function TreatmentStudio({
           }`}
         >
           <div className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs">
-            <span>{visits.length} Seans</span>
+            <span>{STUDIO_UI_DICT[uiLocale].header.visitsCount(visits.length)}</span>
             <span className="text-slate-300">•</span>
-            <span>{items.length} Kalem</span>
+            <span>{STUDIO_UI_DICT[uiLocale].header.itemsCount(items.length)}</span>
           </div>
 
           {isPlanLocked ? (
@@ -844,13 +845,11 @@ export function TreatmentStudio({
                   setShowUnlockConfirm(true);
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-2xs transition cursor-pointer"
-                title="Planı düzenlemeye aç"
-                aria-label="Kilidi Aç"
+                title={STUDIO_UI_DICT[uiLocale].header.unlockToEdit}
+                aria-label={STUDIO_UI_DICT[uiLocale].header.unlockToEdit}
               >
                 <Unlock className="size-3.5 text-amber-700" />
-                <span>
-                  Kilidi Aç <span className="hidden sm:inline">(Düzenle)</span>
-                </span>
+                <span>{STUDIO_UI_DICT[uiLocale].header.unlockToEdit}</span>
               </button>
             ) : null
           ) : saveError ? (
@@ -869,19 +868,17 @@ export function TreatmentStudio({
               {isSavingActive ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin text-cyan-600" />
-                  <span>Kaydediliyor...</span>
+                  <span>{STUDIO_UI_DICT[uiLocale].header.saving}</span>
                 </>
               ) : hasUnsavedChanges ? (
                 <>
                   <span className="size-2 rounded-full bg-amber-400 animate-pulse" />
-                  <span>Kaydediliyor...</span>
+                  <span>{STUDIO_UI_DICT[uiLocale].header.saving}</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="size-3.5 text-emerald-500" />
-                  <span>
-                    <span className="hidden sm:inline">Otomatik </span>Kaydedildi
-                  </span>
+                  <span>{STUDIO_UI_DICT[uiLocale].header.saved}</span>
                 </>
               )}
             </span>

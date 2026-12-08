@@ -1,3 +1,5 @@
+import type { Locale } from "@/shared/locale";
+
 export const Tier = {
   CLASSIC: "classic",
   ULTIMATE: "ultimate",
@@ -250,8 +252,17 @@ export function catalogPdfAllowanceLabel(tier: Tier): string {
   return tierPdfAllowanceLabel(tier);
 }
 
-export function intervalLabel(interval: BillingInterval): string {
-  return interval === "year" ? "Yıllık" : "Aylık";
+export function intervalLabel(interval: BillingInterval, locale: Locale = "tr"): string {
+  switch (locale) {
+    case "en":
+      return interval === "year" ? "Yearly" : "Monthly";
+    case "ru":
+      return interval === "year" ? "Ежегодно" : "Ежемесячно";
+    case "ar":
+      return interval === "year" ? "سنوي" : "شهري";
+    default:
+      return interval === "year" ? "Yıllık" : "Aylık";
+  }
 }
 
 export function isSubscriptionExpired(
@@ -274,19 +285,38 @@ export function isSubscriptionActive(
   return !isSubscriptionExpired(sub, nowMs);
 }
 
-export function statusLabel(status: SubscriptionStatus): string {
-  switch (status) {
-    case "active":
-      return "Aktif";
-    case "trialing":
-      return "Deneme";
-    case "past_due":
-      return "Ödeme Gecikti";
-    case "canceled":
-      return "İptal Edildi";
-    case "paused":
-      return "Duraklatıldı";
-  }
+export function statusLabel(status: SubscriptionStatus, locale: Locale = "tr"): string {
+  const labels: Record<Locale, Record<SubscriptionStatus, string>> = {
+    tr: {
+      active: "Aktif",
+      trialing: "Deneme",
+      past_due: "Ödeme Gecikti",
+      canceled: "İptal Edildi",
+      paused: "Duraklatıldı",
+    },
+    en: {
+      active: "Active",
+      trialing: "Trial",
+      past_due: "Past Due",
+      canceled: "Canceled",
+      paused: "Paused",
+    },
+    ru: {
+      active: "Активна",
+      trialing: "Пробный",
+      past_due: "Просрочен",
+      canceled: "Отменена",
+      paused: "Приостановлена",
+    },
+    ar: {
+      active: "نشط",
+      trialing: "تجريبي",
+      past_due: "متأخر الدفع",
+      canceled: "ملغي",
+      paused: "متوقف مؤقتاً",
+    },
+  };
+  return labels[locale]?.[status] ?? labels.tr[status];
 }
 
 export type UsageLevel = "ok" | "warn" | "full";
@@ -350,4 +380,228 @@ export function pickUpgradeTarget(plans: PlanCatalogItem[]): PlanCatalogItem | n
     [...pro].sort((a, b) => a.priceMinor - b.priceMinor)[0] ??
     null
   );
+}
+
+/** Localizes built-in subscription plan names, descriptions, and feature bullets on the client. */
+export function localizePlanCatalogItem(plan: PlanCatalogItem, locale: Locale): PlanCatalogItem {
+  const quota = plan.quota > 0 ? plan.quota : 0;
+  switch (plan.id) {
+    case "classic_monthly":
+    case "classic_yearly": {
+      const yearly = plan.id === "classic_yearly";
+      const copy: Record<Locale, { name: string; description: string; features: string[] }> = {
+        tr: {
+          name: yearly ? "Communication (Yıllık)" : "Communication (Aylık)",
+          description: `Kurumsal PDF tedavi planları ve 3D simülasyon. Aylık ${quota} kredi.`,
+          features: [
+            `Aylık ${quota}+ PDF tedavi planı`,
+            "Premium PDF Sunumu",
+            "Klinik Markası ve Hekim Özgeçmişi",
+            "Klinik Bulgular ve Odontogram",
+            "Maliyet ve İşlem Tabloları",
+            "Aylık ek kredi paketleri",
+          ],
+        },
+        en: {
+          name: yearly ? "Communication (Yearly)" : "Communication (Monthly)",
+          description: `Corporate PDF treatment plans and 3D simulation. ${quota} credits per month.`,
+          features: [
+            `${quota}+ PDFs per month`,
+            "Premium PDF Presentation",
+            "Clinic Brand & Doctor Bio",
+            "Clinical Findings & Odontogram",
+            "Cost & Procedure Tables",
+            "Extra PDF packs available monthly",
+          ],
+        },
+        ru: {
+          name: yearly ? "Communication (Ежегодно)" : "Communication (Ежемесячно)",
+          description: `Корпоративные PDF-планы лечения и 3D-симуляция. ${quota} кредитов в месяц.`,
+          features: [
+            `${quota}+ PDF-планов в месяц`,
+            "Премиальная PDF-презентация",
+            "Брендинг клиники и профиль врача",
+            "Клинические данные и одонтограмма",
+            "Таблицы процедур и стоимости",
+            "Доступны дополнительные пакеты кредитов",
+          ],
+        },
+        ar: {
+          name: yearly ? "Communication (سنوي)" : "Communication (شهري)",
+          description: `خطط علاج PDF احترافية ومحاكاة ثلاثية الأبعاد. ${quota} رصيد شهرياً.`,
+          features: [
+            `${quota}+ خطة PDF شهرياً`,
+            "عرض PDF احترافي",
+            "هوية العيادة والسيرة الذاتية للطبيب",
+            "النتائج السريرية ومخطط الأسنان",
+            "جداول الإجراءات والتكاليف",
+            "باقات رصيد إضافية متاحة شهرياً",
+          ],
+        },
+      };
+      return { ...plan, ...copy[locale] };
+    }
+    case "ultimate_monthly": {
+      const copy: Record<Locale, { name: string; description: string; features: string[] }> = {
+        tr: {
+          name: "Professional (Aylık)",
+          description: `Kurumsal PDF, 3D simülasyon ve interaktif web sunumu. Aylık ${quota} kredi.`,
+          features: [
+            `Aylık ${quota}+ PDF tedavi planı`,
+            "Communication paketindeki her şey",
+            "İnteraktif Mobil Web Deneyimi (/p/{token})",
+            "3D Dental Simülasyon Klipleri",
+            "Kişiselleştirilmiş Video ve Karşılama Mektubu",
+            "Öncesi ve Sonrası İnteraktif Karşılaştırma",
+            "Gerçek Zamanlı Hasta Etkileşim Takibi",
+            "Tek Tıkla Dijital Onay ve İmza",
+            "Doğrudan WhatsApp ve Arama Merkezi",
+            "Aylık ek kredi paketleri",
+          ],
+        },
+        en: {
+          name: "Professional (Monthly)",
+          description: `Corporate PDF, 3D simulation, and interactive web presentation. ${quota} credits per month.`,
+          features: [
+            `${quota}+ PDFs per month`,
+            "Everything in Communication",
+            "Interactive Mobile Web Experience (/p/{token})",
+            "3D Dental Simulation Clips",
+            "Personalized Video & Welcome Letter",
+            "Before & After Interactive Slider",
+            "Real-Time Patient Engagement Telemetry",
+            "One-Click Digital Acceptance & Signature",
+            "Direct WhatsApp & Call Hub",
+            "Extra PDF packs available monthly",
+          ],
+        },
+        ru: {
+          name: "Professional (Ежемесячно)",
+          description: `Корпоративный PDF, 3D-симуляция и интерактивная веб-презентация. ${quota} кредитов в месяц.`,
+          features: [
+            `${quota}+ PDF-планов в месяц`,
+            "Всё из тарифа Communication",
+            "Интерактивный мобильный веб-портал (/p/{token})",
+            "3D-клипы стоматологической симуляции",
+            "Персональное видео и приветственное письмо",
+            "Интерактивный слайдер «До и После»",
+            "Аналитика просмотров пациента в реальном времени",
+            "Цифровое подтверждение и подпись в один клик",
+            "Прямая связь через WhatsApp и звонок",
+            "Доступны дополнительные пакеты кредитов",
+          ],
+        },
+        ar: {
+          name: "Professional (شهري)",
+          description: `ملفات PDF احترافية ومحاكاة ثلاثية الأبعاد وعرض ويب تفاعلي. ${quota} رصيد شهرياً.`,
+          features: [
+            `${quota}+ خطة PDF شهرياً`,
+            "كل مزايا باقة Communication",
+            "تجربة ويب تفاعلية للجوال (/p/{token})",
+            "مقاطع محاكاة أسنان ثلاثية الأبعاد",
+            "فيديو مخصص ورسالة ترحيب",
+            "مقارنة تفاعلية قبل وبعد العلاج",
+            "تحليلات تفاعل المريض في الوقت الفعلي",
+            "موافقة وتوقيع رقمي بنقرة واحدة",
+            "تواصل مباشر عبر واتساب والمكالمات",
+            "باقات رصيد إضافية متاحة شهرياً",
+          ],
+        },
+      };
+      return { ...plan, ...copy[locale] };
+    }
+    case "ultimate_yearly": {
+      const copy: Record<Locale, { name: string; description: string; features: string[] }> = {
+        tr: {
+          name: "Professional (Yıllık)",
+          description: `Kurumsal PDF, 3D simülasyon ve interaktif web sunumu. Aylık ${quota} kredi.`,
+          features: [
+            "Professional Aylık paketindeki her şey",
+            "2 Ay Ücretsiz",
+            `Aylık ${quota}+ PDF tedavi planı`,
+            "2 Saatlik Birebir Kurulum ve Eğitim Oturumu",
+            "Özel Şablon ve Fiyat Listesi Kurulumu",
+            "VIP Destek",
+            "Aylık ek kredi paketleri",
+          ],
+        },
+        en: {
+          name: "Professional (Yearly)",
+          description: `Corporate PDF, 3D simulation, and interactive web presentation. ${quota} credits per month.`,
+          features: [
+            "Everything in Professional Monthly",
+            "2 Months Free",
+            `${quota}+ PDFs per month`,
+            "2-Hour Dedicated 1-on-1 Onboarding Session",
+            "Custom Template & Pricing List Setup",
+            "VIP Support",
+            "Extra PDF packs available monthly",
+          ],
+        },
+        ru: {
+          name: "Professional (Ежегодно)",
+          description: `Корпоративный PDF, 3D-симуляция и интерактивная веб-презентация. ${quota} кредитов в месяц.`,
+          features: [
+            "Всё из тарифа Professional (Ежемесячно)",
+            "2 месяца бесплатно",
+            `${quota}+ PDF-планов в месяц`,
+            "2-часовая индивидуальная сессия внедрения",
+            "Настройка шаблонов и прайс-листа под клинику",
+            "VIP-поддержка",
+            "Доступны дополнительные пакеты кредитов",
+          ],
+        },
+        ar: {
+          name: "Professional (سنوي)",
+          description: `ملفات PDF احترافية ومحاكاة ثلاثية الأبعاد وعرض ويب تفاعلي. ${quota} رصيد شهرياً.`,
+          features: [
+            "كل مزايا باقة Professional الشهرية",
+            "شهران مجاناً",
+            `${quota}+ خطة PDF شهرياً`,
+            "جلسة تدريب وإعداد فردية لمدة ساعتين",
+            "إعداد القوالب وقائمة الأسعار الخاصة بالعيادة",
+            "دعم VIP",
+            "باقات رصيد إضافية متاحة شهرياً",
+          ],
+        },
+      };
+      return { ...plan, ...copy[locale] };
+    }
+    default:
+      return plan;
+  }
+}
+
+export function localizeAddonPackItem(pack: CreditAddonPack, locale: Locale): CreditAddonPack {
+  const labels: Record<Locale, string> = {
+    tr: `+${pack.credits} Ek Kredi`,
+    en: `+${pack.credits} Extra Credits`,
+    ru: `+${pack.credits} доп. кредитов`,
+    ar: `+${pack.credits} رصيد إضافي`,
+  };
+  const descs: Record<string, Record<Locale, string>> = {
+    addon_10: {
+      tr: "Yoğun haftalar için hızlı tek seferlik kredi takviyesi.",
+      en: "Quick one-time credit top-up for busy weeks.",
+      ru: "Быстрое разовое пополнение кредитов для загруженных недель.",
+      ar: "تعبئة رصيد سريعة لمرة واحدة للأسابيع المزدحمة.",
+    },
+    addon_30: {
+      tr: "Aylık artışlar için en çok tercih edilen ek kredi paketi.",
+      en: "Most popular credit pack for monthly demand spikes.",
+      ru: "Самый популярный пакет кредитов при росте месячного потока.",
+      ar: "باقة الرصيد الأكثر طلباً لفترات الزيادة الشهرية.",
+    },
+    addon_60: {
+      tr: "Yüksek hacimli dönemler için en avantajlı birim maliyet.",
+      en: "Best unit value for high-volume periods.",
+      ru: "Самая выгодная стоимость за кредит для периодов высокой нагрузки.",
+      ar: "أفضل تكلفة للوحدة في فترات العمل الكثيف.",
+    },
+  };
+  return {
+    ...pack,
+    label: labels[locale],
+    description: descs[pack.id]?.[locale] ?? pack.description,
+  };
 }

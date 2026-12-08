@@ -629,7 +629,15 @@ export function DashboardClient({
                       {planSearch.trim() ? (
                         <>
                           <Search className="size-12 text-slate-200" strokeWidth={1.4} />
-                          <p className="text-sm font-medium text-slate-400">Sonuç bulunamadı</p>
+                          <p className="text-sm font-medium text-slate-400">
+                            {locale === "ru"
+                              ? "Ничего не найдено"
+                              : locale === "en"
+                                ? "No results found"
+                                : locale === "ar"
+                                  ? "لم يتم العثور على نتائج"
+                                  : "Sonuç bulunamadı"}
+                          </p>
                         </>
                       ) : activeTab === "plans" ? (
                         <FileText className="size-12 text-slate-200" strokeWidth={1.4} />
@@ -643,7 +651,7 @@ export function DashboardClient({
                           className="tp-btn tp-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 py-2.5 text-base font-semibold text-white shadow-md shadow-[#0b1f4d]/25"
                         >
                           <Plus className="size-4" strokeWidth={2.2} />
-                          Yeni Plan
+                          {dict.dashboard.newPlan}
                         </button>
                       )}
                     </div>

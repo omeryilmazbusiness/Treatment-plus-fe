@@ -28,6 +28,7 @@ import {
 import type { Treatment } from "@/modules/catalog/domain/catalog";
 import { formatMoney, money, type Currency } from "@/shared/money";
 import { localizeTreatmentName } from "@/ui/i18n/dictionaries/treatments";
+import { STUDIO_UI_DICT } from "@/ui/i18n/dictionaries/studio-ui";
 import { useUiLocale } from "@/ui/i18n/locale-provider";
 
 function generateStudioItemId(): string {
@@ -420,7 +421,7 @@ export function TreatmentsModule({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[#0b1f4d]">
                 <Layers className="size-4" strokeWidth={1.9} />
-                <span className="text-sm font-semibold">Tedavi</span>
+                <span className="text-sm font-semibold">{STUDIO_UI_DICT[uiLocale].treatments.title}</span>
                 <span className="text-xs font-medium tabular-nums text-slate-300">
                   {clinicCatalog.length}
                 </span>
@@ -431,11 +432,11 @@ export function TreatmentsModule({
                   disabled={isLocked || selectedTeethWithTreatments.length === 0}
                   onClick={() => void handleCancelSelectedTeethTreatments()}
                   className="tp-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-white px-2.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white"
-                  title="Seçili dişin tedavisini temizle"
-                  aria-label="Tedavi Temizle"
+                  title={STUDIO_UI_DICT[uiLocale].treatments.clearTreatment}
+                  aria-label={STUDIO_UI_DICT[uiLocale].treatments.clearTreatment}
                 >
                   <Trash2 className="size-3.5" strokeWidth={2} />
-                  <span>Tedavi Temizle</span>
+                  <span>{STUDIO_UI_DICT[uiLocale].treatments.clearTreatment}</span>
                 </button>
               </div>
             </div>
@@ -468,14 +469,14 @@ export function TreatmentsModule({
                     onClick={() => setSelectedTeeth([])}
                     className="ml-auto cursor-pointer text-[11px] font-medium text-slate-400 transition hover:text-rose-500"
                   >
-                    Temizle
+                    {uiLocale === "ru" ? "Очистить" : uiLocale === "en" ? "Clear" : uiLocale === "ar" ? "مسح" : "Temizle"}
                   </button>
                 ) : null}
               </div>
             ) : (
               <div className="flex items-center gap-2 text-slate-400">
                 <Layers className="size-4" strokeWidth={1.8} />
-                <span className="text-xs font-medium">Diş seç</span>
+                <span className="text-xs font-medium">{STUDIO_UI_DICT[uiLocale].treatments.selectTooth}</span>
               </div>
             )}
 
@@ -487,7 +488,7 @@ export function TreatmentsModule({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   disabled={isLocked}
-                  placeholder="Ara…"
+                  placeholder={STUDIO_UI_DICT[uiLocale].treatments.searchPlaceholder}
                   className="h-10 w-full rounded-xl bg-white pl-9 pr-8 text-sm text-[#0b1f4d] outline-hidden placeholder:text-slate-300 ring-1 ring-slate-900/[0.04] focus:ring-[#0b1f4d]/15 disabled:opacity-50"
                 />
                 {searchQuery ? (
@@ -543,7 +544,7 @@ export function TreatmentsModule({
               className="tp-btn tp-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0b1f4d] text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/20 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Check className="size-4" strokeWidth={2.4} />
-              Tamam
+              {STUDIO_UI_DICT[uiLocale].treatments.done}
             </button>
           </div>
         </div>
@@ -554,7 +555,7 @@ export function TreatmentsModule({
         open={planOpen}
         scrollTrigger={planScrollTick}
         icon={Receipt}
-        title="Tedavi Planı"
+        title={STUDIO_UI_DICT[uiLocale].treatments.treatmentPlan}
         accent={planOpen}
         meta={
           items.length > 0 ? (
@@ -565,7 +566,9 @@ export function TreatmentsModule({
               <CheckCircle2 className="size-4 text-emerald-500" strokeWidth={2} />
             </span>
           ) : (
-            <span className="text-xs font-medium text-slate-400">Boş</span>
+            <span className="text-xs font-medium text-slate-400">
+              {uiLocale === "ru" ? "Пусто" : uiLocale === "en" ? "Empty" : uiLocale === "ar" ? "فارغ" : "Boş"}
+            </span>
           )
         }
         onToggle={() => setPlanOpen((v) => !v)}
@@ -573,7 +576,7 @@ export function TreatmentsModule({
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <span className="text-sm font-semibold tracking-tight text-[#0b1f4d]">Eklenen Tedaviler</span>
+            <span className="text-sm font-semibold tracking-tight text-[#0b1f4d]">{STUDIO_UI_DICT[uiLocale].treatments.addedTreatments}</span>
             <span className="text-xs font-medium tabular-nums text-slate-300">{items.length}</span>
           </div>
           {!isLocked && items.length > 0 ? (
@@ -586,7 +589,7 @@ export function TreatmentsModule({
               className="tp-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-50"
             >
               <RotateCcw className="size-3.5" strokeWidth={2} />
-              Sıfırla
+              {uiLocale === "ru" ? "Сбросить" : uiLocale === "en" ? "Reset" : uiLocale === "ar" ? "إعادة تعيين" : "Sıfırla"}
             </button>
           ) : null}
         </div>
@@ -594,7 +597,7 @@ export function TreatmentsModule({
         {items.length === 0 ? (
           <div className="flex items-center gap-2 py-6 text-slate-300">
             <Layers className="size-5" strokeWidth={1.5} />
-            <span className="text-sm font-medium">Henüz tedavi eklenmedi</span>
+            <span className="text-sm font-medium">{STUDIO_UI_DICT[uiLocale].treatments.emptyAdded}</span>
           </div>
         ) : (
           <div className="space-y-2">
@@ -620,7 +623,7 @@ export function TreatmentsModule({
                         </span>
                       ) : null}
                       <span className="truncate text-sm font-semibold text-[#0b1f4d]">
-                        {item.treatmentName}
+                        {localizeTreatmentName(item.treatmentCode, item.treatmentName, uiLocale)}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
@@ -635,14 +638,14 @@ export function TreatmentsModule({
                         ))
                       ) : (
                         <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-slate-400 ring-1 ring-slate-200/70">
-                          Genel
+                          {STUDIO_UI_DICT[uiLocale].header.general}
                         </span>
                       )}
                     </div>
                   </div>
 
                   <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600">
-                    {item.quantity} adet
+                    {item.quantity} {STUDIO_UI_DICT[uiLocale].treatments.qtyUnit}
                   </span>
 
                   <span
@@ -650,7 +653,7 @@ export function TreatmentsModule({
                     title="Tutar"
                   >
                     {item.isPackage
-                      ? "Paket"
+                      ? uiLocale === "ru" ? "Пакет" : uiLocale === "en" ? "Package" : uiLocale === "ar" ? "باقة" : "Paket"
                       : lineTotal > 0
                         ? `${currSymbol}${lineTotal.toLocaleString("tr-TR")}`
                         : "—"}

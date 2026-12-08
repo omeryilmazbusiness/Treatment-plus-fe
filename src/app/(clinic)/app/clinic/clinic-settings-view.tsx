@@ -544,15 +544,89 @@ export function ClinicSettingsView({
           )}
 
           {/* 2. MEDYA */}
-          {activeTab === "media" && (
+          {activeTab === "media" && (() => {
+            const mediaCopy = {
+              tr: {
+                visibilityPrefix: "PDF Görünürlük Bilgisi:",
+                visibilityBody: "Laboratuvar, Ödül & Sertifika ve Otel & Konaklama bölümleri yalnızca fotoğraf yüklendiğinde PDF sunumuna dahil edilir; fotoğraf yüklenmeyen bölümler PDF'te gösterilmez.",
+                logo: ["Logo", "Kapak ve sayfa altlıkları"],
+                cover: ["Kapak", "1. Sayfa · PDF Kapak"],
+                coordinator: ["Hasta Koordinatörü", "3. Sayfa · Karşılama & Koordinatör"],
+                about: ["Klinik Tanıtım", "4. Sayfa · Kliniğimiz"],
+                smileResult: ["Tedavi Sonucu", "17. Sayfa · Gülüş Örneği"],
+                lab: ["Laboratuvar", "18. Sayfa · Yüklenmezse PDF'te gizlenir"],
+                award: ["Ödül & Sertifika", "21. Sayfa · Yüklenmezse PDF'te gizlenir"],
+                hotel: ["Otel & Konaklama", "22. Sayfa · Yüklenmezse PDF'te gizlenir"],
+                notFound: "Bulunamadı",
+                ready: "Hazır",
+                brokenHint: "Görsel depoda bulunamadı, tekrar yükleyin",
+                replace: "Değiştir",
+                upload: "Yükle",
+                remove: "Kaldır",
+              },
+              en: {
+                visibilityPrefix: "PDF Visibility Info:",
+                visibilityBody: "Laboratory, Awards & Certificates, and Hotel & Stay sections are only included in the PDF when a photo is uploaded; sections without photos are hidden.",
+                logo: ["Logo", "Cover and page footers"],
+                cover: ["Cover", "Page 1 · PDF Cover"],
+                coordinator: ["Patient Coordinator", "Page 3 · Welcome & Coordinator"],
+                about: ["Clinic Intro", "Page 4 · About Clinic"],
+                smileResult: ["Treatment Result", "Page 17 · Smile Example"],
+                lab: ["Laboratory", "Page 18 · Hidden in PDF if empty"],
+                award: ["Awards & Certificates", "Page 21 · Hidden in PDF if empty"],
+                hotel: ["Hotel & Stay", "Page 22 · Hidden in PDF if empty"],
+                notFound: "Not Found",
+                ready: "Ready",
+                brokenHint: "Image not found in storage, please re-upload",
+                replace: "Replace",
+                upload: "Upload",
+                remove: "Remove",
+              },
+              ru: {
+                visibilityPrefix: "Видимость в PDF:",
+                visibilityBody: "Разделы «Лаборатория», «Награды и сертификаты» и «Отель и проживание» включаются в PDF только при наличии загруженного фото; пустые разделы скрываются.",
+                logo: ["Логотип", "Обложка и колонтитулы"],
+                cover: ["Обложка", "Стр. 1 · Обложка PDF"],
+                coordinator: ["Координатор пациентов", "Стр. 3 · Приветствие и координатор"],
+                about: ["О клинике", "Стр. 4 · Презентация клиники"],
+                smileResult: ["Результат лечения", "Стр. 17 · Пример улыбки"],
+                lab: ["Лаборатория", "Стр. 18 · Скрыт в PDF без фото"],
+                award: ["Награды и сертификаты", "Стр. 21 · Скрыт в PDF без фото"],
+                hotel: ["Отель и проживание", "Стр. 22 · Скрыт в PDF без фото"],
+                notFound: "Не найдено",
+                ready: "Готово",
+                brokenHint: "Изображение не найдено в хранилище, загрузите повторно",
+                replace: "Заменить",
+                upload: "Загрузить",
+                remove: "Удалить",
+              },
+              ar: {
+                visibilityPrefix: "معلومة العرض في PDF:",
+                visibilityBody: "تُعرض أقسام المختبر والجوائز والشهادات والفندق والإقامة في ملف PDF فقط عند رفع صورة لها؛ وتُخفى الأقسام بدون صور.",
+                logo: ["الشعار", "الغلاف وتذييل الصفحات"],
+                cover: ["الغلاف", "صفحة 1 · غلاف PDF"],
+                coordinator: ["منسق المرضى", "صفحة 3 · الترحيب والمنسق"],
+                about: ["التعريف بالعيادة", "صفحة 4 · عن العيادة"],
+                smileResult: ["نتيجة العلاج", "صفحة 17 · نموذج الابتسامة"],
+                lab: ["المختبر", "صفحة 18 · يُخفى في PDF بدون صورة"],
+                award: ["الجوائز والشهادات", "صفحة 21 · يُخفى في PDF بدون صورة"],
+                hotel: ["الفندق والإقامة", "صفحة 22 · يُخفى في PDF بدون صورة"],
+                notFound: "غير موجود",
+                ready: "جاهز",
+                brokenHint: "الصورة غير موجودة في التخزين، يرجى إعادة الرفع",
+                replace: "تغيير",
+                upload: "رفع",
+                remove: "حذف",
+              },
+            }[locale];
+            return (
             <div className="mx-auto w-full max-w-6xl space-y-4">
               <div className="block rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-xs leading-relaxed text-slate-600 sm:flex sm:items-start sm:gap-2.5">
                 <AlertCircle className="mt-0.5 hidden size-4 shrink-0 text-[#0b1f4d] sm:block" />
                 <span>
                   <AlertCircle className="-mt-0.5 mr-1.5 inline-block size-4 text-[#0b1f4d] sm:hidden" />
-                  <strong className="font-semibold text-[#0b1f4d]">PDF Görünürlük Bilgisi:</strong>{" "}
-                  <strong>Laboratuvar</strong>, <strong>Ödül &amp; Sertifika</strong> ve{" "}
-                  <strong>Otel &amp; Konaklama</strong> bölümleri yalnızca fotoğraf yüklendiğinde PDF sunumuna dahil edilir; fotoğraf yüklenmeyen bölümler PDF&apos;te gösterilmez.
+                  <strong className="font-semibold text-[#0b1f4d]">{mediaCopy.visibilityPrefix}</strong>{" "}
+                  {mediaCopy.visibilityBody}
                 </span>
               </div>
 
@@ -561,8 +635,8 @@ export function ClinicSettingsView({
                 [
                   {
                     kind: "logo" as const,
-                    title: "Logo",
-                    subtitle: "Kapak ve sayfa altlıkları",
+                    title: mediaCopy.logo[0],
+                    subtitle: mediaCopy.logo[1],
                     key: settings.logoKey,
                     inputId: logoInputId,
                     clear: () => handleFieldChange("logoKey", ""),
@@ -570,8 +644,8 @@ export function ClinicSettingsView({
                   },
                   {
                     kind: "cover" as const,
-                    title: "Kapak",
-                    subtitle: "1. Sayfa · PDF Kapak",
+                    title: mediaCopy.cover[0],
+                    subtitle: mediaCopy.cover[1],
                     key: settings.coverKey,
                     inputId: coverInputId,
                     clear: () => handleFieldChange("coverKey", ""),
@@ -579,8 +653,8 @@ export function ClinicSettingsView({
                   },
                   {
                     kind: "coordinator" as const,
-                    title: "Hasta Koordinatörü",
-                    subtitle: "3. Sayfa · Karşılama & Koordinatör",
+                    title: mediaCopy.coordinator[0],
+                    subtitle: mediaCopy.coordinator[1],
                     key: settings.coordinatorKey || "",
                     inputId: coordinatorInputId,
                     clear: () => handleFieldChange("coordinatorKey", ""),
@@ -588,8 +662,8 @@ export function ClinicSettingsView({
                   },
                   {
                     kind: "about" as const,
-                    title: "Klinik Tanıtım",
-                    subtitle: "4. Sayfa · Kliniğimiz",
+                    title: mediaCopy.about[0],
+                    subtitle: mediaCopy.about[1],
                     key: settings.aboutKey,
                     inputId: aboutInputId,
                     clear: () => handleFieldChange("aboutKey", ""),
@@ -597,8 +671,8 @@ export function ClinicSettingsView({
                   },
                   {
                     kind: "smileResult" as const,
-                    title: "Tedavi Sonucu",
-                    subtitle: "17. Sayfa · Gülüş Örneği",
+                    title: mediaCopy.smileResult[0],
+                    subtitle: mediaCopy.smileResult[1],
                     key: settings.smileResultKey || "",
                     inputId: smileResultInputId,
                     clear: () => handleFieldChange("smileResultKey", ""),
@@ -606,8 +680,8 @@ export function ClinicSettingsView({
                   },
                   {
                     kind: "lab" as const,
-                    title: "Laboratuvar",
-                    subtitle: "18. Sayfa · Yüklenmezse PDF'te gizlenir",
+                    title: mediaCopy.lab[0],
+                    subtitle: mediaCopy.lab[1],
                     key: settings.lab?.imageKey || "",
                     inputId: labInputId,
                     clear: () =>
@@ -621,8 +695,8 @@ export function ClinicSettingsView({
                   },
                   {
                     kind: "award" as const,
-                    title: "Ödül & Sertifika",
-                    subtitle: "21. Sayfa · Yüklenmezse PDF'te gizlenir",
+                    title: mediaCopy.award[0],
+                    subtitle: mediaCopy.award[1],
                     key: settings.awards?.badgeKeys?.[0] || "",
                     inputId: awardInputId,
                     clear: () =>
@@ -634,8 +708,8 @@ export function ClinicSettingsView({
                   },
                   {
                     kind: "hotel" as const,
-                    title: "Otel & Konaklama",
-                    subtitle: "22. Sayfa · Yüklenmezse PDF'te gizlenir",
+                    title: mediaCopy.hotel[0],
+                    subtitle: mediaCopy.hotel[1],
                     key: settings.hotel?.imageKey || "",
                     inputId: hotelInputId,
                     clear: () =>
@@ -659,11 +733,11 @@ export function ClinicSettingsView({
                     {item.key ? (
                       isBroken ? (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                          <AlertCircle className="size-3" /> Bulunamadı
+                          <AlertCircle className="size-3" /> {mediaCopy.notFound}
                         </span>
                       ) : (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                          <Check className="size-3" /> Hazır
+                          <Check className="size-3" /> {mediaCopy.ready}
                         </span>
                       )
                     ) : null}
@@ -684,7 +758,7 @@ export function ClinicSettingsView({
                       <div className="flex flex-col items-center gap-1.5 px-4 text-center">
                         <ImageIcon className="size-7 text-amber-400" strokeWidth={1.6} />
                         <span className="text-[11px] font-medium text-slate-500">
-                          Görsel depoda bulunamadı, tekrar yükleyin
+                          {mediaCopy.brokenHint}
                         </span>
                       </div>
                     ) : (
@@ -708,14 +782,14 @@ export function ClinicSettingsView({
                       ) : (
                         <Upload className="size-3.5" />
                       )}
-                      {item.key ? "Değiştir" : "Yükle"}
+                      {item.key ? mediaCopy.replace : mediaCopy.upload}
                     </label>
                     {item.key ? (
                       <button
                         type="button"
                         onClick={item.clear}
                         className="tp-icon-btn inline-flex size-10 items-center justify-center rounded-xl text-rose-500 ring-1 ring-rose-100 hover:bg-rose-50"
-                        title="Kaldır"
+                        title={mediaCopy.remove}
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -726,7 +800,8 @@ export function ClinicSettingsView({
               })}
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* 3. ŞABLON */}
           {activeTab === "template" && (

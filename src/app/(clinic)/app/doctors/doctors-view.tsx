@@ -608,7 +608,13 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
 
                   {!selectedDoctor.name.trim() ? (
                     <p className="text-xs text-amber-600">
-                      Bu hekimin kaydedilmesi için en azından hekim adını girin.
+                      {locale === "ru"
+                        ? "Введите хотя бы имя врача для сохранения."
+                        : locale === "en"
+                          ? "Enter at least the clinician's name to save."
+                          : locale === "ar"
+                            ? "أدخل اسم الطبيب على الأقل للحفظ."
+                            : "Bu hekimin kaydedilmesi için en azından hekim adını girin."}
                     </p>
                   ) : null}
 
@@ -619,7 +625,7 @@ export function DoctorsView({ initialSettings }: { initialSettings: ClinicSettin
                       className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-rose-50 px-4 text-xs font-bold text-rose-700 ring-1 ring-rose-200/70 transition hover:bg-rose-100/70"
                     >
                       <Trash2 className="size-4 shrink-0" />
-                      Hekimi Sil
+                      {locale === "ru" ? "Удалить врача" : locale === "en" ? "Delete Clinician" : locale === "ar" ? "حذف الطبيب" : "Hekimi Sil"}
                     </button>
                   </div>
                 </div>

@@ -17,6 +17,8 @@ import {
 import { AnatomicalToothSvg, FdiOdontogram, TOOTH_METADATA } from "./fdi-odontogram";
 import { XRayViewer } from "./xray-viewer";
 import type { ToothCondition } from "./types";
+import { STUDIO_UI_DICT } from "@/ui/i18n/dictionaries/studio-ui";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 
 export const CONDITION_CONFIG: Record<
   ToothCondition,
@@ -249,6 +251,10 @@ export function DiagnosisModule({
   patientName = "Ömer Yılmaz",
   isLocked = false,
 }: DiagnosisModuleProps) {
+  const { locale } = useUiLocale();
+  const ui = STUDIO_UI_DICT[locale];
+  const diag = ui.diagnosis;
+  const odo = ui.odontogram;
   const [selectedTeeth, setSelectedTeeth] = useState<string[]>([]);
   const [xrayOpen, setXrayOpen] = useState(Boolean(xrayUrl));
   const [xrayScrollTick, setXrayScrollTick] = useState(0);
@@ -335,7 +341,7 @@ export function DiagnosisModule({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[#0b1f4d]">
                 <Scan className="size-4" strokeWidth={1.9} />
-                <span className="text-sm font-semibold">Teşhis</span>
+                <span className="text-sm font-semibold">{diag.title}</span>
               </div>
             </div>
 
@@ -367,14 +373,14 @@ export function DiagnosisModule({
                     onClick={() => setSelectedTeeth([])}
                     className="ml-auto cursor-pointer text-[11px] font-medium text-slate-400 transition hover:text-rose-500"
                   >
-                    Temizle
+                    {locale === "ru" ? "Очистить" : locale === "en" ? "Clear" : locale === "ar" ? "مسح" : "Temizle"}
                   </button>
                 ) : null}
               </div>
             ) : (
               <div className="flex items-center gap-2 text-slate-400">
                 <Layers className="size-4" strokeWidth={1.8} />
-                <span className="text-xs font-medium">Diş seç</span>
+                <span className="text-xs font-medium">{diag.selectTooth}</span>
               </div>
             )}
 
@@ -407,7 +413,7 @@ export function DiagnosisModule({
                       <span className="flex items-center gap-1.5">
                         <span className={`size-1.5 shrink-0 rounded-full ${cfg.dotColor}`} />
                         <span className="truncate text-xs font-semibold text-[#0b1f4d]">
-                          {cfg.labelTr}
+                          {odo.conditionShort[btn.id] || odo.conditionFull[btn.id]}
                         </span>
                       </span>
                     </span>
@@ -425,7 +431,7 @@ export function DiagnosisModule({
               className="tp-btn tp-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0b1f4d] text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/20 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Check className="size-4" strokeWidth={2.4} />
-              Tamam
+              {diag.done}
             </button>
           </div>
         </div>
@@ -469,7 +475,7 @@ export function DiagnosisModule({
         open={xrayOpen}
         scrollTrigger={xrayScrollTick}
         icon={ImageIcon}
-        title="Röntgen"
+        title={diag.xray}
         accent={xrayOpen && !notesOpen}
         meta={
           xrayUrl ? (
@@ -494,7 +500,7 @@ export function DiagnosisModule({
             onClick={handleContinueToNotes}
             className="tp-btn tp-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0b1f4d] px-5 text-sm font-semibold text-white shadow-lg shadow-[#0b1f4d]/20 sm:w-auto"
           >
-            İlerle
+            {locale === "ru" ? "Далее" : locale === "en" ? "Continue" : locale === "ar" ? "متابعة" : "İlerle"}
             <ArrowRight className="size-4" strokeWidth={2.2} />
           </button>
         </div>
@@ -505,7 +511,7 @@ export function DiagnosisModule({
         open={notesOpen}
         scrollTrigger={notesScrollTick}
         icon={FileText}
-        title="Genel Notlar"
+        title={diag.generalNotes}
         accent={notesOpen}
         meta={
           generalNotes.trim() ? (
@@ -518,16 +524,17 @@ export function DiagnosisModule({
           {/* Notes — only tooth status summary */}
           <div className="space-y-3 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-400">Özet</span>
+              <span className="text-xs font-medium text-slate-400">
+                {locale === "ru" ? "Сводка" : locale === "en" ? "Summary" : locale === "ar" ? "ملخص" : "Özet"}
+              </span>
               <button
                 type="button"
                 disabled={isLocked}
                 onClick={handleGenerateSoftSummary}
                 className="tp-btn inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#0b1f4d] transition hover:bg-slate-50 disabled:opacity-40"
-                title="Diş durumlarından özet oluştur"
               >
                 <Sparkles className="size-3.5 text-slate-400" strokeWidth={1.8} />
-                Yenile
+                {locale === "ru" ? "Обновить" : locale === "en" ? "Refresh" : locale === "ar" ? "تحديث" : "Yenile"}
               </button>
             </div>
 
@@ -536,7 +543,7 @@ export function DiagnosisModule({
               disabled={isLocked}
               value={generalNotes}
               onChange={(e) => setGeneralNotes(e.target.value)}
-              placeholder="Örn: Üst: Kanal 23, 24, 25 · Alt: Kuron 31, 32, 41"
+              placeholder={diag.notesPlaceholder}
               className="w-full resize-none rounded-2xl border-0 bg-slate-50/80 px-3.5 py-3 text-sm leading-relaxed text-[#0b1f4d] placeholder:text-slate-300 outline-hidden transition focus:bg-slate-50 focus:ring-1 focus:ring-[#0b1f4d]/15"
             />
           </div>
@@ -545,8 +552,8 @@ export function DiagnosisModule({
           <div className="space-y-5 lg:col-span-7">
             {(
               [
-                { key: "upper" as const, title: "Üst", findings: upperFindings },
-                { key: "lower" as const, title: "Alt", findings: lowerFindings },
+                { key: "upper" as const, title: diag.upperPrefix, findings: upperFindings },
+                { key: "lower" as const, title: diag.lowerPrefix, findings: lowerFindings },
               ] as const
             ).map((jaw) => (
               <div key={jaw.key} className="space-y-2.5">
@@ -570,7 +577,7 @@ export function DiagnosisModule({
                       title="Tüm teşhisleri sıfırla"
                     >
                       <RotateCcw className="size-3.5" strokeWidth={2} />
-                      Sıfırla
+                      {locale === "ru" ? "Сбросить" : locale === "en" ? "Reset" : locale === "ar" ? "إعادة تعيين" : "Sıfırla"}
                     </button>
                   ) : null}
                 </div>
@@ -578,12 +585,15 @@ export function DiagnosisModule({
                 {jaw.findings.length === 0 ? (
                   <div className="flex items-center gap-1.5 text-emerald-500">
                     <CheckCircle2 className="size-3.5" strokeWidth={2} />
-                    <span className="text-xs font-medium">Temiz</span>
+                    <span className="text-xs font-medium">
+                      {locale === "ru" ? "Чисто" : locale === "en" ? "Clear" : locale === "ar" ? "سليم" : "Temiz"}
+                    </span>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {groupFindingsByCondition(jaw.findings).map(({ cond, teeth }) => {
                       const cfg = CONDITION_CONFIG[cond] || CONDITION_CONFIG.intact;
+                      const condLabel = odo.conditionShort[cond] || odo.conditionFull[cond];
                       return (
                         <div
                           key={cond}
@@ -593,11 +603,11 @@ export function DiagnosisModule({
                             type="button"
                             onClick={() => setSelectedTeeth(teeth)}
                             className="inline-flex cursor-pointer items-center gap-1.5"
-                            title={`${cfg.labelTr}: ${teeth.join(", ")}`}
+                            title={`${condLabel}: ${teeth.join(", ")}`}
                           >
                             <span className={`size-1.5 shrink-0 rounded-full ${cfg.dotColor}`} />
                             <span className="text-xs font-semibold text-[#0b1f4d]">
-                              {cfg.labelTr}
+                              {condLabel}
                             </span>
                             <span className="font-mono text-xs font-medium tabular-nums text-slate-500">
                               {teeth.join(", ")}

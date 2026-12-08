@@ -2,6 +2,8 @@
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
+import type { Locale } from "@/shared/locale";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import {
   Activity,
   AlertCircle,
@@ -190,6 +192,91 @@ function InteractiveSlider({
   );
 }
 
+const XRAY_COPY: Record<
+  Locale,
+  {
+    xray: string;
+    processing: string;
+    file: string;
+    sample: string;
+    sampleOpg: string;
+    filter: string;
+    reset: string;
+    natural: string;
+    bone: string;
+    endo: string;
+    negative: string;
+    zoom: string;
+    brightness: string;
+    contrast: string;
+  }
+> = {
+  tr: {
+    xray: "Röntgen",
+    processing: "İşleniyor...",
+    file: "Dosya",
+    sample: "Örnek",
+    sampleOpg: "Örnek OPG",
+    filter: "Filtre",
+    reset: "Sıfırla",
+    natural: "Doğal",
+    bone: "Kemik",
+    endo: "Endo",
+    negative: "Negatif",
+    zoom: "Zoom",
+    brightness: "Parlaklık",
+    contrast: "Kontrast",
+  },
+  en: {
+    xray: "X-Ray",
+    processing: "Processing...",
+    file: "File",
+    sample: "Sample",
+    sampleOpg: "Sample OPG",
+    filter: "Filter",
+    reset: "Reset",
+    natural: "Natural",
+    bone: "Bone",
+    endo: "Endo",
+    negative: "Negative",
+    zoom: "Zoom",
+    brightness: "Brightness",
+    contrast: "Contrast",
+  },
+  ru: {
+    xray: "Рентген",
+    processing: "Обработка...",
+    file: "Файл",
+    sample: "Образец",
+    sampleOpg: "Образец ОПТГ",
+    filter: "Фильтр",
+    reset: "Сбросить",
+    natural: "Обычный",
+    bone: "Кость",
+    endo: "Эндо",
+    negative: "Негатив",
+    zoom: "Масштаб",
+    brightness: "Яркость",
+    contrast: "Контраст",
+  },
+  ar: {
+    xray: "الأشعة",
+    processing: "جارٍ المعالجة...",
+    file: "ملف",
+    sample: "نموذج",
+    sampleOpg: "نموذج OPG",
+    filter: "فلتر",
+    reset: "إعادة تعيين",
+    natural: "طبيعي",
+    bone: "عظم",
+    endo: "عصب",
+    negative: "سلبي",
+    zoom: "تكبير",
+    brightness: "السطوع",
+    contrast: "التباين",
+  },
+};
+
 export function XRayViewer({
   initialImageUrl,
   onImageChange,
@@ -198,6 +285,8 @@ export function XRayViewer({
   isLocked = false,
   patientName = "Ömer Yılmaz",
 }: XRayViewerProps) {
+  const { locale: uiLocale } = useUiLocale();
+  const xc = XRAY_COPY[uiLocale] ?? XRAY_COPY.tr;
   // Initialize filmList: ONLY include if a real image URL is provided (not broken sample or empty)
   const buildInitialFilms = useCallback((imgUrl?: string): FilmItem[] => {
     if (imgUrl && !imgUrl.includes("xray-sample.jpg")) {
@@ -659,7 +748,7 @@ export function XRayViewer({
       <div className="mb-4 flex items-center gap-2 text-[#0b1f4d]">
         <ImageIcon className="size-4" strokeWidth={1.8} />
         <span className="text-sm font-semibold">
-          {isBusy ? busyLabel || "İşleniyor..." : "Röntgen"}
+          {isBusy ? busyLabel || xc.processing : xc.xray}
         </span>
       </div>
 
@@ -679,7 +768,7 @@ export function XRayViewer({
             ) : (
               <UploadCloud className="size-4" strokeWidth={1.9} />
             )}
-            Dosya
+            {xc.file}
           </button>
         )}
 
@@ -691,10 +780,10 @@ export function XRayViewer({
             handleLoadSampleOpg();
           }}
           className="tp-btn inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0b1f4d] ring-1 ring-slate-900/[0.06] hover:bg-slate-50 disabled:opacity-60"
-          title="Örnek OPG"
+          title={xc.sampleOpg}
         >
           <ImageIcon className="size-4 text-slate-400" strokeWidth={1.8} />
-          Örnek
+          {xc.sample}
         </button>
       </div>
 
@@ -900,14 +989,14 @@ export function XRayViewer({
             <div className="flex items-center justify-between pb-3 border-b border-slate-200/70">
               <div className="flex items-center gap-2 text-[#0b1f4d]">
                 <Sliders className="size-4" strokeWidth={1.9} />
-                <span className="text-sm font-semibold">Filtre</span>
+                <span className="text-sm font-semibold">{xc.filter}</span>
               </div>
               <button
                 type="button"
                 onClick={handleReset}
                 className="tp-icon-btn inline-flex size-8 items-center justify-center rounded-xl text-slate-400 hover:bg-white hover:text-[#0b1f4d]"
-                title="Sıfırla"
-                aria-label="Sıfırla"
+                title={xc.reset}
+                aria-label={xc.reset}
               >
                 <RefreshCw className="size-3.5" strokeWidth={2} />
               </button>
@@ -916,10 +1005,10 @@ export function XRayViewer({
             {/* Soft icon-led presets */}
             <div className="grid grid-cols-2 gap-1.5">
               {[
-                { id: "standard" as const, label: "Doğal", icon: ImageIcon },
-                { id: "bone" as const, label: "Kemik", icon: Activity },
-                { id: "endo" as const, label: "Endo", icon: ZoomIn },
-                { id: "invert" as const, label: "Negatif", icon: Eye },
+                { id: "standard" as const, label: xc.natural, icon: ImageIcon },
+                { id: "bone" as const, label: xc.bone, icon: Activity },
+                { id: "endo" as const, label: xc.endo, icon: ZoomIn },
+                { id: "invert" as const, label: xc.negative, icon: Eye },
               ].map((item) => {
                   const isActive = activePreset === item.id;
                   const Icon = item.icon;
@@ -944,7 +1033,7 @@ export function XRayViewer({
 
             <div className="space-y-3.5 border-t border-slate-200/70 pt-2">
               <InteractiveSlider
-                label="Zoom"
+                label={xc.zoom}
                 icon={<ZoomIn className="size-3.5 text-slate-400" />}
                 value={settings.zoom}
                 min={100}
@@ -954,7 +1043,7 @@ export function XRayViewer({
                 onChange={(val) => setSettings((prev) => ({ ...prev, zoom: val }))}
               />
               <InteractiveSlider
-                label="Parlaklık"
+                label={xc.brightness}
                 icon={<Eye className="size-3.5 text-slate-400" />}
                 value={settings.brightness}
                 min={50}
@@ -967,7 +1056,7 @@ export function XRayViewer({
                 }}
               />
               <InteractiveSlider
-                label="Kontrast"
+                label={xc.contrast}
                 icon={<Activity className="size-3.5 text-slate-400" />}
                 value={settings.contrast}
                 min={50}

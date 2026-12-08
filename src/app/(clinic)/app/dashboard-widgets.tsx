@@ -32,10 +32,25 @@ import {
 import { PANEL_DICT } from "@/ui/i18n/dictionaries/panel";
 import { PANEL_VIEWS_DICT } from "@/ui/i18n/dictionaries/panel-views";
 import { useUiLocale } from "@/ui/i18n/locale-provider";
+import type { Locale } from "@/shared/locale";
 
-function formatMinor(minor: number, currency: string): string {
+const EXPIRED_LABEL: Record<Locale, string> = {
+  tr: "Süresi Doldu",
+  en: "Expired",
+  ru: "Истёк",
+  ar: "منتهي",
+};
+
+const DAYS_UNIT: Record<Locale, string> = {
+  tr: "gün",
+  en: "days",
+  ru: "дн.",
+  ar: "يوم",
+};
+
+function formatMinor(minor: number, currency: string, intlLocale = "tr-TR"): string {
   try {
-    return new Intl.NumberFormat("tr-TR", {
+    return new Intl.NumberFormat(intlLocale, {
       style: "currency",
       currency,
       minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
@@ -149,11 +164,11 @@ export function PlansCard({
   const active = isSubscriptionActive(subscription);
   const statusText = !active
     ? subscription.status !== "active" && subscription.status !== "trialing"
-      ? statusLabel(subscription.status)
-      : "Süresi Doldu"
+      ? statusLabel(subscription.status, locale)
+      : EXPIRED_LABEL[locale]
     : isFree
       ? d.noPackageBadge
-      : statusLabel(subscription.status);
+      : statusLabel(subscription.status, locale);
   const displayUsed = usage.unlimited
     ? usage.used
     : usage.quota === 0
@@ -395,7 +410,7 @@ export function PlansCard({
               {!isFree && (
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   <Clock className="size-3.5" strokeWidth={2} />
-                  <span data-testid="plan-days">{Math.max(0, subscription.daysRemaining)} gün</span>
+                  <span data-testid="plan-days">{Math.max(0, subscription.daysRemaining)} {DAYS_UNIT[locale]}</span>
                 </span>
               )}
             </div>

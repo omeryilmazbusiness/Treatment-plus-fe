@@ -17,6 +17,8 @@ import {
 
 import type { ClinicDoctor, Locale } from "@/modules/clinic/domain/clinic";
 import { TEMPLATE_META, type TemplateId } from "@/ui/pdf-templates";
+import { STUDIO_UI_DICT } from "@/ui/i18n/dictionaries/studio-ui";
+import { useUiLocale } from "@/ui/i18n/locale-provider";
 import { normalizeTurkishText } from "./types";
 
 const LOCALE_OPTIONS: { code: Locale; label: string }[] = [
@@ -133,6 +135,8 @@ export function PlanSettingsModule({
   onCurrencyChange,
   isLocked = false,
 }: PlanSettingsModuleProps) {
+  const { locale: uiLocale } = useUiLocale();
+  const docCopy = STUDIO_UI_DICT[uiLocale].document;
   const [openSection, setOpenSection] = useState<"locale" | "currency" | "theme" | null>(null);
   const [doctorQuery, setDoctorQuery] = useState("");
 
@@ -179,7 +183,7 @@ export function PlanSettingsModule({
         <aside className="flex flex-col border-b border-slate-100 bg-slate-50/40 p-4 lg:border-b-0 lg:border-r lg:p-5">
           <div className="mb-3 flex items-center justify-between gap-2 px-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Sorumlu Hekimler ({doctors.length})
+              {docCopy.responsibleDoctors(doctors.length)}
             </p>
             {selectedDoctors.length > 0 ? (
               <span className="rounded-full bg-[#0b1f4d]/8 px-2 py-0.5 text-[10px] font-bold text-[#0b1f4d]">
@@ -213,7 +217,7 @@ export function PlanSettingsModule({
 
           {doctors.length === 0 ? (
             <p className="rounded-2xl bg-white px-3.5 py-3 text-xs text-slate-400 ring-1 ring-slate-900/[0.05]">
-              Kayıtlı hekim bulunmuyor.
+              {docCopy.noDoctors}
             </p>
           ) : filteredDoctors.length === 0 ? (
             <p className="rounded-2xl bg-white px-3.5 py-3 text-center text-xs text-slate-400 ring-1 ring-slate-900/[0.05]">
@@ -312,9 +316,9 @@ export function PlanSettingsModule({
               <SlidersHorizontal className="size-4" strokeWidth={2} />
             </span>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[#0b1f4d]">Belge Ayarları</h2>
+              <h2 className="text-sm font-bold text-[#0b1f4d]">{docCopy.documentSettings}</h2>
               <p className="text-xs text-slate-400">
-                Yalnızca bu planın PDF ve web sunumuna yansır
+                {docCopy.documentSettingsHint}
               </p>
             </div>
           </div>
@@ -322,7 +326,7 @@ export function PlanSettingsModule({
           {isLocked ? (
             <div className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200/80">
               <Lock className="size-3.5 shrink-0" />
-              <span>Belge kilitli; düzenlemek için kilidi açın.</span>
+              <span>{docCopy.documentLockedHint}</span>
             </div>
           ) : null}
 
@@ -331,7 +335,7 @@ export function PlanSettingsModule({
             <CollapsibleSetting
               open={openSection === "locale"}
               icon={Globe}
-              title="Belge Dili"
+              title={docCopy.documentLanguage}
               valueLabel={activeLocaleLabel}
               onToggle={() => toggleSection("locale")}
             >
@@ -358,7 +362,7 @@ export function PlanSettingsModule({
             <CollapsibleSetting
               open={openSection === "currency"}
               icon={Coins}
-              title="Para Birimi"
+              title={docCopy.currency}
               valueLabel={activeCurrencyLabel}
               onToggle={() => toggleSection("currency")}
             >
@@ -385,7 +389,7 @@ export function PlanSettingsModule({
             <CollapsibleSetting
               open={openSection === "theme"}
               icon={Layers}
-              title="Tema"
+              title={docCopy.theme}
               valueLabel={activeTemplateName}
               onToggle={() => toggleSection("theme")}
             >
