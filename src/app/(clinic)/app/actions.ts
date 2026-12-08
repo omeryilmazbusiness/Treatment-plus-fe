@@ -264,6 +264,16 @@ export async function updateClinicSettingsAction(
     return { success: true, data: updated };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Ayarlar kaydedilemedi";
+    if (
+      msg.includes("clinic_name_taken") ||
+      msg.toLowerCase().includes("clinic name is already registered")
+    ) {
+      return {
+        success: false,
+        error:
+          "Bu klinik adı başka bir hesap tarafından kullanılıyor. Lütfen farklı bir klinik adı giriniz.",
+      };
+    }
     return { success: false, error: msg };
   }
 }

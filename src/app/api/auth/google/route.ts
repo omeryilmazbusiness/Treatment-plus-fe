@@ -16,6 +16,7 @@ interface GoogleAuthRequestBody {
   credential?: string;
   id_token?: string;
   token?: string;
+  clinic_name?: string;
   locale?: string;
   terms_accepted?: boolean;
   terms_version?: string;
@@ -100,6 +101,7 @@ export async function POST(request: NextRequest) {
       headers: auditHeaders,
       body: {
         credential,
+        clinic_name: body.clinic_name ?? "",
         locale: uiLocale,
         terms_accepted: Boolean(body.terms_accepted),
         terms_version: body.terms_version ?? "",
@@ -157,8 +159,21 @@ export async function POST(request: NextRequest) {
       );
     }
     if (
+      rawMsg.includes("clinic_name_taken") ||
+      rawMsg.toLowerCase().includes("clinic name is already registered")
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Bu klinik adı başka bir hesap tarafından kullanılıyor. Lütfen farklı bir klinik adı giriniz.",
+        },
+        { status: 409 }
+      );
+    }
+    if (
       rawMsg.includes("invalid_google_token") ||
-      rawMsg.includes("unauthenticated")
+      rawMsg.includes("unauthenticated") ||
+      rawMsg.toLowerCase().includes("invalid or expired google id token")
     ) {
       return NextResponse.json(
         {

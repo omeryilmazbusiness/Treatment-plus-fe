@@ -140,6 +140,16 @@ export async function registerClinicAction(
     revalidatePath("/app", "layout");
   } catch (err: unknown) {
     const rawMsg = err instanceof Error ? err.message : "";
+    if (
+      rawMsg.includes("clinic_name_taken") ||
+      rawMsg.toLowerCase().includes("clinic name is already registered")
+    ) {
+      return {
+        error:
+          "Bu klinik adı başka bir hesap tarafından kullanılıyor. Lütfen farklı bir klinik adı giriniz.",
+        fields,
+      };
+    }
     if (rawMsg.includes("email_taken") || rawMsg.includes("already")) {
       return {
         error: "Bu e-posta adresi ile kayıtlı bir klinik zaten mevcut.",
