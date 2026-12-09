@@ -406,7 +406,7 @@ export function resolveBookletConfig(data: PdfPlanData): BookletPageConfig {
   if (treatmentGuides.length > 0) totalPages += 1;
   if (showLab) totalPages += 1;
   if (showAwards) totalPages += 2;
-  if (showHotel) totalPages += 2;
+  if (showHotel) totalPages += 1;
 
   return {
     showVisit1,

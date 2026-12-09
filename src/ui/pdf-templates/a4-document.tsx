@@ -32,7 +32,6 @@ import {
   Booklet24Page20Awards,
   Booklet24Page21Trophy,
   Booklet24Page22Hotel,
-  Booklet24Page23Residence,
   Booklet24Page24BackCover,
 } from "./pages24";
 
@@ -167,7 +166,6 @@ export function A4Document({
       ...(booklet.showHotel
         ? [
             <Booklet24Page22Hotel key="p24-22" data={normalizedData} palette={palette} />,
-            <Booklet24Page23Residence key="p24-23" data={normalizedData} palette={palette} />,
           ]
         : []),
       <Booklet24Page24BackCover key="p24-24" data={normalizedData} palette={palette} />,

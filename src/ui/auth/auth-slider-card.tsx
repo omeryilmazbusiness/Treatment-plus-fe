@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -24,10 +24,7 @@ import {
   X,
 } from "lucide-react";
 
-import {
-  loginClinicAction,
-  type LoginActionState,
-} from "@/app/login/actions";
+import { type LoginActionState } from "@/app/login/actions";
 import {
   registerClinicAction,
   type RegisterActionState,
@@ -142,7 +139,6 @@ export function AuthSliderCard({
   initialMode = "login",
   googleClientId,
 }: AuthSliderCardProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const { locale } = useUiLocale();
   const dict = AUTH_DICT[locale];
@@ -277,29 +273,55 @@ export function AuthSliderCard({
   }, [locale]);
 
   const [loginState, loginFormAction, isLoginPending] = useActionState(
-    async (prevState: LoginActionState, formData: FormData) => {
-      const result = await loginClinicAction(prevState, formData);
-      if (!result.error) {
-        router.replace(result.redirectTo || "/app");
-        router.refresh();
-      } else {
-        setLoginBannerError(result.error);
+    async (_prevState: LoginActionState, formData: FormData): Promise<LoginActionState> => {
+      const email = String(formData.get("email") ?? "").trim();
+      const password = String(formData.get("password") ?? "");
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          redirectTo?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.ok) {
+          const message =
+            data.error ||
+            "Giriş sırasında bir hata oluştu. Lütfen tekrar deneyin.";
+          setLoginBannerError(message);
+          return { error: message, fields: { email, password } };
+        }
+        window.location.assign(data.redirectTo || "/app");
+        return { error: undefined, redirectTo: data.redirectTo || "/app" };
+      } catch {
+        const message =
+          "Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.";
+        setLoginBannerError(message);
+        return { error: message, fields: { email, password } };
       }
-      return result;
     },
     initialLoginState
   );
 
   const [registerState, registerFormAction, isRegisterPending] = useActionState(
-    async (prevState: RegisterActionState, formData: FormData) => {
-      const result = await registerClinicAction(prevState, formData);
-      if (!result.error) {
-        router.replace("/setup");
-        router.refresh();
-      } else {
-        setRegisterBannerError(result.error);
+    async (prevState: RegisterActionState, formData: FormData): Promise<RegisterActionState> => {
+      try {
+        const result = await registerClinicAction(prevState, formData);
+        if (!result.error) {
+          window.location.assign("/setup");
+        } else {
+          setRegisterBannerError(result.error);
+        }
+        return result;
+      } catch {
+        const message =
+          "Bağlantı veya sayfa sürümü yenilendi. Lütfen sayfayı yenileyip tekrar deneyin.";
+        setRegisterBannerError(message);
+        return { error: message };
       }
-      return result;
     },
     initialRegisterState
   );

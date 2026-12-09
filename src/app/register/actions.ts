@@ -42,7 +42,6 @@ export async function registerClinicAction(
   const termsAccepted = formData.get("termsAccepted") === "true";
   const termsVersion = ((formData.get("termsVersion") as string) || "").trim();
   const rawLocale = ((formData.get("termsLocale") as string) || "").trim();
-  const uiLocale: Locale = isLocale(rawLocale) ? rawLocale : await readUiLocale();
 
   const fields: RegisterActionFields = {
     name,
@@ -69,9 +68,9 @@ export async function registerClinicAction(
   const resolvedName = name.length >= 2 ? name : "Yeni Klinik";
   const resolvedSignerName = signerName || "Yetkili Hekim";
 
-  const runtime = getRuntime();
-
   try {
+    const uiLocale: Locale = isLocale(rawLocale) ? rawLocale : await readUiLocale();
+    const runtime = getRuntime();
     const prevSession = await readRawSession(runtime.config);
     if (prevSession?.refreshToken) {
       try {

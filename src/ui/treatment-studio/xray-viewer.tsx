@@ -192,14 +192,49 @@ function InteractiveSlider({
   );
 }
 
+function XRayFilmIcon({ className = "size-9" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect
+        x="6"
+        y="8"
+        width="36"
+        height="32"
+        rx="5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M11 15v-2a1 1 0 0 1 1-1h2M37 15v-2a1 1 0 0 0-1-1h-2M11 33v2a1 1 0 0 0 1 1h2M37 33v2a1 1 0 0 1-1 1h-2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      <path
+        d="M20.5 16C18.2 16 17 17.8 17 20.2C17 22.8 18.2 24.4 18.8 27.2C19.2 29.2 19.6 31.5 20.6 31.5C21.6 31.5 22.3 27.8 24 27.8C25.7 27.8 26.4 31.5 27.4 31.5C28.4 31.5 28.8 29.2 29.2 27.2C29.8 24.4 31 22.8 31 20.2C31 17.8 29.8 16 27.5 16C26.1 16 25.1 16.8 24 16.8C22.9 16.8 21.9 16 20.5 16Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 const XRAY_COPY: Record<
   Locale,
   {
-    xray: string;
+    uploadTitle: string;
+    uploadHint: string;
+    uploadButton: string;
+    noXray: string;
     processing: string;
-    file: string;
-    sample: string;
-    sampleOpg: string;
     filter: string;
     reset: string;
     natural: string;
@@ -212,11 +247,11 @@ const XRAY_COPY: Record<
   }
 > = {
   tr: {
-    xray: "Röntgen",
+    uploadTitle: "Röntgen Görüntüsü Yükleyin",
+    uploadHint: "Panoramik röntgen (OPG) görüntüsünü buraya sürükleyip bırakın veya cihazınızdan seçin",
+    uploadButton: "Röntgen Yükle",
+    noXray: "Röntgen yüklenmedi",
     processing: "İşleniyor...",
-    file: "Dosya",
-    sample: "Örnek",
-    sampleOpg: "Örnek OPG",
     filter: "Filtre",
     reset: "Sıfırla",
     natural: "Doğal",
@@ -228,11 +263,11 @@ const XRAY_COPY: Record<
     contrast: "Kontrast",
   },
   en: {
-    xray: "X-Ray",
+    uploadTitle: "Upload X-Ray Image",
+    uploadHint: "Drag and drop a panoramic X-ray (OPG) here, or select one from your device",
+    uploadButton: "Upload X-Ray",
+    noXray: "No X-ray uploaded",
     processing: "Processing...",
-    file: "File",
-    sample: "Sample",
-    sampleOpg: "Sample OPG",
     filter: "Filter",
     reset: "Reset",
     natural: "Natural",
@@ -244,11 +279,11 @@ const XRAY_COPY: Record<
     contrast: "Contrast",
   },
   ru: {
-    xray: "Рентген",
+    uploadTitle: "Загрузите рентген-снимок",
+    uploadHint: "Перетащите панорамный снимок (ОПТГ) сюда или выберите файл на устройстве",
+    uploadButton: "Загрузить рентген",
+    noXray: "Рентген не загружен",
     processing: "Обработка...",
-    file: "Файл",
-    sample: "Образец",
-    sampleOpg: "Образец ОПТГ",
     filter: "Фильтр",
     reset: "Сбросить",
     natural: "Обычный",
@@ -260,11 +295,11 @@ const XRAY_COPY: Record<
     contrast: "Контраст",
   },
   ar: {
-    xray: "الأشعة",
+    uploadTitle: "ارفع صورة الأشعة",
+    uploadHint: "اسحب صورة الأشعة البانورامية (OPG) وأفلتها هنا أو اخترها من جهازك",
+    uploadButton: "رفع الأشعة",
+    noXray: "لم يتم رفع صورة أشعة",
     processing: "جارٍ المعالجة...",
-    file: "ملف",
-    sample: "نموذج",
-    sampleOpg: "نموذج OPG",
     filter: "فلتر",
     reset: "إعادة تعيين",
     natural: "طبيعي",
@@ -407,27 +442,6 @@ export function XRayViewer({
     setActiveFilmIndex(nextIndex);
     const nextFilm = updated[nextIndex];
     onImageChange?.(nextFilm ? nextFilm.url : "");
-    handleReset();
-  };
-
-  // Load sample OPG when user clicks the demo button in empty state
-  const handleLoadSampleOpg = () => {
-    setUploadError(null);
-    const sampleFilm: FilmItem = {
-      id: "sample-opg",
-      name: "Örnek Panoramik Röntgen (OPG)",
-      type: "Anatomik OPG",
-      url: DEFAULT_PANORAMIC_XRAY_SVG,
-      date: "Örnek",
-      details: "72 kVp • 12 mA • 1:1",
-      isUserUploaded: false,
-    };
-    setFilmList([sampleFilm]);
-    setActiveFilmIndex(0);
-    // Do not overwrite persisted S3 xray state with static sample asset
-    if (!onUploadFile) {
-      onImageChange?.(sampleFilm.url);
-    }
     handleReset();
   };
 
@@ -729,73 +743,81 @@ export function XRayViewer({
       onClick={() => {
         if (!isLocked && !isBusy) fileInputRef.current?.click();
       }}
-      className={`relative flex h-full min-h-[260px] w-full flex-1 select-none flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all group sm:min-h-[340px] md:min-h-[500px] ${
+      className={`relative flex h-full min-h-[260px] w-full flex-1 select-none flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-6 text-center transition-all group sm:min-h-[340px] md:min-h-[500px] ${
         isLocked || isBusy ? "cursor-default opacity-80" : "cursor-pointer"
       } ${
         isDragOver
           ? "border-slate-800 bg-slate-100 shadow-md scale-[0.99]"
-          : "border-slate-300 hover:border-slate-600 bg-slate-50/70 hover:bg-slate-100/70"
+          : "border-slate-300 hover:border-slate-600 bg-slate-50/80 hover:bg-slate-100/80"
       }`}
     >
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-[#0b1f4d] text-white shadow-md shadow-[#0b1f4d]/25 transition group-hover:scale-105">
-        {isBusy ? (
-          <Loader2 className="size-6 animate-spin" strokeWidth={1.8} />
-        ) : (
-          <UploadCloud className="size-6" strokeWidth={1.8} />
-        )}
-      </div>
-
-      <div className="mb-4 flex items-center gap-2 text-[#0b1f4d]">
-        <ImageIcon className="size-4" strokeWidth={1.8} />
-        <span className="text-sm font-semibold">
-          {isBusy ? busyLabel || xc.processing : xc.xray}
-        </span>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-2.5">
-        {!isLocked && (
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={(e) => {
-              e.stopPropagation();
-              fileInputRef.current?.click();
-            }}
-            className="tp-btn tp-btn-primary inline-flex items-center gap-2 rounded-xl bg-[#0b1f4d] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#0b1f4d]/20 disabled:opacity-60"
-          >
-            {isBusy ? (
-              <Loader2 className="size-4 animate-spin" strokeWidth={1.9} />
-            ) : (
-              <UploadCloud className="size-4" strokeWidth={1.9} />
-            )}
-            {xc.file}
-          </button>
-        )}
-
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={(e) => {
-            e.stopPropagation();
-            handleLoadSampleOpg();
-          }}
-          className="tp-btn inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0b1f4d] ring-1 ring-slate-900/[0.06] hover:bg-slate-50 disabled:opacity-60"
-          title={xc.sampleOpg}
-        >
-          <ImageIcon className="size-4 text-slate-400" strokeWidth={1.8} />
-          {xc.sample}
-        </button>
-      </div>
-
-      {uploadError && (
+      {/* Subtle panoramic X-ray background watermark */}
+      <div className="pointer-events-none absolute inset-0 z-0 select-none overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={DEFAULT_PANORAMIC_XRAY_SVG}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover object-center opacity-[0.14] grayscale transition-opacity duration-300 group-hover:opacity-[0.19]"
+        />
         <div
-          onClick={(e) => e.stopPropagation()}
-          className="mt-4 inline-flex max-w-md items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700"
-        >
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{uploadError}</span>
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.86)_0%,rgba(248,250,252,0.55)_58%,rgba(248,250,252,0.35)_100%)]"
+        />
+      </div>
+
+      <div className="relative z-10 flex flex-col items-center">
+        <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-white/95 text-[#0b1f4d]/80 ring-1 ring-slate-200/80 shadow-xs backdrop-blur-[2px] transition group-hover:text-[#0b1f4d]">
+          {isBusy ? (
+            <Loader2 className="size-7 animate-spin text-[#0b1f4d]" strokeWidth={1.8} />
+          ) : (
+            <XRayFilmIcon className="size-9" />
+          )}
         </div>
-      )}
+
+        <h3 className="text-base font-semibold text-[#0b1f4d]">
+          {isBusy ? busyLabel || xc.processing : isLocked ? xc.noXray : xc.uploadTitle}
+        </h3>
+
+        {!isLocked && (
+          <>
+            <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-600">
+              {xc.uploadHint}
+            </p>
+
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={(e) => {
+                e.stopPropagation();
+                fileInputRef.current?.click();
+              }}
+              className="tp-btn tp-btn-primary mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0b1f4d] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#0b1f4d]/20 disabled:opacity-60"
+            >
+              {isBusy ? (
+                <Loader2 className="size-4 animate-spin" strokeWidth={1.9} />
+              ) : (
+                <UploadCloud className="size-4" strokeWidth={1.9} />
+              )}
+              {xc.uploadButton}
+            </button>
+
+            <span className="mt-2.5 text-[11px] font-medium text-slate-500">
+              JPG, PNG, WEBP
+            </span>
+          </>
+        )}
+
+        {uploadError && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="mt-4 inline-flex max-w-md items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700"
+          >
+            <AlertCircle className="size-4 shrink-0" />
+            <span>{uploadError}</span>
+          </div>
+        )}
+      </div>
     </div>
   );
 

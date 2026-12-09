@@ -172,6 +172,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // /login veya /register POST/Server Action isteklerinde eski oturumu yenilemeye çalışma;
+  // aksi halde eski çerez yenilemesi yeni giriş oturumuyla çakışabilir.
+  if (isAuthPage && isServerAction) {
+    return NextResponse.next();
+  }
+
   let activeSession: CookieSession | null = session;
   let refreshedEncoded: string | null = null;
 

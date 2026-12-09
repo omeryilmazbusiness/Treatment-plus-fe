@@ -91,8 +91,8 @@ export async function loginClinicAction(
     return { error: "Lütfen şifrenizi giriniz.", fields };
   }
 
-  const runtime = getRuntime();
   try {
+    const runtime = getRuntime();
     const prevSession = await readRawSession(runtime.config);
     if (prevSession?.refreshToken) {
       try {

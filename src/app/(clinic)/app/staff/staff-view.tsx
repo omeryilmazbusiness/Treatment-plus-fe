@@ -14,7 +14,6 @@ import {
   UserCheck,
   UserMinus,
   UserPlus,
-  Users,
   X,
 } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -91,7 +90,7 @@ const STAFF_COPY: Record<
     addBtnShort: "Ekle",
     infoTitle: "Çalışan Hesapları ve Yetki Kapsamı",
     infoBody: (max) =>
-      `Kliniğiniz için en fazla ${max} farklı çalışan hesabı oluşturabilirsiniz. Çalışanlar aynı kliniğin tedavi planlarını oluşturabilir, düzenleyebilir ve paylaşabilir. Klinik ayarları, hekimler, fiyat listesi, abonelik paketleri ve çalışan yönetimi yalnızca klinik sahibine açıktır.`,
+      `En fazla ${max} çalışan ekleyebilirsiniz. Çalışanlar yalnızca tedavi planlarını yönetebilir; klinik ayarları sadece size açıktır.`,
     emptyTitle: "Henüz çalışan hesabı eklenmemiş",
     emptyBody: (max) =>
       `Ekibinizdeki hekim veya koordinatörler için en fazla ${max} ayrı kullanıcı hesabı oluşturarak tedavi planlarını birlikte yönetebilirsiniz.`,
@@ -115,15 +114,15 @@ const STAFF_COPY: Record<
     titleLabel: "Görev / Unvan (Opsiyonel)",
     titlePlaceholder: "Örn. Hasta Koordinatörü, Diş Hekimi",
     passwordLabel: "Geçici Şifre *",
-    generatePwd: "Yeni Şifre Üret",
+    generatePwd: "Şifre Üret",
     copyPwd: "Şifreyi Kopyala",
     passwordHint: "En az 8 karakter. Oluşturduktan sonra bu şifreyi çalışanınızla paylaşın.",
     cancel: "Vazgeç",
     creating: "Oluşturuluyor...",
     createSubmit: "Çalışanı Oluştur",
     editTitle: "Çalışanı Düzenle",
-    newPasswordLabel: "Yeni Şifre (Opsiyonel)",
-    newPasswordPlaceholder: "Değiştirmek istemiyorsanız boş bırakın",
+    newPasswordLabel: "Yeni Şifre",
+    newPasswordPlaceholder: "Boş bırakırsanız değişmez",
     saving: "Kaydediliyor...",
     save: "Kaydet",
     deleteTitle: "Çalışanı Sil",
@@ -146,7 +145,7 @@ const STAFF_COPY: Record<
     addBtnShort: "Add",
     infoTitle: "Staff Accounts & Permissions",
     infoBody: (max) =>
-      `You can create up to ${max} separate staff accounts for your clinic. Staff members can create, edit, and share treatment plans within your clinic workspace. Clinic settings, doctors, pricing, billing, and team management remain owner-only.`,
+      `You can add up to ${max} staff members. They can manage treatment plans only; clinic settings remain owner-only.`,
     emptyTitle: "No staff members yet",
     emptyBody: (max) =>
       `Create up to ${max} separate accounts for your doctors or coordinators to collaborate on treatment plans.`,
@@ -170,15 +169,15 @@ const STAFF_COPY: Record<
     titleLabel: "Role / Title (Optional)",
     titlePlaceholder: "e.g. Patient Coordinator, Dentist",
     passwordLabel: "Temporary Password *",
-    generatePwd: "Generate Password",
+    generatePwd: "Generate",
     copyPwd: "Copy Password",
     passwordHint: "At least 8 characters. Share this password with your staff member after creating the account.",
     cancel: "Cancel",
     creating: "Creating...",
     createSubmit: "Create Staff",
     editTitle: "Edit Staff Member",
-    newPasswordLabel: "New Password (Optional)",
-    newPasswordPlaceholder: "Leave blank to keep current password",
+    newPasswordLabel: "New Password",
+    newPasswordPlaceholder: "Leave blank to keep current",
     saving: "Saving...",
     save: "Save",
     deleteTitle: "Delete Staff Member",
@@ -200,7 +199,7 @@ const STAFF_COPY: Record<
     addBtnShort: "إضافة",
     infoTitle: "حسابات الموظفين والصلاحيات",
     infoBody: (max) =>
-      `يمكنك إنشاء ما يصل إلى ${max} حسابات موظفين للعيادة. يمكن للموظفين إنشاء خطط العلاج وتعديلها ومشاركتها. تبقى إعدادات العيادة والأطباء والأسعار والاشتراك وإدارة الموظفين لمالك العيادة فقط.`,
+      `يمكنك إضافة ما يصل إلى ${max} موظفين لإدارة خطط العلاج فقط؛ تبقى إعدادات العيادة للمالك فقط.`,
     emptyTitle: "لا يوجد موظفون بعد",
     emptyBody: (max) =>
       `أنشئ ما يصل إلى ${max} حسابات منفصلة للأطباء أو المنسقين للتعاون في خطط العلاج.`,
@@ -254,7 +253,7 @@ const STAFF_COPY: Record<
     addBtnShort: "Добавить",
     infoTitle: "Аккаунты сотрудников и права доступа",
     infoBody: (max) =>
-      `Вы можете создать до ${max} отдельных аккаунтов сотрудников. Сотрудники могут создавать, редактировать и отправлять планы лечения. Настройки клиники, врачи, прайс-лист, тариф и управление командой доступны только владельцу.`,
+      `Можно добавить до ${max} сотрудников для работы с планами лечения; настройки клиники доступны только владельцу.`,
     emptyTitle: "Сотрудников пока нет",
     emptyBody: (max) =>
       `Создайте до ${max} отдельных аккаунтов для врачей или координаторов для совместной работы над планами лечения.`,
@@ -433,6 +432,7 @@ export function StaffView({
         return;
       }
       setMembers((prev) => prev.map((item) => (item.id === res.data!.id ? res.data! : item)));
+      setEditing((cur) => (cur && cur.id === res.data!.id ? res.data! : cur));
       setFeedback({
         type: "ok",
         text: res.data.disabled ? t.disabledMsg(res.data.name) : t.enabledMsg(res.data.name),
@@ -468,26 +468,16 @@ export function StaffView({
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ring-1 ${
-                limitReached
-                  ? "bg-amber-50 text-amber-700 ring-amber-200/80"
-                  : "bg-slate-100 text-[#0b1f4d] ring-slate-200/80"
-              }`}
-            >
-              <Users className="size-3.5" />
-              {count} / {maxStaff} {t.counterSuffix}
-            </span>
-
             <button
               type="button"
               onClick={openCreateModal}
               disabled={limitReached || isPending}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0b1f4d] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#142d6b] disabled:cursor-not-allowed disabled:opacity-50"
+              title={t.addBtn}
+              aria-label={t.addBtn}
+              className="inline-flex size-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0b1f4d] text-sm font-semibold text-white shadow-sm transition hover:bg-[#142d6b] disabled:cursor-not-allowed disabled:opacity-50 sm:size-auto sm:px-4 sm:py-2.5"
             >
               <Plus className="size-4" />
               <span className="hidden sm:inline">{t.addBtn}</span>
-              <span className="sm:hidden">{t.addBtnShort}</span>
             </button>
           </div>
         </div>
@@ -520,16 +510,14 @@ export function StaffView({
       )}
 
       <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_12px_36px_-24px_rgba(15,23,42,0.16)] sm:p-6">
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d]/[0.06] text-[#0b1f4d]">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2.5 sm:items-start sm:gap-y-1">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d]/[0.06] text-[#0b1f4d] sm:row-span-2">
             <ShieldCheck className="size-5" />
           </span>
-          <div>
-            <h2 className="text-sm font-bold text-[#0b1f4d]">{t.infoTitle}</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              {t.infoBody(maxStaff)}
-            </p>
-          </div>
+          <h2 className="text-sm font-bold text-[#0b1f4d]">{t.infoTitle}</h2>
+          <p className="col-span-2 text-xs leading-relaxed text-slate-500 sm:col-span-1">
+            {t.infoBody(maxStaff)}
+          </p>
         </div>
       </section>
 
@@ -555,10 +543,10 @@ export function StaffView({
             {members.map((m) => (
               <div
                 key={m.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:flex-row sm:items-center"
+                className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4"
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d] text-sm font-bold text-white">
+                  <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-[#0b1f4d] text-sm font-bold text-white sm:flex">
                     {(m.name || m.email).slice(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">
@@ -582,55 +570,24 @@ export function StaffView({
                       </span>
                     </div>
                     <p className="mt-0.5 truncate text-xs text-slate-500">
-                      {m.email} · {t.addedPrefix}: {formatDate(m.created_at, t.dateLocale)}
+                      {m.email}
+                      <span className="hidden sm:inline">
+                        {" "}· {t.addedPrefix}: {formatDate(m.created_at, t.dateLocale)}
+                      </span>
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => openEditModal(m)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/90 transition hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    <Pencil className="size-3.5" />
-                    {t.editBtn}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleToggleDisabled(m)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ring-1 transition disabled:opacity-50 ${
-                      m.disabled
-                        ? "bg-emerald-50 text-emerald-700 ring-emerald-200/80 hover:bg-emerald-100/70"
-                        : "bg-amber-50 text-amber-800 ring-amber-200/80 hover:bg-amber-100/70"
-                    }`}
-                  >
-                    {m.disabled ? (
-                      <>
-                        <UserCheck className="size-3.5" />
-                        {t.activateBtn}
-                      </>
-                    ) : (
-                      <>
-                        <UserMinus className="size-3.5" />
-                        {t.deactivateBtn}
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => setDeleting(m)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 ring-1 ring-rose-200/80 transition hover:bg-rose-100/70 disabled:opacity-50"
-                  >
-                    <Trash2 className="size-3.5" />
-                    {t.deleteBtn}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => openEditModal(m)}
+                  title={t.editTitle}
+                  aria-label={t.editTitle}
+                  className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200/90 transition hover:bg-slate-100 hover:text-[#0b1f4d] disabled:opacity-50"
+                >
+                  <Pencil className="size-4" />
+                </button>
               </div>
             ))}
 
@@ -772,7 +729,18 @@ export function StaffView({
                 <X className="size-5" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-500">{editing.email}</p>
+            <div className="mt-1 flex items-center gap-2">
+              <p className="truncate text-xs text-slate-500">{editing.email}</p>
+              <span
+                className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${
+                  editing.disabled
+                    ? "bg-rose-50 text-rose-700 ring-rose-200/80"
+                    : "bg-emerald-50 text-emerald-700 ring-emerald-200/80"
+                }`}
+              >
+                {editing.disabled ? t.passive : t.active}
+              </span>
+            </div>
 
             <form onSubmit={handleUpdate} className="mt-5 flex flex-col gap-4">
               <div>
@@ -800,9 +768,9 @@ export function StaffView({
               </div>
 
               <div>
-                <div className="flex items-center justify-between">
-                  <label className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
-                    <KeyRound className="size-3.5" />
+                <div className="flex items-center justify-between gap-2">
+                  <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-700">
+                    <KeyRound className="size-3.5 text-slate-400" />
                     {t.newPasswordLabel}
                   </label>
                   <button
@@ -811,7 +779,7 @@ export function StaffView({
                       setEditPassword(generatePassword());
                       setCopiedEditPwd(false);
                     }}
-                    className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#0b1f4d] hover:underline"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-[#0b1f4d] transition hover:bg-slate-200/80"
                   >
                     <RefreshCw className="size-3" />
                     {t.generatePwd}
@@ -843,18 +811,50 @@ export function StaffView({
                 </div>
               </div>
 
-              <div className="mt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditing(null)}
-                  className="cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
-                >
-                  {t.cancel}
-                </button>
+              <div className="mt-1 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleToggleDisabled(editing)}
+                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold ring-1 transition disabled:opacity-50 sm:px-3 ${
+                      editing.disabled
+                        ? "bg-emerald-50 text-emerald-700 ring-emerald-200/80 hover:bg-emerald-100/70"
+                        : "bg-amber-50 text-amber-800 ring-amber-200/80 hover:bg-amber-100/70"
+                    }`}
+                  >
+                    {editing.disabled ? (
+                      <>
+                        <UserCheck className="size-3.5" />
+                        {t.activateBtn}
+                      </>
+                    ) : (
+                      <>
+                        <UserMinus className="size-3.5" />
+                        {t.deactivateBtn}
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      const target = editing;
+                      setEditing(null);
+                      setDeleting(target);
+                    }}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-600 ring-1 ring-rose-200/80 transition hover:bg-rose-100/70 disabled:opacity-50 sm:px-3"
+                  >
+                    <Trash2 className="size-3.5" />
+                    {t.deleteBtn}
+                  </button>
+                </div>
+
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="cursor-pointer rounded-xl bg-[#0b1f4d] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#142d6b] disabled:opacity-50"
+                  className="shrink-0 cursor-pointer whitespace-nowrap rounded-xl bg-[#0b1f4d] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#142d6b] disabled:opacity-50 sm:py-2.5 sm:text-sm"
                 >
                   {isPending ? t.saving : t.save}
                 </button>

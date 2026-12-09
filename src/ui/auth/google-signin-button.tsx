@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 import type { Locale } from "@/shared/locale";
@@ -117,7 +116,6 @@ export function GoogleSignInButton({
   termsVersion = "",
   onError,
 }: GoogleSignInButtonProps) {
-  const router = useRouter();
   const buttonContainerRef = useRef<HTMLDivElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [scriptReady, setScriptReady] = useState(false);
@@ -133,7 +131,6 @@ export function GoogleSignInButton({
     termsAccepted,
     termsVersion,
     onError,
-    router,
   });
 
   useEffect(() => {
@@ -142,9 +139,8 @@ export function GoogleSignInButton({
       termsAccepted,
       termsVersion,
       onError,
-      router,
     };
-  }, [locale, termsAccepted, termsVersion, onError, router]);
+  }, [locale, termsAccepted, termsVersion, onError]);
 
   useEffect(() => {
     if (!active) return;
@@ -188,8 +184,7 @@ export function GoogleSignInButton({
           return;
         }
 
-        latestPropsRef.current.router.replace(data.redirectTo || "/app");
-        latestPropsRef.current.router.refresh();
+        window.location.assign(data.redirectTo || "/app");
       } catch {
         latestPropsRef.current.onError?.(
           "Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edip tekrar deneyin."
