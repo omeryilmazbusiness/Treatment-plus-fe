@@ -1,11 +1,16 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "./compat";
 import React from "react";
 
 import { getRuntime } from "@/bootstrap";
+import { resolveActiveSession } from "@/platform/auth/session";
 import { resolvePublicOrigin } from "@/platform/config/env";
 import {
+  inlineMediaUrls,
+  renderHtmlToPdfBuffer,
+} from "@/platform/pdf/render-html-to-pdf";
+import {
   normalizeLocale,
-  translateUltimatePlanDTO,
+  translatePlanAndClinicForPdf,
 } from "@/platform/translate/dynamic-translate";
 import {
   A4Document,
@@ -47,48 +52,99 @@ function getMediaUrl(key?: string | null): string | null {
 
 export async function GET(
   request: NextRequest,
-  context: { params: Promise<{ token: string }> }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { token } = await context.params;
-    if (!token) {
-      return new NextResponse("Token required", { status: 400 });
+    const { id } = await context.params;
+    const runtime = getRuntime();
+    const session = await resolveActiveSession(runtime.config, runtime.backend);
+    if (!session) {
+      return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const runtime = getRuntime();
     const backendUrl = runtime.config.api.url;
+    const authHeaders = {
+      Authorization: `Bearer ${session.accessToken}`,
+    };
+
     const searchParams = request.nextUrl.searchParams;
     const wantsSummary = searchParams.get("format") === "summary" || searchParams.get("mode") === "summary";
     const pageParam = searchParams.get("page");
     const activePage = pageParam ? parseInt(pageParam, 10) : undefined;
-    const shouldAutoPrint = searchParams.get("download") === "1" || searchParams.get("print") === "1";
-    const isEmbed = searchParams.get("embed") === "1";
+    const wantsDownloadFile = searchParams.get("download") === "1";
+    const shouldAutoPrint = searchParams.get("print") === "1";
+    const isEmbed = searchParams.get("embed") === "1" || wantsDownloadFile;
 
-    const res = await fetch(`${backendUrl}/v1/public/plans/${token}`, {
-      method: "GET",
-      cache: "no-store",
-    });
+    const [planRes, clinicRes] = await Promise.all([
+      fetch(`${backendUrl}/v1/plans/${id}`, { headers: authHeaders }),
+      fetch(`${backendUrl}/v1/clinic/settings`, { headers: authHeaders }).catch(() => null),
+    ]);
 
-    if (!res.ok) {
-      return new NextResponse("Plan not available", { status: res.status });
+    if (!planRes.ok) {
+      return new NextResponse(
+        `<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="utf-8" /><title>Tedavi Planı Bulunamadı</title></head>
+<body style="font-family: system-ui; text-align: center; padding: 4rem; background: #f8fafc;">
+  <h2>Tedavi Planı Bulunamadı</h2>
+  <p>İstenen tedavi planına erişilemedi.</p>
+</body>
+</html>`,
+        { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } }
+      );
     }
 
-    const rawData = await res.json();
-    const rawPlan = rawData.plan || {};
-    const rawClinic = rawData.clinic || {};
+    const rawPlan = await planRes.json();
+    const rawClinicSettings = clinicRes && clinicRes.ok ? await clinicRes.json() : null;
+
+    // 15. sayfadaki 3D simülasyon karekodu için geçerli hasta paylaşım token'ı hazırla
+    const origin = resolvePublicOrigin(
+      request.headers,
+      request.nextUrl.origin,
+      runtime.config.app.url
+    );
+    // PDF sahibi kullanıcının web sunumuna (/p/{token}) erişememesi için
+    // her zaman yalnızca 3D simülasyona yetkili ("viz_only") bir token üret.
+    let vizToken = "";
+    try {
+      const shareCreateRes = await fetch(`${backendUrl}/v1/plans/${id}/share`, {
+        method: "POST",
+        headers: {
+          ...authHeaders,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ttl_hours: 720, scope: "viz_only" }),
+      });
+      if (shareCreateRes.ok) {
+        const shareData = await shareCreateRes.json();
+        if (shareData?.token) {
+          vizToken = String(shareData.token);
+        }
+      }
+    } catch {
+      // ignore fallback
+    }
+    const shareUrl = "";
+    const simulationUrl = vizToken
+      ? `${origin}/viz/${vizToken}`
+      : `${origin}/viz/demo-preview`;
 
     const resolvedLocale: "tr" | "en" | "ar" | "ru" =
       normalizeLocale(searchParams.get("locale")) ??
       normalizeLocale(rawPlan.locale) ??
-      normalizeLocale(rawClinic.locale) ??
+      normalizeLocale(rawClinicSettings?.locale) ??
       "tr";
     const isEn = resolvedLocale === "en";
     const isAr = resolvedLocale === "ar";
     const isRu = resolvedLocale === "ru";
 
-    const data = await translateUltimatePlanDTO(rawData, resolvedLocale);
-    const plan = (data.plan || {}) as Record<string, any>;
-    const clinic = (data.clinic || {}) as Record<string, any>;
+    const translated = await translatePlanAndClinicForPdf(
+      rawPlan,
+      rawClinicSettings,
+      resolvedLocale
+    );
+    const plan = translated.plan as Record<string, any>;
+    const clinicSettings = translated.clinicSettings as Record<string, any> | null;
 
     const formatVisitLabel = (raw: string | undefined, idx: number, kind: "visit" | "phase") => {
       const n = idx + 1;
@@ -119,6 +175,7 @@ export async function GET(
     const defaultVisitId = rawVisits[0]?.id ? String(rawVisits[0].id) : undefined;
     const defaultVisitTitle = formatVisitLabel(rawVisits[0]?.title, 0, "visit");
 
+    // Items mapping
     const rawItems = plan.items || [];
     const items: TreatmentItem[] = rawItems.map((it: any) => {
       const qty = it.quantity || 1;
@@ -274,8 +331,8 @@ export async function GET(
     const xrayUrl = getMediaUrl(rawSituation.xray_key || rawSituation.xrayKey);
 
     const highlights =
-      clinic.highlights && clinic.highlights.length >= 4
-        ? clinic.highlights
+      clinicSettings?.highlights && clinicSettings.highlights.length >= 4
+        ? clinicSettings.highlights
         : isAr
         ? SAMPLE_CLINIC_HIGHLIGHTS_AR
         : isRu
@@ -289,8 +346,10 @@ export async function GET(
         ? plan.situation.doctors
         : undefined,
       planDoctor: plan.situation?.doctor,
-      clinicTeam: Array.isArray(clinic.team) ? clinic.team : undefined,
-      clinicDoctor: clinic.doctor,
+      clinicTeam: Array.isArray(clinicSettings?.team)
+        ? clinicSettings.team
+        : undefined,
+      clinicDoctor: clinicSettings?.doctor,
       resolveMediaUrl: getMediaUrl,
     });
     const primaryDoctor = resolvedDoctors[0];
@@ -300,8 +359,8 @@ export async function GET(
       .join(", ");
 
     const labStats =
-      clinic.lab?.stats && clinic.lab.stats.length >= 4
-        ? clinic.lab.stats
+      clinicSettings?.lab?.stats && clinicSettings.lab.stats.length >= 4
+        ? clinicSettings.lab.stats
         : isAr
         ? SAMPLE_LAB_STATS_AR
         : isRu
@@ -313,67 +372,68 @@ export async function GET(
     const requestedTemplate =
       searchParams.get("template") ||
       searchParams.get("templateId") ||
-      clinic.template_id ||
-      clinic.templateId ||
+      plan.situation?.template_id ||
+      plan.situation?.templateId ||
+      clinicSettings?.template_id ||
+      clinicSettings?.templateId ||
       "klinik-minimal";
 
     const pdfPlanData: PdfPlanData = {
       templateId: requestedTemplate as TemplateId,
-      paletteKey: (clinic.palette || plan.palette || "navy") as PaletteKey,
-      palette: (clinic.palette || plan.palette || "navy") as PaletteKey,
-      clinicName: clinic.name || "Wise Dental Clinic",
-      slogan: clinic.slogan || (isEn ? "Where Precision Meets Aesthetic Perfection" : "Gülüşünüz Estetikle Buluşuyor"),
-      logoUrl: getMediaUrl(clinic.logo_key || clinic.logoKey) || "",
-      coverUrl: getMediaUrl(clinic.cover_key || clinic.coverKey),
-      aboutImageUrl: getMediaUrl(clinic.about_key || clinic.aboutKey),
+      paletteKey: (clinicSettings?.palette || plan.palette || "navy") as PaletteKey,
+      palette: (clinicSettings?.palette || plan.palette || "navy") as PaletteKey,
+      clinicName: clinicSettings?.name || "Wise Dental Clinic",
+      slogan: clinicSettings?.slogan || (isEn ? "Where Precision Meets Aesthetic Perfection" : "Gülüşünüz Estetikle Buluşuyor"),
+      logoUrl: getMediaUrl(clinicSettings?.logo_key || clinicSettings?.logoKey) || "",
+      coverUrl: getMediaUrl(clinicSettings?.cover_key || clinicSettings?.coverKey),
+      aboutImageUrl: getMediaUrl(clinicSettings?.about_key || clinicSettings?.aboutKey),
       coordinatorPhotoUrl: getMediaUrl(
-        clinic.coordinator_key || clinic.coordinatorKey
+        clinicSettings?.coordinator_key || clinicSettings?.coordinatorKey
       ),
       patientPhotoUrl: getMediaUrl(
-        clinic.smile_result_key || clinic.smileResultKey
+        clinicSettings?.smile_result_key || clinicSettings?.smileResultKey
       ),
-      labImageUrl: getMediaUrl(clinic.lab?.image_key || clinic.lab?.imageKey),
-      hotelImageUrl: getMediaUrl(clinic.hotel?.image_key || clinic.hotel?.imageKey),
+      labImageUrl: getMediaUrl(clinicSettings?.lab?.image_key || clinicSettings?.lab?.imageKey),
+      hotelImageUrl: getMediaUrl(clinicSettings?.hotel?.image_key || clinicSettings?.hotel?.imageKey),
       awardImageUrl: getMediaUrl(
-        (clinic.awards?.badge_keys || clinic.awards?.badgeKeys)?.[0]
+        (clinicSettings?.awards?.badge_keys || clinicSettings?.awards?.badgeKeys)?.[0]
       ),
-      phone: clinic.phone || "+90 (212) 555 0199",
-      email: clinic.email || "info@klinik.com",
-      website: clinic.website || "www.klinik.com",
-      address: clinic.address || (isEn ? "Bagdat Avenue, Istanbul" : "Bağdat Caddesi, Kadıköy, İstanbul"),
+      phone: clinicSettings?.phone || "+90 (212) 555 0199",
+      email: clinicSettings?.email || "info@klinik.com",
+      website: clinicSettings?.website || "www.klinik.com",
+      address: clinicSettings?.address || (isEn ? "Bagdat Avenue, Istanbul" : "Bağdat Caddesi, Kadıköy, İstanbul"),
       doctorName:
         activeDoctorNames ||
-        clinic.signer_name ||
-        clinic.signerName ||
+        clinicSettings?.signer_name ||
+        clinicSettings?.signerName ||
         "Dr. Dt. Selin Arslan",
       doctorTitle:
         primaryDoctor?.title ||
-        clinic.signer_title ||
-        clinic.signerTitle ||
+        clinicSettings?.signer_title ||
+        clinicSettings?.signerTitle ||
         (isEn ? "Chief Oral Surgeon & Medical Director" : "Ağız ve Çene Cerrahisi Uzmanı"),
       doctorSubtitle: primaryDoctor?.subtitle,
       doctorBio: primaryDoctor?.bio,
       doctorPhotoUrl: primaryDoctor?.photoUrl ?? null,
       doctorStats: primaryDoctor?.stats,
       doctors: resolvedDoctors.length > 0 ? resolvedDoctors : undefined,
-      aboutText: clinic.about_text || clinic.aboutText,
+      aboutText: clinicSettings?.about_text || clinicSettings?.aboutText,
       highlights,
       labStats,
-      hotelDetails: clinic.hotel,
-      patientName: plan.patient_name || plan.patient?.name || (isEn ? "Valued Patient" : "Sayın Hastamız"),
-      planTitle: plan.title,
-      planNo: `#TP-${token.slice(0, 8).toUpperCase()}`,
+      hotelDetails: clinicSettings?.hotel,
+      patientName: plan.patient?.name || (isEn ? "Valued Patient" : "Sayın Hastamız"),
+      planNo: `#TP-${id.slice(0, 8).toUpperCase()}`,
       dateStr: new Date(plan.created_at || Date.now()).toLocaleDateString(
         isAr ? "ar-SA" : isRu ? "ru-RU" : isEn ? "en-US" : "tr-TR",
         { day: "numeric", month: "long", year: "numeric" }
       ),
       locale: resolvedLocale,
-      currency: (plan.currency || clinic.currency || "TRY") as "TRY" | "EUR" | "USD",
-      welcomeText: plan.welcome_letter || clinic.welcome_body || clinic.welcomeBody || "",
-      welcomeBody: plan.welcome_letter || clinic.welcome_body || clinic.welcomeBody || "",
-      kvkkText: clinic.legal || "",
-      legalText: clinic.legal || "",
-      showMotifs: clinic.show_motifs !== false && clinic.showMotifs !== false,
+      currency: (plan.currency || clinicSettings?.currency || "TRY") as "TRY" | "EUR" | "USD",
+      welcomeText: clinicSettings?.welcome_body || clinicSettings?.welcomeBody || "",
+      welcomeBody: clinicSettings?.welcome_body || clinicSettings?.welcomeBody || "",
+      kvkkText: clinicSettings?.legal || "",
+      legalText: clinicSettings?.legal || "",
+      showMotifs: clinicSettings?.show_motifs !== false && clinicSettings?.showMotifs !== false,
       format: wantsSummary ? "summary" : "booklet",
       activePage: activePage,
       xrayUrl,
@@ -386,8 +446,8 @@ export async function GET(
       toothConditions,
       generalDiagnoses,
       diagnoses,
-      shareUrl: "",
-      simulationUrl: `${resolvePublicOrigin(request.headers, request.nextUrl.origin, runtime.config.app.url)}/viz/${token}`,
+      shareUrl,
+      simulationUrl,
     };
 
     const templateMeta =
@@ -403,6 +463,7 @@ export async function GET(
 <html lang="${pdfPlanData.locale}" ${isAr ? 'dir="rtl"' : ""}>
 <head>
   <meta charset="utf-8" />
+  ${origin ? `<base href="${origin}/" />` : ""}
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${pdfPlanData.clinicName} - ${pdfPlanData.patientName} - ${
     isAr ? "خطة العلاج" : isRu ? "План лечения" : isEn ? "Treatment Presentation" : "Hasta Tedavi Sunumu"
@@ -532,6 +593,48 @@ export async function GET(
 </body>
 </html>`;
 
+    if (wantsDownloadFile) {
+      const safeName = `${pdfPlanData.clinicName || "Tedavi"}-${pdfPlanData.patientName || "Plani"}-Tedavi-Plani`
+        .replace(/[^a-zA-Z0-9\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF_-]+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "") || "Tedavi-Plani";
+      const asciiFallback = safeName.replace(/[^\x20-\x7E]/g, "") || "treatment-plan";
+      const disposition = `attachment; filename="${asciiFallback}.pdf"; filename*=UTF-8''${encodeURIComponent(safeName)}.pdf`;
+
+      const htmlWithMedia = await inlineMediaUrls(html, backendUrl, authHeaders);
+      const pdfBuf = await renderHtmlToPdfBuffer(htmlWithMedia);
+      if (pdfBuf) {
+        return new NextResponse(new Uint8Array(pdfBuf), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": disposition,
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+
+      // Fallback: Go backend binary PDF
+      try {
+        const backendPdfRes = await fetch(`${backendUrl}/v1/plans/${id}/pdf?download=1`, {
+          headers: authHeaders,
+        });
+        if (backendPdfRes.ok) {
+          const fallbackBytes = await backendPdfRes.arrayBuffer();
+          return new NextResponse(fallbackBytes, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/pdf",
+              "Content-Disposition": disposition,
+              "Cache-Control": "no-store",
+            },
+          });
+        }
+      } catch {
+        // fall through to HTML
+      }
+    }
+
     return new NextResponse(html, {
       status: 200,
       headers: {
@@ -540,7 +643,7 @@ export async function GET(
       },
     });
   } catch (err: any) {
-    console.error("Public PDF generation route error:", err);
+    console.error("PDF generation route error:", err);
     return new NextResponse("Internal server error", { status: 500 });
   }
 }

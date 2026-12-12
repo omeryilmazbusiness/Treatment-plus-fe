@@ -1,5 +1,3 @@
-import "server-only";
-
 import { AdminHttpGateway } from "@/modules/admin/adapters/http/gateway";
 import { CatalogHttpGateway } from "@/modules/catalog/adapters/http/gateway";
 import { ClinicHttpGateway } from "@/modules/clinic/adapters/http/gateway";

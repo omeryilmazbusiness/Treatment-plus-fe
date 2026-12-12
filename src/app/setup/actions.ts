@@ -1,7 +1,5 @@
-"use server";
 
-import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/platform/nav";
 
 import { getRuntime } from "@/bootstrap";
 import type { PriceList, Treatment } from "@/modules/catalog/domain/catalog";
@@ -185,13 +183,10 @@ export async function deferSetupAction(): Promise<{ success: boolean }> {
     const runtime = getRuntime();
     const session = await resolveActiveSession(runtime.config, runtime.backend);
     if (!session) return { success: false };
-    const jar = await cookies();
-    jar.set(SETUP_LATER_COOKIE, session.clinicId, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: runtime.config.session.secure,
-      path: "/",
-    });
+    // Session cookie (no max-age): only a preference, no personal data.
+    document.cookie = `${SETUP_LATER_COOKIE}=${encodeURIComponent(session.clinicId)}; path=/; samesite=lax${
+      window.location.protocol === "https:" ? "; secure" : ""
+    }`;
     return { success: true };
   } catch {
     return { success: false };

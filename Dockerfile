@@ -1,55 +1,40 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS base
+# Next.js is exported to static files at build time; at runtime a small Go
+# server (server/) serves them, proxies /v1 to the backend and keeps the
+# session cookie. No Node.js in the runtime image.
+
+FROM node:22-alpine AS web
 RUN apk add --no-cache libc6-compat
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN corepack enable
-
-FROM base AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
-
-FROM base AS build
-WORKDIR /app
+# Baked into the static bundle at build time.
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
-ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
-COPY --from=deps /app/node_modules ./node_modules
+ARG APP_URL
+ARG RAILWAY_PUBLIC_DOMAIN
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID \
+    APP_URL=$APP_URL \
+    RAILWAY_PUBLIC_DOMAIN=$RAILWAY_PUBLIC_DOMAIN
 COPY . .
 RUN pnpm build
 
-FROM node:22-alpine AS runner
+FROM golang:1.25-alpine AS server
+WORKDIR /src
+COPY server/go.mod server/go.sum* ./
+RUN go mod download
+COPY server/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/fe-server .
+
+FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_OPTIONS="--max-old-space-size=256"
-ENV HOSTNAME=0.0.0.0
-ENV PORT=3000
-ENV CHROME_BIN=/usr/bin/chromium-browser
-ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
-
-RUN apk add --no-cache \
-    chromium \
-    nss \
-    freetype \
-    harfbuzz \
-    ca-certificates \
-    ttf-freefont \
-    font-noto \
-    font-noto-arabic
-
-RUN addgroup --system --gid 1001 nodejs \
- && adduser --system --uid 1001 nextjs
-
-COPY --from=build --chown=nextjs:nodejs /app/public ./public
-COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-USER nextjs
+COPY --from=server /out/fe-server /app/fe-server
+COPY --from=web /app/out /app/out
+ENV PORT=3000 \
+    STATIC_DIR=/app/out \
+    GOMEMLIMIT=48MiB
 EXPOSE 3000
-
-# Next.js standalone server reads PORT and HOSTNAME at runtime (Railway injects PORT).
-CMD ["node", "server.js"]
-
+USER nonroot:nonroot
+ENTRYPOINT ["/app/fe-server"]

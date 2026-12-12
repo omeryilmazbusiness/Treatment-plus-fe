@@ -1,25 +1,19 @@
-import { redirect } from "next/navigation";
-import { connection } from "next/server";
-import { Suspense } from "react";
+"use client";
+
+import { PageLoader, redirectTo } from "@/ui/page-loader";
 
 import { fetchDashboardDataAction } from "../actions";
 import { SettingsClient } from "./settings-client";
 
-async function SettingsContent() {
-  await connection();
-  const result = await fetchDashboardDataAction();
-
-  if (result.unauthenticated) {
-    redirect("/login");
-  }
-
-  return <SettingsClient isStaff={result.data?.userRole === "staff"} />;
-}
-
 export default function SettingsPage() {
   return (
-    <Suspense fallback={null}>
-      <SettingsContent />
-    </Suspense>
+    <PageLoader
+      fallback={null}
+      load={async () => {
+        const result = await fetchDashboardDataAction();
+        if (result.unauthenticated) return redirectTo("/login");
+        return <SettingsClient isStaff={result.data?.userRole === "staff"} />;
+      }}
+    />
   );
 }

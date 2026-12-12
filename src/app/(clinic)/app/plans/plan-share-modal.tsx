@@ -346,7 +346,8 @@ export function PlanShareModal({
             </div>
             <a
               href={`/api/plans/${planId}/pdf?download=1`}
-              download
+              target="_blank"
+              rel="noopener"
               className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95"
             >
               <Download className="size-3.5" />

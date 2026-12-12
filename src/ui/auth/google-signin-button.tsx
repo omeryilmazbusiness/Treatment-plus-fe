@@ -158,8 +158,8 @@ export function GoogleSignInButton({
 
       setSubmitting(true);
       try {
-        const res = await fetch("/api/auth/google", {
-          method: "POST",
+        const { postAuthRoute } = await import("@/app/login/routes");
+        const res = await postAuthRoute("google", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             credential,

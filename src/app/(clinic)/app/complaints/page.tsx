@@ -1,47 +1,38 @@
-import { redirect } from "next/navigation";
-import { connection } from "next/server";
-import { Suspense } from "react";
+"use client";
+
+import { PageLoader, redirectTo } from "@/ui/page-loader";
 
 import { fetchMyComplaintsAction } from "../actions";
 import { ComplaintsView } from "./complaints-view";
 
-async function ComplaintsContent() {
-  await connection();
-  const result = await fetchMyComplaintsAction();
-
-  if (result.unauthenticated) {
-    redirect("/login");
-  }
-
-  if (!result.success || !result.data) {
-    return (
-      <main className="mx-auto max-w-xl px-6 py-20 text-center">
-        <h1 className="text-xl font-bold text-[#0b1f4d]">Destek Sayfası Yüklenemedi</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          {result.error || "Destek kayıtları alınırken bir hata oluştu."}
-        </p>
-      </main>
-    );
-  }
-
-  return (
-    <ComplaintsView
-      clinicName={result.data.clinicName}
-      initialComplaints={result.data.page.items}
-    />
-  );
-}
-
 export default function ComplaintsPage() {
   return (
-    <Suspense
+    <PageLoader
       fallback={
         <div className="flex h-64 items-center justify-center text-sm text-slate-400">
           Yükleniyor...
         </div>
       }
-    >
-      <ComplaintsContent />
-    </Suspense>
+      load={async () => {
+        const result = await fetchMyComplaintsAction();
+        if (result.unauthenticated) return redirectTo("/login");
+        if (!result.success || !result.data) {
+          return (
+        <main className="mx-auto max-w-xl px-6 py-20 text-center">
+          <h1 className="text-xl font-bold text-[#0b1f4d]">Destek Sayfası Yüklenemedi</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            {result.error || "Destek kayıtları alınırken bir hata oluştu."}
+          </p>
+        </main>
+      );
+        }
+        return (
+          <ComplaintsView
+            clinicName={result.data.clinicName}
+            initialComplaints={result.data.page.items}
+          />
+        );
+      }}
+    />
   );
 }

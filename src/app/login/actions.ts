@@ -1,7 +1,6 @@
-"use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { revalidatePath } from "@/platform/nav";
+import { navigateTo } from "@/platform/nav";
 
 import { getRuntime } from "@/bootstrap";
 import { clearSetupDeferral } from "@/app/setup/guard";
@@ -29,7 +28,7 @@ export async function loginAction(formData: FormData) {
   const password = (formData.get("password") as string) || "";
 
   if (!email || !password) {
-    redirect("/login");
+    return navigateTo("/login");
   }
 
   const runtime = getRuntime();
@@ -72,7 +71,7 @@ export async function loginAction(formData: FormData) {
   revalidatePath("/", "layout");
   revalidatePath("/app", "layout");
   revalidatePath("/admin", "layout");
-  redirect(isAdmin ? "/admin" : "/app");
+  return navigateTo(isAdmin ? "/admin" : "/app");
 }
 
 export async function loginClinicAction(
@@ -156,13 +155,13 @@ export async function loginClinicAction(
 
 export async function logoutClinicAction() {
   const runtime = getRuntime();
-  const current = await readRawSession(runtime.config);
-  if (current?.refreshToken) {
+  // The Go FE server revokes the cookie's refresh token and clears the cookie.
+  {
     try {
       await runtime.backend.request({
         path: "/v1/auth/logout",
         method: "POST",
-        body: { refresh_token: current.refreshToken },
+        body: {},
       });
     } catch {
       // Best-effort backend session revoke
@@ -173,5 +172,5 @@ export async function logoutClinicAction() {
   revalidatePath("/", "layout");
   revalidatePath("/app", "layout");
   revalidatePath("/admin", "layout");
-  redirect("/login");
+  return navigateTo("/login");
 }

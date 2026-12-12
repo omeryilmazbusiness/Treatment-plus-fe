@@ -1,5 +1,5 @@
-import { revalidatePath } from "next/cache";
-import { NextResponse, type NextRequest } from "next/server";
+import { revalidatePath } from "@/platform/nav";
+import { NextResponse, type NextRequest } from "@/platform/next-compat";
 
 import { clearSetupDeferral } from "@/app/setup/guard";
 import { getRuntime } from "@/bootstrap";

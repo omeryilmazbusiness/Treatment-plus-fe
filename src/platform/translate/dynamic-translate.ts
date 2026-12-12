@@ -1,5 +1,3 @@
-import "server-only";
-
 import type { UltimatePlanDTO } from "@/modules/share/domain/share";
 
 export type SupportedLocale = "tr" | "en" | "ar" | "ru";
@@ -127,36 +125,46 @@ function decodeHtmlEntities(text: string): string {
     .replace(/&apos;/g, "'");
 }
 
+/**
+ * Provider calls go through the Go FE server (`/bff/translate`), which holds
+ * the API keys and runs a fixed prompt. A failed call keeps the source text.
+ */
+async function callTranslateBff(body: {
+  provider: "gemini" | "mymemory";
+  texts: string[];
+  source?: SupportedLocale;
+  target: SupportedLocale;
+}): Promise<string[] | null> {
+  try {
+    const res = await fetch("/bff/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(body.provider === "gemini" ? 10000 : FETCH_TIMEOUT_MS * 2),
+    });
+    if (res.status !== 200) return null;
+    const json = (await res.json()) as { texts?: unknown };
+    if (!Array.isArray(json.texts) || json.texts.length !== body.texts.length) return null;
+    return json.texts.map((v, i) => (typeof v === "string" ? v : (body.texts[i] ?? "")));
+  } catch {
+    return null;
+  }
+}
+
 async function translateChunkMyMemory(
   chunk: string,
   sourceLocale: SupportedLocale,
   targetLocale: SupportedLocale
 ): Promise<string> {
-  const email = process.env.MYMEMORY_EMAIL?.trim();
-  const params = new URLSearchParams({
-    q: chunk,
-    langpair: `${sourceLocale}|${targetLocale}`,
+  const out = await callTranslateBff({
+    provider: "mymemory",
+    texts: [chunk],
+    source: sourceLocale,
+    target: targetLocale,
   });
-  if (email) params.set("de", email);
-
-  const res = await fetch(
-    `https://api.mymemory.translated.net/get?${params.toString()}`,
-    {
-      method: "GET",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      cache: "no-store",
-    }
-  );
-  if (!res.ok) return chunk;
-  const json = (await res.json()) as {
-    responseStatus?: number;
-    responseData?: { translatedText?: string };
-  };
-  if (json.responseStatus && json.responseStatus !== 200) return chunk;
-  const translated = json.responseData?.translatedText?.trim();
+  const translated = out?.[0]?.trim();
   if (!translated) return chunk;
-  // Guard against MyMemory error banners returned as translatedText
-  if (/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(translated)) return chunk;
   return decodeHtmlEntities(translated);
 }
 
@@ -189,59 +197,29 @@ async function translateBatchWithGemini(
   texts: string[],
   targetLocale: SupportedLocale
 ): Promise<string[] | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || texts.length === 0) return null;
-
-  const langNames: Record<SupportedLocale, string> = {
-    tr: "Turkish",
-    en: "English",
-    ar: "Arabic",
-    ru: "Russian",
+  if (texts.length === 0) return null;
+  // The Go server accepts at most 200 strings / 40k characters per call.
+  const out: string[] = [];
+  let batch: string[] = [];
+  let chars = 0;
+  const flush = async (): Promise<boolean> => {
+    if (batch.length === 0) return true;
+    const res = await callTranslateBff({ provider: "gemini", texts: batch, target: targetLocale });
+    if (!res) return false;
+    out.push(...res.map((v, i) => (v.trim() ? v : (batch[i] ?? ""))));
+    batch = [];
+    chars = 0;
+    return true;
   };
-
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text:
-                    `You are a professional medical/dental translator. Translate every string in the following JSON array into natural, polite, patient-facing ${langNames[targetLocale]}. ` +
-                    `Preserve line breaks (\\n), placeholders like [Klinik/Hekim Adı], and brand/proper names. ` +
-                    `If a string is already in ${langNames[targetLocale]}, return it unchanged. ` +
-                    `Return ONLY a valid JSON array of strings of the exact same length.\n\n` +
-                    JSON.stringify(texts),
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.1,
-          },
-        }),
-      }
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length !== texts.length) return null;
-    return parsed.map((v, i) =>
-      typeof v === "string" && v.trim() ? v : (texts[i] ?? "")
-    );
-  } catch {
-    return null;
+  for (const t of texts) {
+    if (batch.length >= 150 || chars + t.length > 30000) {
+      if (!(await flush())) return null;
+    }
+    batch.push(t);
+    chars += t.length;
   }
+  if (!(await flush())) return null;
+  return out;
 }
 
 async function translateUniqueTexts(

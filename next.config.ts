@@ -1,25 +1,15 @@
 import type { NextConfig } from "next";
 
-const security = [
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Referrer-Policy", value: "no-referrer" },
-  { key: "X-DNS-Prefetch-Control", value: "off" },
-];
-
+/**
+ * Static export: `next build` writes `out/`, which the Go server in `server/`
+ * serves together with the /v1 proxy and the session cookie. Security headers,
+ * the /tr redirect and page guards live in that server (no Node at runtime).
+ */
 const nextConfig: NextConfig = {
-  output: "standalone",
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "export",
+  images: { unoptimized: true },
   reactCompiler: true,
   poweredByHeader: false,
-  experimental: {
-    turbopackFileSystemCacheForDev: false,
-    // Medya yükleme (BE 5 MB) + multipart overhead; istemci ayrıca 5 MB doğrular.
-    serverActions: {
-      bodySizeLimit: "6mb",
-    },
-  },
   turbopack: {
     rules: {
       "*.css": {
@@ -27,19 +17,6 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
-  },
-  async redirects() {
-    // Varsayılan dil (tr) kök yolda yayınlanır; /tr kopya içerik oluşturmasın.
-    return [{ source: "/tr", destination: "/", permanent: true }];
-  },
-  async headers() {
-    return [
-      { source: "/:path*", headers: security },
-      {
-        source: "/p/:path*",
-        headers: [{ key: "Cache-Control", value: "no-store" }, ...security],
-      },
-    ];
   },
 };
 

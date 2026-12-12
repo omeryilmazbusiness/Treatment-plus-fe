@@ -1,7 +1,3 @@
-import "server-only";
-
-import { cookies, headers } from "next/headers";
-
 import {
   DEFAULT_LOCALE,
   isLocale,
@@ -9,40 +5,31 @@ import {
   type Locale,
 } from "@/shared/locale";
 
-function parseAcceptLanguage(header: string | null): Locale | null {
-  if (!header) return null;
-  const parts = header.split(",");
-  for (const part of parts) {
-    const raw = part.split(";")[0]?.trim().toLowerCase() ?? "";
-    const base = raw.split("-")[0] ?? "";
-    if (isLocale(base)) return base;
+function readCookie(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  for (const part of document.cookie.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return decodeURIComponent(v.join("="));
   }
-  return null;
+  return undefined;
 }
 
 /**
- * Reads the clinic panel UI language on the server from NEXT_LOCALE cookie,
- * falling back to Accept-Language and finally DEFAULT_LOCALE ("tr").
- * Must be called inside a dynamic context (e.g. Server Action or after connection()).
+ * Clinic panel UI language: NEXT_LOCALE cookie, then the browser language,
+ * then DEFAULT_LOCALE ("tr"). Runs in the browser (static export).
  */
 export async function readUiLocale(): Promise<Locale> {
-  try {
-    const store = await cookies();
-    const fromCookie = store.get(LOCALE_COOKIE)?.value;
-    if (isLocale(fromCookie)) {
-      return fromCookie;
+  return readUiLocaleSync();
+}
+
+export function readUiLocaleSync(): Locale {
+  const fromCookie = readCookie(LOCALE_COOKIE);
+  if (isLocale(fromCookie)) return fromCookie;
+  if (typeof navigator !== "undefined") {
+    for (const lang of navigator.languages ?? [navigator.language]) {
+      const base = lang?.split("-")[0]?.toLowerCase();
+      if (isLocale(base)) return base;
     }
-  } catch {
-    // Ignore outside request context
   }
-
-  try {
-    const h = await headers();
-    const fromHeader = parseAcceptLanguage(h.get("accept-language"));
-    if (fromHeader) return fromHeader;
-  } catch {
-    // Ignore outside request context
-  }
-
   return DEFAULT_LOCALE;
 }

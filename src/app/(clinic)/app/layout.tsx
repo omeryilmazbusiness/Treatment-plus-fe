@@ -1,39 +1,20 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
-import { fetchTermsGateStatusAction } from "@/app/terms/actions";
-import { readUiLocale } from "@/platform/i18n/server";
-import { TermsGateModal } from "@/ui/auth/terms-gate";
-import { PanelDocumentLocale, UiLocaleProvider } from "@/ui/i18n/locale-provider";
+import { PanelDocumentLocale } from "@/ui/i18n/locale-provider";
 import { Mark } from "@/ui/mark";
-import { fetchCurrentRoleAction } from "./actions";
-import { ClinicNav } from "./clinic-nav";
 import { HeaderContextSlot } from "./header-context-slot";
+import { ClinicNavLoader, TermsGateLoader } from "./layout-client-parts";
 import { SidebarLogoutButton } from "./logout-button";
 import { MotionShell } from "./motion-shell";
 
-async function TermsGateServer() {
-  await connection();
-  const status = await fetchTermsGateStatusAction();
-  if (!status.needsReacceptance || !status.terms) {
-    return null;
-  }
-  return <TermsGateModal terms={status.terms} />;
-}
-
-async function ClinicNavServer() {
-  await connection();
-  const [role, initialLocale] = await Promise.all([
-    fetchCurrentRoleAction(),
-    readUiLocale(),
-  ]);
-  return (
-    <UiLocaleProvider initialLocale={initialLocale}>
-      <ClinicNav isStaff={role === "staff"} />
-    </UiLocaleProvider>
-  );
-}
+const navFallback = (
+  <nav className="flex gap-1 lg:flex-col lg:gap-1.5">
+    <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
+    <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
+    <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
+  </nav>
+);
 
 /**
  * Persistent app shell. The sidebar and top header bar are fixed and sit above
@@ -64,17 +45,7 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
           </span>
         </Link>
 
-        <Suspense
-          fallback={
-            <nav className="flex gap-1 lg:flex-col lg:gap-1.5">
-              <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
-              <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
-              <div className="h-12 flex-1 animate-pulse rounded-xl bg-white/10" />
-            </nav>
-          }
-        >
-          <ClinicNavServer />
-        </Suspense>
+        <ClinicNavLoader fallback={navFallback} />
         <SidebarLogoutButton />
       </aside>
 
@@ -95,9 +66,7 @@ export default function ClinicLayout({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <Suspense fallback={null}>
-        <TermsGateServer />
-      </Suspense>
+      <TermsGateLoader />
     </div>
   );
 }

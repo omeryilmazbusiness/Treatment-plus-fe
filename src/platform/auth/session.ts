@@ -1,12 +1,5 @@
-import "server-only";
-
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
-import { connection } from "next/server";
-
-import { isLocal, type Config } from "@/platform/config/env";
+import type { Config } from "@/platform/config/env";
 import type { BackendGateway } from "@/platform/http/types";
-import { AppError, ErrorCode } from "@/shared/errx";
 
 export type SessionRole = "owner" | "staff" | "doctor" | "assistant" | "admin";
 
@@ -17,8 +10,10 @@ export function mapBackendRole(raw?: string | null): SessionRole {
 }
 
 /**
- * Session lives only on the Next origin (httpOnly cookie).
- * The browser never attaches this cookie to the Go API.
+ * The signed-in user as the browser sees it. Tokens live only in the httpOnly
+ * cookie on this origin; the Go FE server attaches them to `/v1` calls, so
+ * `accessToken`/`refreshToken` are always empty here. They stay on the type so
+ * gateway calls keep their signature.
  */
 export type Session = {
   accessToken: string;
@@ -31,301 +26,82 @@ export type Session = {
   role: SessionRole;
 };
 
-const LOCAL_DEFAULT_JWT_SECRET = "local-dev-jwt-access-secret-min-32b";
-
-type GlobalSessionStore = {
-  byAccount: Map<string, Session>;
-  inflight: Map<string, Promise<Session | null>>;
+type SessionInfo = {
+  authenticated: boolean;
+  userId?: string;
+  clinicId?: string;
+  role?: string;
+  email?: string;
+  name?: string;
+  avatarUrl?: string;
 };
 
-function getGlobalSessionStore(): GlobalSessionStore {
-  const g = globalThis as unknown as { __tpSessionStore?: GlobalSessionStore };
-  if (!g.__tpSessionStore) {
-    g.__tpSessionStore = {
-      byAccount: new Map<string, Session>(),
-      inflight: new Map<string, Promise<Session | null>>(),
-    };
-  }
-  return g.__tpSessionStore;
-}
+// One /bff/session request per burst of callers (a page fires several actions).
+let pending: Promise<Session | null> | null = null;
+let pendingAt = 0;
+const REUSE_MS = 3000;
 
-function cacheAccountSession(
-  store: GlobalSessionStore,
-  accountKey: string,
-  session: Session
-): void {
-  if (store.byAccount.size >= 256 && !store.byAccount.has(accountKey)) {
-    const oldestKey = store.byAccount.keys().next().value;
-    if (oldestKey) store.byAccount.delete(oldestKey);
-  }
-  store.byAccount.set(accountKey, session);
-}
-
-export function isTokenExpired(token?: string | null): boolean {
-  if (!token) return true;
-  try {
-    const parts = token.split(".");
-    const part = parts[1];
-    if (parts.length !== 3 || !part) return true;
-    const payload = JSON.parse(
-      Buffer.from(part, "base64url").toString("utf8")
-    );
-    if (!payload.exp) return false;
-    // Expired or expiring within 30 seconds
-    return Date.now() >= payload.exp * 1000 - 30000;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * In local development, if a Server Component render previously rotated a
- * refresh token without being able to persist the new cookie in the browser,
- * verify the existing JWT's HMAC-SHA256 signature and issue a fresh token for
- * the exact same userId/clinicId/role so the active browser tab recovers seamlessly.
- */
-function recoverLocalSessionIfValid(
-  cfg: Config,
-  rawSession: Session
-): Session | null {
-  if (!isLocal(cfg)) return null;
-  const secret = process.env.JWT_ACCESS_SECRET?.trim() || LOCAL_DEFAULT_JWT_SECRET;
-  if (secret.length < 32) return null;
-
-  try {
-    const parts = rawSession.accessToken.split(".");
-    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null;
-
-    const signingInput = `${parts[0]}.${parts[1]}`;
-    const expectedSig = createHmac("sha256", secret)
-      .update(signingInput)
-      .digest();
-    const actualSig = Buffer.from(parts[2], "base64url");
-    if (
-      expectedSig.length !== actualSig.length ||
-      !timingSafeEqual(expectedSig, actualSig)
-    ) {
-      return null;
-    }
-
-    const claims = JSON.parse(
-      Buffer.from(parts[1], "base64url").toString("utf8")
-    ) as {
-      user_id?: string;
-      clinic_id?: string;
-      role?: string;
-      iss?: string;
-      sub?: string;
-    };
-
-    const userId = claims.user_id || claims.sub || rawSession.userId;
-    const clinicId = claims.clinic_id || rawSession.clinicId;
-    if (userId !== rawSession.userId || clinicId !== rawSession.clinicId) {
-      return null;
-    }
-
-    const nowSec = Math.floor(Date.now() / 1000);
-    const headerB64 = Buffer.from(
-      JSON.stringify({ alg: "HS256", typ: "JWT" }),
-      "utf8"
-    ).toString("base64url");
-    const payloadB64 = Buffer.from(
-      JSON.stringify({
-        user_id: userId,
-        clinic_id: clinicId,
-        role: claims.role || "clinic",
-        iss: claims.iss || "treatment-plus",
-        sub: userId,
-        jti: randomUUID(),
-        iat: nowSec,
-        nbf: nowSec - 5,
-        exp: nowSec + 30 * 24 * 3600,
-      }),
-      "utf8"
-    ).toString("base64url");
-    const newSig = createHmac("sha256", secret)
-      .update(`${headerB64}.${payloadB64}`)
-      .digest("base64url");
-
-    return {
-      ...rawSession,
-      accessToken: `${headerB64}.${payloadB64}.${newSig}`,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export async function readRawSession(cfg: Config): Promise<Session | null> {
-  await connection();
-  const jar = await cookies();
-  const raw = jar.get(cfg.session.cookie)?.value;
-  if (!raw) return null;
-  return decode(raw);
-}
-
-export async function readSession(cfg: Config): Promise<Session | null> {
-  const session = await readRawSession(cfg);
-  if (!session || isTokenExpired(session.accessToken)) {
-    return null;
-  }
-  return session;
-}
-
-/**
- * Resolves the active session for the current account only.
- * If the access token is expired and a refresh token exists for this session,
- * refreshes the token for the same workspace/user. Never falls back to another account.
- */
-export async function resolveActiveSession(
-  cfg: Config,
-  backend: BackendGateway
-): Promise<Session | null> {
-  const rawSession = await readRawSession(cfg);
-  if (!rawSession) return null;
-
-  const store = getGlobalSessionStore();
-  const accountKey = `${rawSession.userId}:${rawSession.clinicId}`;
-
-  if (!isTokenExpired(rawSession.accessToken)) {
-    cacheAccountSession(store, accountKey, rawSession);
-    return rawSession;
-  }
-
-  // If a recent RSC render or parallel action already refreshed this account's token,
-  // reuse the fresh session and persist it to the cookie if we are now in a Server Action.
-  const cachedSession = store.byAccount.get(accountKey);
-  if (
-    cachedSession &&
-    cachedSession.userId === rawSession.userId &&
-    cachedSession.clinicId === rawSession.clinicId &&
-    !isTokenExpired(cachedSession.accessToken)
-  ) {
-    await writeSession(cfg, cachedSession);
-    return cachedSession;
-  }
-
-  const activeRefreshToken =
-    cachedSession?.refreshToken || rawSession.refreshToken;
-
-  if (!activeRefreshToken) {
-    const recovered = recoverLocalSessionIfValid(cfg, rawSession);
-    if (recovered) {
-      cacheAccountSession(store, accountKey, recovered);
-      await writeSession(cfg, recovered);
-      return recovered;
-    }
-    return null;
-  }
-
-  const inflightKey = `${accountKey}:${activeRefreshToken}`;
-  const existingInflight = store.inflight.get(inflightKey);
-  if (existingInflight) {
-    const resolved = await existingInflight;
-    if (resolved) {
-      await writeSession(cfg, resolved);
-    }
-    return resolved;
-  }
-
-  const refreshPromise = (async (): Promise<Session | null> => {
+function fetchSession(): Promise<Session | null> {
+  const now = Date.now();
+  if (pending && now - pendingAt < REUSE_MS) return pending;
+  pendingAt = now;
+  pending = (async () => {
     try {
-      const refreshed = await backend.request<{
-        user: { id: string; email: string; role: string };
-        workspace: { id: string; name: string };
-        tokens: { access_token: string; refresh_token?: string };
-      }>({
-        path: "/v1/auth/refresh",
-        method: "POST",
-        body: { refresh_token: activeRefreshToken },
+      const res = await fetch("/bff/session", {
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
       });
-
-      if (
-        refreshed.workspace.id !== rawSession.clinicId ||
-        refreshed.user.id !== rawSession.userId
-      ) {
-        return null;
-      }
-
-      const nextSession: Session = {
-        accessToken: refreshed.tokens.access_token,
-        refreshToken: refreshed.tokens.refresh_token ?? activeRefreshToken,
-        userId: refreshed.user.id,
-        clinicId: refreshed.workspace.id,
-        userEmail: refreshed.user.email || rawSession.userEmail,
-        role: mapBackendRole(refreshed.user.role),
+      if (!res.ok) return null;
+      const info = (await res.json()) as SessionInfo;
+      if (!info.authenticated || !info.userId || !info.clinicId) return null;
+      return {
+        accessToken: "",
+        userId: info.userId,
+        clinicId: info.clinicId,
+        userEmail: info.email,
+        userName: info.name,
+        avatarUrl: info.avatarUrl,
+        role: mapBackendRole(info.role),
       };
-      cacheAccountSession(store, accountKey, nextSession);
-      await writeSession(cfg, nextSession);
-      return nextSession;
-    } catch (err) {
-      if (
-        err instanceof AppError &&
-        (err.code === ErrorCode.Forbidden || err.code === ErrorCode.Unauthenticated)
-      ) {
-        return null;
-      }
-      const recovered = recoverLocalSessionIfValid(cfg, rawSession);
-      if (recovered) {
-        cacheAccountSession(store, accountKey, recovered);
-        await writeSession(cfg, recovered);
-        return recovered;
-      }
+    } catch {
       return null;
-    } finally {
-      store.inflight.delete(inflightKey);
     }
   })();
-
-  store.inflight.set(inflightKey, refreshPromise);
-  return refreshPromise;
+  return pending;
 }
 
-export async function writeSession(cfg: Config, session: Session): Promise<void> {
-  const store = getGlobalSessionStore();
-  cacheAccountSession(store, `${session.userId}:${session.clinicId}`, session);
-  try {
-    const jar = await cookies();
-    jar.set(cfg.session.cookie, encode(session), {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: cfg.session.secure,
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60, // 30 gün
-    });
-  } catch {
-    // Silently ignore if called in Server Component render where cookie modification is forbidden
-  }
+/** Forget the cached session (after login, logout or an account switch). */
+export function invalidateSession(): void {
+  pending = null;
+  pendingAt = 0;
 }
 
-export async function clearSession(cfg: Config): Promise<void> {
-  try {
-    const jar = await cookies();
-    const raw = jar.get(cfg.session.cookie)?.value;
-    if (raw) {
-      const decoded = decode(raw);
-      if (decoded) {
-        getGlobalSessionStore().byAccount.delete(
-          `${decoded.userId}:${decoded.clinicId}`
-        );
-      }
-    }
-    jar.delete(cfg.session.cookie);
-  } catch {
-    // Ignore in render
-  }
+export async function readRawSession(_cfg?: Config): Promise<Session | null> {
+  return fetchSession();
 }
 
-function encode(session: Session): string {
-  return Buffer.from(JSON.stringify(session), "utf8").toString("base64url");
+export async function readSession(_cfg?: Config): Promise<Session | null> {
+  return fetchSession();
 }
 
-function decode(raw: string): Session | null {
-  try {
-    const parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as Session;
-    if (!parsed.accessToken || !parsed.userId || !parsed.clinicId) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+/** The current session, refreshed server-side by the Go FE server when needed. */
+export async function resolveActiveSession(
+  _cfg?: Config,
+  _backend?: BackendGateway
+): Promise<Session | null> {
+  return fetchSession();
+}
+
+/**
+ * The Go FE server writes the cookie itself from the BE's login/register/
+ * google/refresh responses; here we only drop the cached copy.
+ */
+export async function writeSession(_cfg: Config, _session: Session): Promise<void> {
+  invalidateSession();
+}
+
+/** The cookie is cleared by `POST /v1/auth/logout` on the Go FE server. */
+export async function clearSession(_cfg?: Config): Promise<void> {
+  invalidateSession();
 }

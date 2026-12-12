@@ -1,6 +1,5 @@
-"use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/platform/nav";
 
 import { getRuntime } from "@/bootstrap";
 import type { Diagnosis, PriceList, Treatment } from "@/modules/catalog/domain/catalog";

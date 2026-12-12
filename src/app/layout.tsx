@@ -7,7 +7,6 @@ import {
   Source_Serif_4,
 } from "next/font/google";
 
-import { loadConfig } from "@/platform/config/env";
 import { UiLocaleProvider } from "@/ui/i18n/locale-provider";
 
 import "./globals.css";
@@ -48,12 +47,18 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(loadConfig().app.url),
+  // Build-time public URL for absolute metadata links (static export).
+  metadataBase: new URL(
+    process.env.APP_URL ||
+      (process.env.RAILWAY_PUBLIC_DOMAIN
+        ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
+        : "http://localhost:3000")
+  ),
   title: {
     default: "Treatment Plus",
     template: "%s · Treatment Plus",
   },
-  description: "Klinik tedavi planı platformu. Cookie tarayıcıda Next BFF’de kalır.",
+  description: "Klinik tedavi planı platformu. Oturum çerezi FE sunucusunda kalır.",
   appleWebApp: {
     capable: true,
     title: "Treatment+",

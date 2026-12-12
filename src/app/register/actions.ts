@@ -1,7 +1,5 @@
-"use server";
 
-import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { revalidatePath } from "@/platform/nav";
 
 import { clearSetupDeferral } from "@/app/setup/guard";
 import { getRuntime } from "@/bootstrap";
@@ -85,14 +83,8 @@ export async function registerClinicAction(
     }
     await clearSession(runtime.config);
 
-    const incomingHeaders = await headers();
+    // IP and user agent: set by the Go FE server and the browser.
     const auditHeaders: Record<string, string> = {};
-    const xff = incomingHeaders.get("x-forwarded-for");
-    if (xff) auditHeaders["X-Forwarded-For"] = xff;
-    const xri = incomingHeaders.get("x-real-ip");
-    if (xri) auditHeaders["X-Real-IP"] = xri;
-    const ua = incomingHeaders.get("user-agent");
-    if (ua) auditHeaders["User-Agent"] = ua;
 
     const regRes = await runtime.backend.request<{
       user: { id: string; email: string; role: string };

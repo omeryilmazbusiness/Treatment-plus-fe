@@ -1,27 +1,17 @@
-"use server";
 
-import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { revalidatePath } from "@/platform/nav";
 
 import { getRuntime } from "@/bootstrap";
 import { resolveActiveSession } from "@/platform/auth/session";
 import { readUiLocale } from "@/platform/i18n/server";
 import type { Locale } from "@/shared/locale";
 
+/**
+ * Client IP and user agent reach the BE without help: the Go FE server sets
+ * X-Forwarded-For and the browser sends its own User-Agent.
+ */
 async function readClientAuditHeaders(): Promise<Record<string, string>> {
-  try {
-    const h = await headers();
-    const out: Record<string, string> = {};
-    const xff = h.get("x-forwarded-for");
-    if (xff) out["X-Forwarded-For"] = xff;
-    const xri = h.get("x-real-ip");
-    if (xri) out["X-Real-IP"] = xri;
-    const ua = h.get("user-agent");
-    if (ua) out["User-Agent"] = ua;
-    return out;
-  } catch {
-    return {};
-  }
+  return {};
 }
 
 export interface TermsSection {

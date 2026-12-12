@@ -277,8 +277,8 @@ export function AuthSliderCard({
       const email = String(formData.get("email") ?? "").trim();
       const password = String(formData.get("password") ?? "");
       try {
-        const res = await fetch("/api/auth/login", {
-          method: "POST",
+        const { postAuthRoute } = await import("@/app/login/routes");
+        const res = await postAuthRoute("login", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
         });

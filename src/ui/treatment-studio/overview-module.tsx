@@ -620,9 +620,15 @@ export function OverviewModule({
         const formatQuery = format === "summary" ? "&format=summary" : "";
         const pdfUrl = `/api/plans/${effectivePlanId}/pdf?download=1${formatQuery}${tokenQuery}${templateQuery}${localeQuery}`;
 
-        const res = await fetch(pdfUrl, { credentials: "include" });
-        if (!res.ok) {
-          throw new Error(`PDF request failed (${res.status})`);
+        const { routePdfRequest, isPdfResponse } = await import("@/app/pdf-view/dispatch");
+        const res = await routePdfRequest(pdfUrl);
+        if (!res || !res.ok) {
+          throw new Error(`PDF request failed (${res?.status ?? 0})`);
+        }
+        if (!isPdfResponse(res)) {
+          // No server-side PDF available: open the booklet with the print dialog.
+          window.open(pdfUrl.replace("download=1", "print=1"), "_blank", "noopener");
+          return;
         }
         const blob = await res.blob();
         const objectUrl = URL.createObjectURL(blob);

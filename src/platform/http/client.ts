@@ -1,5 +1,3 @@
-import "server-only";
-
 import { AppError, ErrorCode } from "@/shared/errx";
 import type { Config } from "@/platform/config/env";
 import { readUiLocale } from "@/platform/i18n/server";
@@ -8,8 +6,9 @@ import { errorFromResponse } from "./errors";
 import type { BackendGateway, BackendRequest, HealthStatus } from "./types";
 
 /**
- * Server-only Go API client. The browser never receives API_URL.
- * Cookies stay on the Next origin; this client sends Authorization when given.
+ * Browser API client. Calls go to this origin (`/v1/...`); the Go FE server
+ * adds the bearer token from the httpOnly session cookie. `accessToken` on a
+ * request is ignored here: the browser never holds tokens.
  */
 export class BackendClient implements BackendGateway {
   constructor(private readonly cfg: Config) {}
@@ -25,7 +24,6 @@ export class BackendClient implements BackendGateway {
   async request<T>(req: BackendRequest): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.cfg.api.timeoutMs);
-    const requestId = req.requestId ?? "tp-bff";
     const uiLocale = await readUiLocale();
 
     try {
@@ -36,11 +34,11 @@ export class BackendClient implements BackendGateway {
           ...(req.headers ?? {}),
           Accept: "application/json",
           ...(req.body !== undefined ? { "Content-Type": "application/json" } : {}),
-          "X-Request-Id": requestId,
-          ...(req.accessToken ? { Authorization: `Bearer ${req.accessToken}` } : {}),
+          ...(req.requestId ? { "X-Request-Id": req.requestId } : {}),
         },
         body: req.body === undefined ? undefined : JSON.stringify(req.body),
         cache: "no-store",
+        credentials: "same-origin",
         signal: req.signal ?? controller.signal,
       });
 
