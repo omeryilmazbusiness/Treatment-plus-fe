@@ -334,3 +334,22 @@ func TestConfig_RailwayInternalHostGetsBackendPort(t *testing.T) {
 		t.Fatalf("APIURL = %q", cfg.APIURL)
 	}
 }
+
+func TestSecurityHeaders_NoIndexPrivatePaths(t *testing.T) {
+	h := securityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	for path, want := range map[string]bool{
+		"/p/tok": true, "/viz/tok": true, "/app/plans": true, "/api/plans/1/pdf": true,
+		"/": false, "/en": false, "/ornekler/classic": false, "/register": false, "/pricing": false,
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if got := rec.Header().Get("X-Robots-Tag") != ""; got != want {
+			t.Errorf("%s: noindex=%v, want %v", path, got, want)
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/viz/tok", nil))
+	if rec.Header().Get("Cache-Control") != "no-store" {
+		t.Error("/viz must be no-store")
+	}
+}

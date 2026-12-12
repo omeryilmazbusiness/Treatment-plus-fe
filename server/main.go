@@ -99,11 +99,31 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "SAMEORIGIN")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-DNS-Prefetch-Control", "off")
-		if r.URL.Path == "/p" || strings.HasPrefix(r.URL.Path, "/p/") {
+		if hasPathPrefix(r.URL.Path, "/p", "/viz") {
 			h.Set("Cache-Control", "no-store")
+		}
+		if hasPathPrefix(r.URL.Path, noIndexPrefixes...) {
+			h.Set("X-Robots-Tag", "noindex, nofollow, noarchive")
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// noIndexPrefixes are never for search engines: patient plans (PHI), the
+// signed-in panels, PDF booklets and the API.
+var noIndexPrefixes = []string{
+	"/p", "/viz", "/app", "/admin", "/setup", "/login", "/terms",
+	"/pdf-view", "/api", "/v1", "/bff",
+}
+
+// hasPathPrefix reports whether p is one of prefixes or lies under one.
+func hasPathPrefix(p string, prefixes ...string) bool {
+	for _, prefix := range prefixes {
+		if p == prefix || strings.HasPrefix(p, prefix+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

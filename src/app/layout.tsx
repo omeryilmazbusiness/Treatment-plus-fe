@@ -9,6 +9,7 @@ import {
 
 import { UiLocaleProvider } from "@/ui/i18n/locale-provider";
 
+import { siteUrl } from "@/platform/config/site-url";
 import "./globals.css";
 
 const sans = IBM_Plex_Sans({
@@ -47,18 +48,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  // Build-time public URL for absolute metadata links (static export).
-  metadataBase: new URL(
-    process.env.APP_URL ||
-      (process.env.RAILWAY_PUBLIC_DOMAIN
-        ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-        : "http://localhost:3000")
-  ),
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "Treatment Plus",
     template: "%s · Treatment Plus",
   },
-  description: "Klinik tedavi planı platformu. Oturum çerezi FE sunucusunda kalır.",
+  description:
+    "Diş klinikleri için 3D tedavi sunum platformu: tedavi planlarını hastalarınıza 3D film, kişisel web sayfası ve PDF olarak sunun.",
   appleWebApp: {
     capable: true,
     title: "Treatment+",
@@ -70,6 +66,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="tr"
+      // The export rewrites lang/dir per locale (scripts/localize-html.mjs);
+      // DocumentLocale keeps them in sync on client navigation.
+      suppressHydrationWarning
       data-scroll-behavior="smooth"
       className={`${sans.variable} ${serif.variable} ${arabic.variable} ${landing.variable}`}
     >

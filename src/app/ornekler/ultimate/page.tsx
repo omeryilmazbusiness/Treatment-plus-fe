@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FileText, UserPlus } from "lucide-react";
 
 import { PatientPresentationClient } from "@/app/(patient)/p/[token]/patient-presentation-client";
 import { Mark } from "@/ui/mark";
 import { SAMPLE_ULTIMATE_PLAN } from "./sample-ultimate-data";
+
+export const metadata: Metadata = {
+  title: "Örnek Tedavi Planı · Profesyonel Sunum",
+  description:
+    "Treatment+ profesyonel tedavi sunumu örneği: 3D tedavi filmi, seans planı ve fiyatlandırmayla hastaya özel web sayfası.",
+  alternates: { canonical: "/ornekler/ultimate" },
+};
 
 export default function UltimateShowcasePage() {
   return (
