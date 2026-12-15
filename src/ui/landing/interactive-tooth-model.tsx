@@ -128,6 +128,13 @@ export interface InteractiveToothModelProps {
   readonly fallbackAlt: string;
   readonly hint: string;
   readonly className?: string;
+  /** Sayfanın hemen altındaki sahne için: model çok önceden yüklenir, kaydırır kaydırmaz hazır olur. */
+  readonly eager?: boolean;
+}
+
+// Model dosyasını sayfa açılır açılmaz arka planda indir; kaydırınca bekleme olmasın.
+if (typeof window !== "undefined") {
+  useLoader.preload(GLTFLoader, TOOTH_MODEL_URL);
 }
 
 /**
@@ -139,6 +146,7 @@ export function InteractiveToothModel({
   fallbackAlt,
   hint,
   className = "",
+  eager = false,
 }: InteractiveToothModelProps) {
   const webglReady = useSyncExternalStore(
     emptySubscribe,
@@ -178,7 +186,7 @@ export function InteractiveToothModel({
           mountObserver.disconnect();
         }
       },
-      { rootMargin: "240px 0px" }
+      { rootMargin: eager ? "1600px 0px" : "240px 0px" }
     );
     mountObserver.observe(node);
 
@@ -192,7 +200,7 @@ export function InteractiveToothModel({
       mountObserver.disconnect();
       visibilityObserver.disconnect();
     };
-  }, []);
+  }, [eager]);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const target = targetRef.current;

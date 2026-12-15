@@ -158,7 +158,7 @@ export function LandingHero({ copy }: LandingHeroProps) {
         />
       </div>
 
-      <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-8 pb-16 text-center sm:px-6 sm:pt-8 sm:pb-24">
+      <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-8 pb-10 text-center sm:px-6 sm:pt-8 sm:pb-12">
         <nav
           aria-label={copy.plansAriaLabel}
           className="relative isolate flex w-full max-w-sm flex-wrap items-center justify-center gap-3 sm:w-auto sm:max-w-none"

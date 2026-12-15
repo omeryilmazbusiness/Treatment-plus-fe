@@ -19,6 +19,7 @@ import { LandingProcess } from "./landing-process";
 import { LandingQuote } from "./landing-quote";
 import { LandingSecurity } from "./landing-security";
 import { LandingShowcase } from "./landing-showcase";
+import { LandingToothStage } from "./landing-tooth-stage";
 import { LandingTrust } from "./landing-trust";
 import { SoftIconDefs } from "./landing-ui";
 
@@ -42,6 +43,7 @@ export function LandingPage({ locale }: { readonly locale: Locale }) {
         <LandingHeader locale={locale} copy={dict.header} />
         <main>
           <LandingHero copy={dict.hero} />
+          <LandingToothStage copy={dict.features} />
           <LandingTrust copy={dict.trust} />
           <LandingMadeFor
             copy={dict.madeFor}
