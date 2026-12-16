@@ -7,7 +7,7 @@ export interface PlanCopy {
   readonly name: string;
   readonly tag: string;
   readonly subtitle: string;
-  readonly perks: readonly [string, string, string, string];
+  readonly perks: readonly string[];
   readonly cta: string;
 }
 
@@ -151,7 +151,18 @@ export interface LandingDictionary {
     readonly subtitle: string;
     readonly recommended: string;
     readonly classic: PlanCopy;
+    readonly professional: PlanCopy;
     readonly ultimate: PlanCopy;
+    readonly enterprise: PlanCopy;
+    readonly billing: {
+      readonly perMonth: string;
+      readonly yearlyLabel: string;
+      readonly perYear: string;
+      /** {amount} yer tutucusu içerir. */
+      readonly saveLabel: string;
+      readonly enterprisePrice: string;
+      readonly enterpriseNote: string;
+    };
     readonly includedLabel: string;
     readonly included: Sextuple<{
       readonly title: string;

@@ -205,24 +205,61 @@ export const en: LandingDictionary = {
         "For clinics that want to present the treatment plan as a 3D movie and brief patients quickly.",
       perks: [
         "Patient-specific 3D treatment movie",
-        "Phase-based, structured treatment and procedure plan",
+        "Phase-based, structured treatment plan",
+        "24-page premium PDF presentation",
         "Clinic logo, physician profile and welcome letter",
+        "Multi-language presentation and multi-currency",
         "Mobile-friendly, shareable patient plan link",
       ],
       cta: "View Samples",
     },
-    ultimate: {
+    professional: {
       name: "Professional Package",
-      tag: "3D Movie + Website",
+      tag: "3D Movie + Web Presentation",
       subtitle:
-        "For clinics that want to present the plan as a dedicated patient website, in addition to the 3D treatment movie.",
+        "For clinics that want to add a patient-specific web presentation under their own brand to the 3D movie.",
       perks: [
-        "Everything in the Communication Package, including the 3D treatment movie",
-        "Presentation as a patient-specific website under your clinic's brand",
-        "Clinic profile, laboratory, awards and accommodation sections",
-        "Multi-language support, custom color palette and advanced patient approval screen",
+        "Everything in the Communication Package",
+        "Patient-specific web presentation under your clinic brand",
+        "Advanced patient approval screen and digital approval",
+        "WhatsApp and call hub",
       ],
       cta: "View Samples",
+    },
+    ultimate: {
+      name: "Ultimate Package",
+      tag: "Complete Experience",
+      subtitle:
+        "For clinics that want to tailor the presentation to their identity and get one-on-one onboarding support.",
+      perks: [
+        "Everything in the Professional Package",
+        "Custom color palette",
+        "Clinic profile, laboratory, awards and accommodation sections",
+        "Patient engagement tracking",
+        "One-on-one onboarding session and priority support",
+      ],
+      cta: "View Samples",
+    },
+    enterprise: {
+      name: "Enterprise",
+      tag: "Tailored for you",
+      subtitle:
+        "For clinic groups with multiple branches or special requirements.",
+      perks: [
+        "Everything in the Ultimate Package",
+        "Scope defined for your clinic group",
+        "Custom onboarding and working model",
+        "Message us on Instagram to talk",
+      ],
+      cta: "Message Us",
+    },
+    billing: {
+      perMonth: "/ month",
+      yearlyLabel: "Yearly payment",
+      perYear: "/ year",
+      saveLabel: "Save {amount}",
+      enterprisePrice: "Custom quote",
+      enterpriseNote: "Working model planned together",
     },
     includedLabel: "Included in every package",
     included: [

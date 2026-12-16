@@ -203,25 +203,62 @@ export const tr: LandingDictionary = {
       subtitle:
         "Tedavi planını 3 boyutlu film olarak sunmak ve hastayı hızla bilgilendirmek isteyen klinikler için.",
       perks: [
-        "Hastaya özel 3D tedavi filmi (3D movie)",
-        "Faz bazlı yapılandırılmış tedavi ve işlem planı",
+        "Hastaya özel 3D tedavi filmi",
+        "Faz bazlı yapılandırılmış tedavi planı",
+        "24 sayfalık premium PDF sunumu",
         "Klinik logosu, hekim profili ve karşılama mektubu",
+        "Çok dilli sunum ve çok para birimi",
         "Mobil uyumlu paylaşılabilir hasta planı bağlantısı",
       ],
       cta: "Örnekleri Gör",
     },
-    ultimate: {
+    professional: {
       name: "Professional Paket",
-      tag: "3D Film + Web Sitesi",
+      tag: "3D Film + Web Sunumu",
       subtitle:
-        "3D tedavi filmine ek olarak planı hastaya özel bir web sitesi olarak sunmak isteyen klinikler için.",
+        "Planı, 3D filme ek olarak kliniğinize ait hastaya özel bir web sunumu olarak sunmak isteyen klinikler için.",
       perks: [
-        "Communication Paket'in tüm özellikleri (3D tedavi filmi dahil)",
-        "Hastaya özel, kliniğinize ait web sitesi olarak sunum",
-        "Klinik tanıtımı, laboratuvar, ödüller ve konaklama bölümleri",
-        "Çoklu dil, özel renk paleti ve gelişmiş hasta onay ekranı",
+        "Communication Paket'in tüm özellikleri",
+        "Kliniğinize ait, hastaya özel web sunumu",
+        "Gelişmiş hasta onay ekranı ve dijital onay",
+        "WhatsApp ve arama merkezi",
       ],
       cta: "Örnekleri Gör",
+    },
+    ultimate: {
+      name: "Ultimate Paket",
+      tag: "Tam Deneyim",
+      subtitle:
+        "Sunumu klinik kimliğinize göre özelleştirmek ve kurulumda birebir destek almak isteyen klinikler için.",
+      perks: [
+        "Professional Paket'in tüm özellikleri",
+        "Özel renk paleti",
+        "Klinik tanıtımı, laboratuvar, ödüller ve konaklama bölümleri",
+        "Hasta ilgi takibi",
+        "Birebir kurulum oturumu ve öncelikli destek",
+      ],
+      cta: "Örnekleri Gör",
+    },
+    enterprise: {
+      name: "Enterprise",
+      tag: "Kuruma Özel",
+      subtitle:
+        "Birden fazla şubesi veya özel gereksinimi olan klinik grupları için.",
+      perks: [
+        "Ultimate Paket'in tüm özellikleri",
+        "Klinik grubunuza göre belirlenen kapsam",
+        "Özel kurulum ve çalışma modeli",
+        "Görüşme için DM ile ulaşın",
+      ],
+      cta: "DM ile Ulaşın",
+    },
+    billing: {
+      perMonth: "/ ay",
+      yearlyLabel: "Yıllık ödeme",
+      perYear: "/ yıl",
+      saveLabel: "{amount} tasarruf",
+      enterprisePrice: "Teklif usulü",
+      enterpriseNote: "Çalışma modeli birlikte planlanır",
     },
     includedLabel: "Her pakette",
     included: [

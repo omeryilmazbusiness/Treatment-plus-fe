@@ -4,7 +4,9 @@ import {
   ArrowRight,
   Box,
   Check,
+  Building2,
   Clapperboard,
+  Crown,
   Gem,
   Languages,
   Monitor,
@@ -32,8 +34,23 @@ const INCLUDED_ICONS: readonly [
 
 const PLAN_LINKS = {
   classic: "/ornekler/classic",
+  professional: "/ornekler/ultimate",
   ultimate: "/ornekler/ultimate",
+  enterprise: "https://www.instagram.com/treatmentpluscom",
 } as const;
+
+/** Liste fiyatları (EUR). Yıllık, 12 aylık ödemeye göre avantajlıdır. */
+const PLAN_PRICES = {
+  classic: { monthly: 60, yearly: 599 },
+  professional: { monthly: 80, yearly: 799 },
+  ultimate: { monthly: 100, yearly: 999 },
+} as const;
+
+type BillingCopy = LandingDictionary["pricing"]["billing"];
+
+function eur(amount: number): string {
+  return `€${amount}`;
+}
 
 interface PlanCardProps {
   readonly plan: PlanCopy;
@@ -41,9 +58,12 @@ interface PlanCardProps {
   readonly icon: LucideIcon;
   readonly featured: boolean;
   readonly recommended: string;
+  readonly billing: BillingCopy;
+  readonly price?: { readonly monthly: number; readonly yearly: number };
+  readonly external?: boolean;
 }
 
-function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardProps) {
+function PlanCard({ plan, href, icon: Icon, featured, recommended, billing, price, external }: PlanCardProps) {
   return (
     <article
       className={`relative flex flex-col overflow-hidden rounded-3xl p-5 sm:rounded-[2rem] sm:p-9 ${
@@ -75,7 +95,7 @@ function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardPro
       >
         {plan.tag}
       </p>
-      <h3 className="relative mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:mt-2 sm:text-[2rem]">
+      <h3 className="relative mt-1 text-2xl font-extrabold tracking-[-0.03em] break-words sm:mt-2 sm:text-[1.65rem]">
         {plan.name}
       </h3>
       <p
@@ -86,11 +106,39 @@ function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardPro
         {plan.subtitle}
       </p>
 
+      <div className="relative mt-5">
+        {price ? (
+          <>
+            <p className="text-3xl font-extrabold tracking-[-0.03em]">
+              {eur(price.monthly)}
+              <span className={`ms-1 text-sm font-medium ${featured ? "text-slate-300" : "text-slate-500"}`}>
+                {billing.perMonth}
+              </span>
+            </p>
+            <p className={`mt-1 text-[13px] ${featured ? "text-slate-300" : "text-slate-500"}`}>
+              {billing.yearlyLabel}: <strong>{eur(price.yearly)}</strong> {billing.perYear}
+            </p>
+            <p
+              className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                featured ? "bg-sky-400/20 text-sky-200" : "bg-emerald-50 text-emerald-700"
+              }`}
+            >
+              {billing.saveLabel.replace("{amount}", eur(price.monthly * 12 - price.yearly))}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-2xl font-extrabold tracking-[-0.03em]">{billing.enterprisePrice}</p>
+            <p className="mt-1 text-[13px] text-slate-500">{billing.enterpriseNote}</p>
+          </>
+        )}
+      </div>
+
       <ul className="relative mt-4 flex-1 space-y-2 sm:mt-7 sm:space-y-3.5">
         {plan.perks.map((perk, idx) => (
           <li
             key={perk}
-            className={`${idx >= 3 ? "hidden sm:flex" : "flex"} items-start gap-2 text-xs leading-snug sm:gap-3 sm:text-sm`}
+            className={`flex items-start gap-2 text-xs leading-snug sm:gap-3 sm:text-sm`}
           >
             <SoftIcon
               icon={Check}
@@ -104,6 +152,7 @@ function PlanCard({ plan, href, icon: Icon, featured, recommended }: PlanCardPro
 
       <Link
         href={href}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         className={`group relative mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 sm:mt-9 sm:w-fit sm:py-3 sm:text-sm ${
           featured
             ? "bg-white text-[#0d1430] hover:bg-sky-50"
@@ -130,20 +179,42 @@ export function LandingPricing({ copy }: LandingPricingProps) {
       <div className="landing-reveal mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading heading={copy.heading} id="packages-title" />
 
-        <div className="mt-14 grid gap-5 lg:grid-cols-2">
+        <div className="mt-14 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <PlanCard
             plan={copy.classic}
             href={PLAN_LINKS.classic}
             icon={Clapperboard}
             featured={false}
             recommended={copy.recommended}
+            billing={copy.billing}
+            price={PLAN_PRICES.classic}
+          />
+          <PlanCard
+            plan={copy.professional}
+            href={PLAN_LINKS.professional}
+            icon={Gem}
+            featured={true}
+            recommended={copy.recommended}
+            billing={copy.billing}
+            price={PLAN_PRICES.professional}
           />
           <PlanCard
             plan={copy.ultimate}
             href={PLAN_LINKS.ultimate}
-            icon={Gem}
-            featured
+            icon={Crown}
+            featured={false}
             recommended={copy.recommended}
+            billing={copy.billing}
+            price={PLAN_PRICES.ultimate}
+          />
+          <PlanCard
+            plan={copy.enterprise}
+            href={PLAN_LINKS.enterprise}
+            icon={Building2}
+            featured={false}
+            recommended={copy.recommended}
+            billing={copy.billing}
+            external
           />
         </div>
 
