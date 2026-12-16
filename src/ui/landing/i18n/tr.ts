@@ -203,6 +203,7 @@ export const tr: LandingDictionary = {
       subtitle:
         "Tedavi planını 3 boyutlu film olarak sunmak ve hastayı hızla bilgilendirmek isteyen klinikler için.",
       perks: [
+        "Aylık 100 plan hakkı",
         "Hastaya özel 3D tedavi filmi",
         "Faz bazlı yapılandırılmış tedavi planı",
         "24 sayfalık premium PDF sunumu",
@@ -218,6 +219,7 @@ export const tr: LandingDictionary = {
       subtitle:
         "Planı, 3D filme ek olarak kliniğinize ait hastaya özel bir web sunumu olarak sunmak isteyen klinikler için.",
       perks: [
+        "Aylık 180 plan hakkı",
         "Communication Paket'in tüm özellikleri",
         "Kliniğinize ait, hastaya özel web sunumu",
         "Gelişmiş hasta onay ekranı ve dijital onay",
@@ -231,6 +233,7 @@ export const tr: LandingDictionary = {
       subtitle:
         "Sunumu klinik kimliğinize göre özelleştirmek ve kurulumda birebir destek almak isteyen klinikler için.",
       perks: [
+        "Aylık 250 plan hakkı",
         "Professional Paket'in tüm özellikleri",
         "Özel renk paleti",
         "Klinik tanıtımı, laboratuvar, ödüller ve konaklama bölümleri",

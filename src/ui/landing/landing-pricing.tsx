@@ -95,7 +95,7 @@ function PlanCard({ plan, href, icon: Icon, featured, recommended, billing, pric
       >
         {plan.tag}
       </p>
-      <h3 className="relative mt-1 text-2xl font-extrabold tracking-[-0.03em] break-words sm:mt-2 sm:text-[1.65rem]">
+      <h3 className="relative mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:mt-2 sm:text-[1.4rem]">
         {plan.name}
       </h3>
       <p

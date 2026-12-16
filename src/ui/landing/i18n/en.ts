@@ -204,6 +204,7 @@ export const en: LandingDictionary = {
       subtitle:
         "For clinics that want to present the treatment plan as a 3D movie and brief patients quickly.",
       perks: [
+        "100 plans per month",
         "Patient-specific 3D treatment movie",
         "Phase-based, structured treatment plan",
         "24-page premium PDF presentation",
@@ -219,6 +220,7 @@ export const en: LandingDictionary = {
       subtitle:
         "For clinics that want to add a patient-specific web presentation under their own brand to the 3D movie.",
       perks: [
+        "180 plans per month",
         "Everything in the Communication Package",
         "Patient-specific web presentation under your clinic brand",
         "Advanced patient approval screen and digital approval",
@@ -232,6 +234,7 @@ export const en: LandingDictionary = {
       subtitle:
         "For clinics that want to tailor the presentation to their identity and get one-on-one onboarding support.",
       perks: [
+        "250 plans per month",
         "Everything in the Professional Package",
         "Custom color palette",
         "Clinic profile, laboratory, awards and accommodation sections",
