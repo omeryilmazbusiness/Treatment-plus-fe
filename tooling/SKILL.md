@@ -93,3 +93,20 @@ Generate fresh, specific, non-cliché scenarios for every request. Draw from arc
 - No patient photos/names/testimonials; no invented stats, prices, results or client names.
 - No guarantees or superlatives (en iyi, best, garanti, %100); never state a numeric case-acceptance uplift unless the owner supplies a verified figure.
 - Examples fictional and labeled kurgusal/fictional. CTA only "DM ile ulasin"/"DM us". Caption 3-5 lines, max 5 hashtags.
+
+## 7. VISUAL LANGUAGE v2 (supersedes anything above that conflicts; based on the owner's review and a competitor study, 2026-12-16)
+
+Owner feedback: serif display type was hard to read, designs were not eye-catching, real product mockups are required.
+
+### 7.1 What the two reference accounts do (studied on Instagram)
+**@clinicultradenttr (Antalya clinic):** navy + white + one blue accent; a sans pairing of a THIN uppercase line over a BOLD uppercase line ("MODERN" / "DENTISTRY"); thin line icons beside short 2-3 word labels; a short blue rule under the headline; a tracked small-caps location line at the bottom ("ANTALYA - TURKIYE"); real clinic photography (reception, chair, facade) is the hero of most posts; headline sits over the photo with a dark navy gradient for legibility; very generous space; the logo appears small and constant.
+**@healthturkiye (national health brand):** one real, warm lifestyle photo per post (person + laptop/passport) carrying a single clear idea; a bold sans headline with the KEY WORDS inside solid coloured highlight chips (red / teal) and a short light subhead beneath; official logo in a bottom corner; copy is one question or one promise ("Travelling to Turkiye for medical care? Three things to check"); consistent template so the grid reads as one brand.
+
+### 7.2 Our blend (apply to every post)
+- Typeface: Montserrat only (300 for the lead-in line, 800 for the key line, 500 for the subhead, 600/700 for labels). No serif display fonts. Headline min 80px, subhead min 30px, never more than 2 type weights competing.
+- Headline pattern: thin lead-in line + bold key line with the 1-3 key words in a solid highlight chip (navy/white base; chip colour = the post's accent: blue #2563EB, teal #0D9488, amber #D97706, violet #6366F1).
+- Short accent rule (92x5px) under the headline, then a 1-2 line subhead (max 20 words).
+- Hero = a REAL product visual, never an abstract box diagram: screenshots/mockups of the actual product (laptop + phone mockups of a clinic-branded plan, the 3D interactive tooth model, the PDF plan, the web catalog, language switch, sample plan screens). Source: https://www.treatment-plus.com (capture with Playwright, 2x scale, swiftshader flags for WebGL) or tooling/product-shots + tooling/laptop.png + tooling/tooth.png. Blend dark screenshot backgrounds with mix-blend-mode: lighten on the navy gradient background (#16325B centre -> #0B1D3A -> #071225); crop out UI chips that contain claims or real-looking personal data. Demo names in screenshots are fictional; add "sample / kurgusal" in the caption.
+- Footer: logo + "Treatment Plus" left, tracked small-caps city line right ("ISTANBUL - TURKIYE"). Padding 80px. 35-45% empty space.
+- Lifestyle photography only when it is a licensed/stock image of a non-patient scene (laptop, passport, desk), never patients or faces of real clients.
+- Every post must pass a squint test: headline readable at thumbnail size; one idea; one visual hero.
