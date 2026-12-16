@@ -110,3 +110,7 @@ Owner feedback: serif display type was hard to read, designs were not eye-catchi
 - Footer: logo + "Treatment Plus" left, tracked small-caps city line right ("ISTANBUL - TURKIYE"). Padding 80px. 35-45% empty space.
 - Lifestyle photography only when it is a licensed/stock image of a non-patient scene (laptop, passport, desk), never patients or faces of real clients.
 - Every post must pass a squint test: headline readable at thumbnail size; one idea; one visual hero.
+
+## 8. Language purity rule (owner, 2026-12-16)
+- EN posts: EVERYTHING in English, including the product screenshot UI. Capture English UI with tooling/cap_en.py (opens treatment-plus.com, picks the language menu "TR" then "English", hides floating chips) and crop with the same box as laptop.png; footer reads "ISTANBUL · TURKEY"; fictional name shown is "Ms. Jane Smith".
+- TR posts: EVERYTHING in Turkish (Turkish UI screenshots, footer "İSTANBUL · TÜRKİYE", caption, hashtags). Never mix: an English post must not show Turkish UI text and vice versa. Check every PNG for stray language before scheduling.
