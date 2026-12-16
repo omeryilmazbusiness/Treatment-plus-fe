@@ -193,7 +193,7 @@ export function LandingPricing({ copy }: LandingPricingProps) {
             plan={copy.professional}
             href={PLAN_LINKS.professional}
             icon={Gem}
-            featured={true}
+            featured={false}
             recommended={copy.recommended}
             billing={copy.billing}
             price={PLAN_PRICES.professional}
@@ -202,7 +202,7 @@ export function LandingPricing({ copy }: LandingPricingProps) {
             plan={copy.ultimate}
             href={PLAN_LINKS.ultimate}
             icon={Crown}
-            featured={false}
+            featured
             recommended={copy.recommended}
             billing={copy.billing}
             price={PLAN_PRICES.ultimate}
