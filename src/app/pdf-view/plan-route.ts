@@ -73,7 +73,7 @@ export async function GET(
     const activePage = pageParam ? parseInt(pageParam, 10) : undefined;
     const wantsDownloadFile = searchParams.get("download") === "1";
     const shouldAutoPrint = searchParams.get("print") === "1";
-    const isEmbed = searchParams.get("embed") === "1" || wantsDownloadFile;
+    const isEmbed = searchParams.get("embed") === "1";
 
     const [planRes, clinicRes] = await Promise.all([
       fetch(`${backendUrl}/v1/plans/${id}`, { headers: authHeaders }),
@@ -613,26 +613,9 @@ export async function GET(
           },
         });
       }
-
-      // Fallback: Go backend binary PDF
-      try {
-        const backendPdfRes = await fetch(`${backendUrl}/v1/plans/${id}/pdf?download=1`, {
-          headers: authHeaders,
-        });
-        if (backendPdfRes.ok) {
-          const fallbackBytes = await backendPdfRes.arrayBuffer();
-          return new NextResponse(fallbackBytes, {
-            status: 200,
-            headers: {
-              "Content-Type": "application/pdf",
-              "Content-Disposition": disposition,
-              "Cache-Control": "no-store",
-            },
-          });
-        }
-      } catch {
-        // fall through to HTML
-      }
+      // Without an HTML-to-PDF renderer (PDF_RENDERER_URL), fall through to the
+      // print-ready A4Document HTML so the clinic's selected design template is
+      // preserved instead of the plain backend fallback PDF.
     }
 
     return new NextResponse(html, {

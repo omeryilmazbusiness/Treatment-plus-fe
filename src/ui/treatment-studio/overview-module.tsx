@@ -620,31 +620,8 @@ export function OverviewModule({
         const formatQuery = format === "summary" ? "&format=summary" : "";
         const pdfUrl = `/api/plans/${effectivePlanId}/pdf?download=1${formatQuery}${tokenQuery}${templateQuery}${localeQuery}`;
 
-        const { routePdfRequest, isPdfResponse } = await import("@/app/pdf-view/dispatch");
-        const res = await routePdfRequest(pdfUrl);
-        if (!res || !res.ok) {
-          throw new Error(`PDF request failed (${res?.status ?? 0})`);
-        }
-        if (!isPdfResponse(res)) {
-          // No server-side PDF available: open the booklet with the print dialog.
-          window.open(pdfUrl.replace("download=1", "print=1"), "_blank", "noopener");
-          return;
-        }
-        const blob = await res.blob();
-        const objectUrl = URL.createObjectURL(blob);
-        const safeFileName = `${pdfPlanData.clinicName || "Treatment"}-${pdfPlanData.patientName || "Hasta"}-Tedavi-Plani.pdf`
-          .replace(/[\\/:*?"<>|]+/g, "-")
-          .replace(/\s+/g, "-");
-
-        const link = document.createElement("a");
-        link.href = objectUrl;
-        link.download = safeFileName;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
-
-        setPdfSuccessMsg("PDF başarıyla indirildi.");
+        window.open(pdfUrl, "_blank", "noopener");
+        setPdfSuccessMsg("PDF yeni sekmede açıldı.");
         setTimeout(() => setPdfSuccessMsg(null), 3000);
       } else {
         const targetEl = pdfPrintRef.current;
