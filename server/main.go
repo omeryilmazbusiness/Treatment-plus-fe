@@ -83,6 +83,7 @@ func newHandler(cfg Config) http.Handler {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "not_ready", "checks": map[string]string{"api": "unreachable"}})
 	})
 	mux.Handle("/v1/", api)
+	registerMCPRoutes(mux, newMCPProxy(cfg, client.Transport))
 	mux.HandleFunc("/api/media/", api.ServeMedia)
 	mux.HandleFunc("GET /bff/session", sess.serveInfo)
 	mux.Handle("/bff/translate", newTranslator(cfg))
@@ -113,7 +114,7 @@ func securityHeaders(next http.Handler) http.Handler {
 // signed-in panels, PDF booklets and the API.
 var noIndexPrefixes = []string{
 	"/p", "/viz", "/app", "/admin", "/setup", "/login", "/terms",
-	"/pdf-view", "/api", "/v1", "/bff",
+	"/pdf-view", "/api", "/v1", "/bff", "/mcp", "/oauth",
 }
 
 // hasPathPrefix reports whether p is one of prefixes or lies under one.
