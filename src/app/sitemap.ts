@@ -23,6 +23,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     { url: abs("/ornekler/ultimate"), changeFrequency: "monthly", priority: 0.7 },
     { url: abs("/ornekler/classic"), changeFrequency: "monthly", priority: 0.7 },
+    { url: abs("/claude"), changeFrequency: "monthly", priority: 0.6 },
+    { url: abs("/privacy"), changeFrequency: "yearly", priority: 0.4 },
     { url: abs("/register"), changeFrequency: "monthly", priority: 0.6 },
   ];
 }
