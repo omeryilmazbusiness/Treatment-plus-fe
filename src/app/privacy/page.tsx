@@ -19,8 +19,7 @@ export default function PrivacyPage() {
       <H2>Who we are</H2>
       <p>
         Treatment Plus (&ldquo;we&rdquo;) provides software that dental clinics use to prepare treatment plans for their patients.
-        Address: Büyükdere Cad. No: 199, Levent / İstanbul, Türkiye. Contact: through the contact details on{" "}
-        <a href="https://www.treatment-plus.com">www.treatment-plus.com</a>. For personal data the clinic enters about its
+        Address: Büyükdere Cad. No: 199, Levent / İstanbul, Türkiye. Contact: <a href="mailto:treatmentplus.info@gmail.com">treatmentplus.info@gmail.com</a>. For personal data the clinic enters about its
         patients, the clinic is the data controller and Treatment Plus acts as its processor.
       </p>
 
@@ -76,7 +75,7 @@ export default function PrivacyPage() {
         <p>Son güncelleme: {UPDATED}</p>
         <H2>Biz kimiz</H2>
         <p>Treatment Plus, diş kliniklerinin hastaları için tedavi planı hazırladığı bir yazılımdır. Adres: Büyükdere Cad. No: 199, Levent / İstanbul.
-          İletişim: <a href="https://www.treatment-plus.com">www.treatment-plus.com</a> üzerindeki iletişim bilgileri. Kliniğin hastaları hakkında girdiği kişisel veriler bakımından
+          İletişim: <a href="mailto:treatmentplus.info@gmail.com">treatmentplus.info@gmail.com</a>. Kliniğin hastaları hakkında girdiği kişisel veriler bakımından
           veri sorumlusu kliniktir; Treatment Plus veri işleyendir.</p>
         <H2>Hangi verileri işleriz</H2>
         <ul>

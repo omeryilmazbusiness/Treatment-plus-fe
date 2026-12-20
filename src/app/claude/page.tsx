@@ -62,6 +62,9 @@ export default function ClaudeDocsPage() {
         <li>Patient information you give Claude is also processed by Anthropic; inform patients and obtain required consent. See the <a href="/privacy">Privacy Policy</a>.</li>
       </ul>
 
+      <H2>Support</H2>
+      <p>E-mail: <a href="mailto:treatmentplus.info@gmail.com">treatmentplus.info@gmail.com</a></p>
+
       <H2>Troubleshooting</H2>
       <ul>
         <li>&ldquo;Only the clinic owner account can be connected&rdquo;: sign in with the owner account, not a staff account.</li>
@@ -80,6 +83,8 @@ export default function ClaudeDocsPage() {
           <li>Klinik sahibi e-posta ve şifrenizle giriş yapıp <b>Yetkilendir</b>&rsquo;e basın.</li>
           <li>Claude&rsquo;a &ldquo;bu hasta için tedavi planı oluştur&rdquo; deyin. Bağlantıyı Claude&rsquo;dan kaldırarak ya da Treatment Plus&rsquo;ta tüm bağlantıları keserek sonlandırabilirsiniz.</li>
         </ol>
+        <H2>Destek</H2>
+        <p>E-posta: <a href="mailto:treatmentplus.info@gmail.com">treatmentplus.info@gmail.com</a></p>
         <H2>Güvenlik</H2>
         <ul>
           <li>Bağlayıcı kredi ekleyemez, satın alamaz, paket değiştiremez. Krediniz bittiğinde kesinleştirme reddedilir.</li>
