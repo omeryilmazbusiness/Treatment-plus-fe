@@ -31,6 +31,7 @@ import {
   TOOTH_METADATA,
   UPPER_TEETH_FDI,
 } from "@/ui/treatment-studio/anatomical-tooth-svg";
+import { TreatmentShowcase } from "./showcase";
 import { SimulationModule } from "@/ui/treatment-studio/simulation-module";
 import type {
   StudioPlanItem,
@@ -929,29 +930,29 @@ export function PatientPresentationClient({ data, token }: Props) {
     <div
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
-      className="relative min-h-screen overflow-x-clip bg-white text-neutral-950 antialiased selection:bg-neutral-950 selection:text-white pb-24 sm:pb-0 font-sans scroll-smooth"
+      className="relative min-h-screen overflow-x-clip bg-white text-[#0B1F3F] antialiased selection:bg-neutral-950 selection:text-white pb-24 sm:pb-0 font-sans scroll-smooth"
     >
       {/* ── HEADER ─────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-neutral-200/70 bg-white/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1F3F]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             {clinic?.logo_key ? (
               <img
                 src={`/api/media/${clinic.logo_key}`}
                 alt={clinicDisplayName}
-                className="h-7 w-auto max-w-[120px] shrink-0 object-contain"
+                className="h-7 w-auto max-w-[120px] shrink-0 rounded-md bg-white/95 object-contain p-0.5"
               />
             ) : null}
-            <span className="truncate text-[13px] font-medium tracking-tight text-neutral-900">
+            <span className="truncate text-[13px] font-medium tracking-tight text-white">
               {clinicDisplayName}
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-5 text-[13px] text-neutral-500">
+          <div className="flex shrink-0 items-center gap-5 text-[13px] text-white/60">
             {cleanPhone && (
               <a
                 href={`tel:${cleanPhone}`}
                 onClick={() => handleTrackCTA("phone_header")}
-                className="hidden transition hover:text-neutral-900 sm:inline"
+                className="hidden transition hover:text-white sm:inline"
               >
                 {copy.phoneLabel}
               </a>
@@ -962,7 +963,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => handleTrackCTA("whatsapp_header")}
-                className="font-medium text-neutral-900 transition hover:opacity-70"
+                className="font-medium text-[#F28C38] transition hover:opacity-80"
               >
                 {copy.whatsappCta}
               </a>
@@ -971,65 +972,80 @@ export function PatientPresentationClient({ data, token }: Props) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 sm:px-8">
-        {/* ── HERO ─────────────────────────────────────────────── */}
-        <section className="pt-16 pb-14 sm:pt-28 sm:pb-24">
-          <p
-            className="text-[12px] font-medium uppercase tracking-[0.18em]"
-            style={{ color: brandPrimary }}
-          >
+      {/* ── HERO + 3D SHOWCASE (navy band) ───────────────────────── */}
+      <div className="relative overflow-hidden bg-[#0B1F3F] text-white">
+        <div className="pointer-events-none absolute -top-40 end-[-10%] size-[520px] rounded-full bg-[#F28C38]/10 blur-3xl" />
+        <div className="relative mx-auto max-w-5xl px-5 pb-16 pt-14 sm:px-8 sm:pb-28 sm:pt-24">
+          <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-[#F28C38]">
             {accepted ? copy.planAcceptedBadge : copy.personalizedBadge}
           </p>
-          <h1 className="mt-6 max-w-3xl text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] text-neutral-950 sm:text-[72px]">
+          <h1 className="mt-5 max-w-3xl text-[38px] font-semibold leading-[1.05] tracking-[-0.03em] text-white sm:text-[72px]">
             {copy.dearPrefix} {patientDisplayName}
           </h1>
           {plan?.title && (
-            <p className="mt-5 max-w-2xl text-xl font-normal leading-snug text-neutral-500 sm:text-2xl">
+            <p className="mt-4 max-w-2xl text-lg font-normal leading-snug text-white/60 sm:text-2xl">
               {plan.title}
             </p>
           )}
 
-          <dl className="mt-14 grid grid-cols-3 gap-6 border-t border-neutral-200 pt-8 sm:mt-20 sm:max-w-2xl">
+          <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-white/15 pt-7 sm:mt-16 sm:max-w-2xl sm:gap-6">
             <div>
-              <dt className="text-[12px] text-neutral-400">{copy.kpiVisits}</dt>
-              <dd className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-neutral-950 sm:text-3xl">
+              <dt className="text-[12px] text-white/45">{copy.kpiVisits}</dt>
+              <dd className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-white sm:text-3xl">
                 {visits.length}
               </dd>
             </div>
             <div>
-              <dt className="text-[12px] text-neutral-400">{copy.kpiProcedures}</dt>
-              <dd className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-neutral-950 sm:text-3xl">
+              <dt className="text-[12px] text-white/45">{copy.kpiProcedures}</dt>
+              <dd className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-white sm:text-3xl">
                 {allItems.length}
               </dd>
             </div>
             <div>
-              <dt className="text-[12px] text-neutral-400">{copy.kpiTotal}</dt>
-              <dd className="mt-1.5 whitespace-nowrap text-[17px] font-semibold tracking-tight tabular-nums text-neutral-950 sm:text-3xl">
+              <dt className="text-[12px] text-white/45">{copy.kpiTotal}</dt>
+              <dd className="mt-1.5 whitespace-nowrap text-[17px] font-semibold tracking-tight tabular-nums text-[#F28C38] sm:text-3xl">
                 {formattedGrandTotal}
               </dd>
             </div>
           </dl>
 
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-            {token && cta.enable_acceptance !== false && (
+          <div className="mt-14 sm:mt-24">
+            <div className="mb-6 flex items-center gap-3 sm:justify-center">
+              <span className="h-px w-8 bg-[#F28C38]" />
+              <h2 className="text-[13px] font-medium uppercase tracking-[0.16em] text-white/70">
+                {copy.simTitle}
+              </h2>
+            </div>
+            <TreatmentShowcase
+              locale={locale}
+              onView={() => {
+                if (token) recordPublicEventAction(token, "viz_played", { source: "showcase" });
+              }}
+            />
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              {token && cta.enable_acceptance !== false && (
+                <button
+                  type="button"
+                  disabled={accepted}
+                  onClick={() => setShowAcceptModal(true)}
+                  className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-[#F28C38] px-8 text-[14px] font-semibold text-[#0B1F3F] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-default disabled:bg-white/15 disabled:text-white/60"
+                >
+                  {accepted ? copy.acceptedBtn : copy.acceptBtn}
+                </button>
+              )}
               <button
                 type="button"
-                disabled={accepted}
-                onClick={() => setShowAcceptModal(true)}
-                className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-neutral-950 px-8 text-[14px] font-medium text-white transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500"
+                onClick={handleOpen3D}
+                className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full border border-white/25 px-8 text-[14px] font-medium text-white transition hover:border-white active:scale-[0.98]"
               >
-                {accepted ? copy.acceptedBtn : copy.acceptBtn}
+                {copy.simLaunchBtn}
               </button>
-            )}
-            <a
-              href="#plan"
-              className="inline-flex h-12 items-center justify-center rounded-full border border-neutral-300 px-8 text-[14px] font-medium text-neutral-900 transition hover:border-neutral-900"
-            >
-              {copy.procedureListTitle}
-            </a>
+            </div>
           </div>
-        </section>
+        </div>
+      </div>
 
+      <main className="mx-auto max-w-5xl px-5 sm:px-8">
         {/* ── WELCOME ─────────────────────────────────────────────── */}
         {(plan?.welcome_letter || clinic?.welcome_body) && (
           <section className="grid gap-6 border-t border-neutral-200 py-14 sm:grid-cols-12 sm:gap-10 sm:py-20">
@@ -1040,7 +1056,7 @@ export function PatientPresentationClient({ data, token }: Props) {
               <p className="max-w-2xl whitespace-pre-line text-[17px] leading-[1.75] text-neutral-700 sm:text-lg">
                 {plan?.welcome_letter || clinic?.welcome_body}
               </p>
-              <p className="mt-8 text-[14px] font-medium text-neutral-950">
+              <p className="mt-8 text-[14px] font-medium text-[#0B1F3F]">
                 {clinicDisplayName}
                 {localizedSlogan && (
                   <span className="font-normal text-neutral-400">
@@ -1074,7 +1090,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="text-[17px] font-semibold tracking-tight text-neutral-950">
+                    <p className="text-[17px] font-semibold tracking-tight text-[#0B1F3F]">
                       {doc.name || copy.dentistFallback}
                     </p>
                     {(doc.title || doc.subtitle) && (
@@ -1091,7 +1107,7 @@ export function PatientPresentationClient({ data, token }: Props) {
 
         {/* ── PLAN / VISITS ─────────────────────────────────────────────── */}
         <section id="plan" className="scroll-mt-20 border-t border-neutral-200 py-14 sm:py-20">
-          <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-5xl">
+          <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[#0B1F3F] sm:text-5xl">
             {copy.visitsSectionTitle}
           </h2>
 
@@ -1115,12 +1131,11 @@ export function PatientPresentationClient({ data, token }: Props) {
                   >
                     <div className="sm:col-span-4">
                       <p
-                        className="text-[13px] font-medium tabular-nums"
-                        style={{ color: brandPrimary }}
+                        className="text-[13px] font-semibold tabular-nums text-[#F28C38]"
                       >
                         {String(vIdx + 1).padStart(2, "0")}
                       </p>
-                      <h3 className="mt-2 text-xl font-semibold leading-snug tracking-tight text-neutral-950">
+                      <h3 className="mt-2 text-xl font-semibold leading-snug tracking-tight text-[#0B1F3F]">
                         {visitTitle}
                       </h3>
                       {visitDateLabel && (
@@ -1153,7 +1168,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                                 className="flex items-baseline justify-between gap-6 py-4 first:pt-0"
                               >
                                 <div className="min-w-0">
-                                  <p className="text-[16px] font-medium text-neutral-950">
+                                  <p className="text-[16px] font-medium text-[#0B1F3F]">
                                     {item.treatment_name || copy.treatmentFallback}
                                   </p>
                                   <p className="mt-1 text-[13px] text-neutral-400">
@@ -1166,7 +1181,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                                     {qty} {copy.qtyUnit}
                                   </p>
                                 </div>
-                                <p className="shrink-0 text-[16px] tabular-nums text-neutral-950">
+                                <p className="shrink-0 text-[16px] tabular-nums text-[#0B1F3F]">
                                   {item.is_package
                                     ? copy.packageIncludedBadge
                                     : formatCurrency((item.unit_price || 0) * qty, plan?.currency, locale)}
@@ -1179,7 +1194,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                       {visitSubtotal > 0 && visitItems.length > 1 && (
                         <div className="mt-2 flex items-baseline justify-between border-t border-neutral-200 pt-4 text-[14px]">
                           <span className="text-neutral-400">{copy.visitSubtotalLabel}</span>
-                          <span className="font-medium tabular-nums text-neutral-950">
+                          <span className="font-medium tabular-nums text-[#0B1F3F]">
                             {formatCurrency(visitSubtotal, plan?.currency, locale)}
                           </span>
                         </div>
@@ -1189,25 +1204,6 @@ export function PatientPresentationClient({ data, token }: Props) {
                 );
               })
             )}
-          </div>
-        </section>
-
-        {/* ── 3D SIMULATION ─────────────────────────────────────────────── */}
-        <section className="border-t border-neutral-200 py-14 sm:py-20">
-          <div className="max-w-xl">
-            <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-5xl">
-              {copy.simTitle}
-            </h2>
-            <p className="mt-5 text-[17px] leading-relaxed text-neutral-500">
-              {copy.simSubtitle}
-            </p>
-            <button
-              type="button"
-              onClick={handleOpen3D}
-              className="mt-8 inline-flex h-12 cursor-pointer items-center justify-center rounded-full border border-neutral-300 px-8 text-[14px] font-medium text-neutral-950 transition hover:border-neutral-950 active:scale-[0.98]"
-            >
-              {copy.simLaunchBtn}
-            </button>
           </div>
         </section>
 
@@ -1240,14 +1236,14 @@ export function PatientPresentationClient({ data, token }: Props) {
               className="scroll-mt-20 border-t border-neutral-200 py-14 sm:py-20"
             >
               <div className="grid gap-10 sm:grid-cols-12">
-                <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:col-span-5 sm:text-5xl">
+                <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[#0B1F3F] sm:col-span-5 sm:text-5xl">
                   {copy.investmentTitle}
                 </h2>
                 <div className="sm:col-span-7">
                   <dl className="space-y-4 text-[16px]">
                     <div className="flex items-baseline justify-between gap-6">
                       <dt className="text-neutral-500">{copy.subtotalLabel}</dt>
-                      <dd className="tabular-nums text-neutral-950">
+                      <dd className="tabular-nums text-[#0B1F3F]">
                         {formatCurrency(subtotalAmount, plan?.currency, locale)}
                       </dd>
                     </div>
@@ -1270,9 +1266,9 @@ export function PatientPresentationClient({ data, token }: Props) {
                     ) : null}
                   </dl>
 
-                  <div className="mt-8 border-t border-neutral-950 pt-8">
+                  <div className="mt-8 border-t border-[#0B1F3F] pt-8">
                     <p className="text-[13px] text-neutral-400">{copy.grandTotalVatLabel}</p>
-                    <p className="mt-2 text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-neutral-950 sm:text-7xl">
+                    <p className="mt-2 text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#0B1F3F] sm:text-7xl">
                       {formatCurrency(grandTotalAmount, plan?.currency, locale)}
                     </p>
                   </div>
@@ -1283,7 +1279,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                         type="button"
                         disabled={accepted}
                         onClick={() => setShowAcceptModal(true)}
-                        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-neutral-950 px-8 text-[14px] font-medium text-white transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500"
+                        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-[#0B1F3F] px-8 text-[14px] font-medium text-white transition hover:bg-[#12305f] active:scale-[0.98] disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500"
                       >
                         {accepted ? copy.acceptedBtn : copy.acceptBtn}
                       </button>
@@ -1293,7 +1289,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                       target={token ? "_blank" : undefined}
                       rel={token ? "noreferrer" : undefined}
                       onClick={handleTrackPdfDownload}
-                      className="inline-flex h-12 items-center justify-center rounded-full border border-neutral-300 px-8 text-[14px] font-medium text-neutral-950 transition hover:border-neutral-950"
+                      className="inline-flex h-12 items-center justify-center rounded-full border border-neutral-300 px-8 text-[14px] font-medium text-[#0B1F3F] transition hover:border-[#0B1F3F]"
                     >
                       {token ? copy.downloadOfficialPdf : copy.previewPdfTemplate}
                     </a>
@@ -1313,7 +1309,7 @@ export function PatientPresentationClient({ data, token }: Props) {
             <div className="mt-10 grid gap-10 sm:grid-cols-2">
               {reviews.slice(0, 2).map((rev, rIdx) => (
                 <figure key={rIdx}>
-                  <blockquote className="text-xl leading-snug tracking-tight text-neutral-950">
+                  <blockquote className="text-xl leading-snug tracking-tight text-[#0B1F3F]">
                     &ldquo;{rev.text}&rdquo;
                   </blockquote>
                   <figcaption className="mt-4 text-[14px] text-neutral-400">
@@ -1327,11 +1323,11 @@ export function PatientPresentationClient({ data, token }: Props) {
 
         {/* ── FOOTER ─────────────────────────────────────────────── */}
         <footer className="border-t border-neutral-200 py-12 text-[14px] text-neutral-500">
-          <p className="text-[16px] font-medium text-neutral-950">{clinicDisplayName}</p>
+          <p className="text-[16px] font-medium text-[#0B1F3F]">{clinicDisplayName}</p>
           {clinic?.address && <p className="mt-2 max-w-md leading-relaxed">{clinic.address}</p>}
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
             {cleanPhone && (
-              <a href={`tel:${cleanPhone}`} className="transition hover:text-neutral-950">
+              <a href={`tel:${cleanPhone}`} className="transition hover:text-[#0B1F3F]">
                 {clinic?.phone || cleanPhone}
               </a>
             )}
@@ -1341,7 +1337,7 @@ export function PatientPresentationClient({ data, token }: Props) {
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => handleTrackCTA("whatsapp_footer")}
-                className="transition hover:text-neutral-950"
+                className="transition hover:text-[#0B1F3F]"
               >
                 {copy.whatsappCta}
               </a>
