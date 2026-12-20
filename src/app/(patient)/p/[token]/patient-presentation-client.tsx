@@ -929,1363 +929,439 @@ export function PatientPresentationClient({ data, token }: Props) {
     <div
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
-      className="relative min-h-screen overflow-x-clip text-slate-900 selection:bg-slate-900 selection:text-white pb-[calc(5.5rem+env(safe-area-inset-bottom))] xl:pb-20 font-sans scroll-smooth"
-      style={{ backgroundColor: webTheme.pageBg }}
+      className="relative min-h-screen overflow-x-clip bg-white text-neutral-950 antialiased selection:bg-neutral-950 selection:text-white pb-24 sm:pb-0 font-sans scroll-smooth"
     >
-      {/* 1. STICKY MINIMALIST HEADER */}
-      <header
-        className="sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b transition-all"
-        style={{ borderColor: webTheme.cardBorder }}
-      >
-        <div className="mx-auto flex h-[56px] max-w-4xl items-center justify-between gap-2.5 px-3 sm:h-[60px] sm:gap-3 sm:px-6">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+      {/* ── HEADER ─────────────────────────────────────────────── */}
+      <header className="sticky top-0 z-40 border-b border-neutral-200/70 bg-white/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5 sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             {clinic?.logo_key ? (
               <img
                 src={`/api/media/${clinic.logo_key}`}
                 alt={clinicDisplayName}
-                className="h-8 sm:h-9 w-auto max-w-[96px] sm:max-w-[130px] shrink-0 object-contain rounded-lg"
+                className="h-7 w-auto max-w-[120px] shrink-0 object-contain"
               />
-            ) : (
-              <div
-                className="size-8.5 sm:size-9 shrink-0 rounded-xl font-bold text-xs flex items-center justify-center shadow-xs tracking-wider"
-                style={{
-                  background: webTheme.bannerBg,
-                  color: webTheme.bannerText,
-                }}
-              >
-                {clinicDisplayName.slice(0, 2).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <h1 className="text-[13px] sm:text-sm font-bold text-slate-900 leading-tight truncate">
-                  {clinicDisplayName}
-                </h1>
-                <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-semibold text-emerald-700 border border-emerald-200/60">
-                  {copy.verified}
-                </span>
-              </div>
-              {localizedSlogan && (
-                <p className="text-[10.5px] sm:text-[11px] text-slate-500 font-normal truncate">
-                  {localizedSlogan}
-                </p>
-              )}
-            </div>
+            ) : null}
+            <span className="truncate text-[13px] font-medium tracking-tight text-neutral-900">
+              {clinicDisplayName}
+            </span>
           </div>
-
-          {(cleanPhone || waUrl) && (
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {cleanPhone && (
-                <a
-                  href={`tel:${cleanPhone}`}
-                  onClick={() => handleTrackCTA("phone_header")}
-                  className="inline-flex size-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-2xs"
-                  title={copy.phoneLabel}
-                  aria-label={copy.phoneLabel}
-                >
-                  <Phone className="size-4 sm:size-3.5" />
-                </a>
-              )}
-              {waUrl && (
-                <a
-                  href={waUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => handleTrackCTA("whatsapp_header")}
-                  aria-label={copy.whatsappCta}
-                  className="inline-flex size-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 xl:h-9 xl:w-auto xl:px-3"
-                >
-                  <MessageCircle className="size-4 xl:size-3.5" />
-                  <span className="hidden xl:inline">{copy.whatsappCta}</span>
-                </a>
-              )}
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-5 text-[13px] text-neutral-500">
+            {cleanPhone && (
+              <a
+                href={`tel:${cleanPhone}`}
+                onClick={() => handleTrackCTA("phone_header")}
+                className="hidden transition hover:text-neutral-900 sm:inline"
+              >
+                {copy.phoneLabel}
+              </a>
+            )}
+            {waUrl && (
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => handleTrackCTA("whatsapp_header")}
+                className="font-medium text-neutral-900 transition hover:opacity-70"
+              >
+                {copy.whatsappCta}
+              </a>
+            )}
+          </div>
         </div>
       </header>
 
-      {/* SCROLL-CHOREOGRAPHED SIDE RAILS (DESKTOP), CHAPTER BAR & STICKY CTA BAR (MOBILE) */}
-      <PresentationScrollExperience
-        theme={webTheme}
-        locale={locale}
-        chapters={presentationChapters}
-        visitCount={visits.length}
-        itemCount={allItems.length}
-        treatedTeethCount={allTreatedTeeth.length}
-        totalLabel={formattedGrandTotal}
-        accepted={accepted}
-        canAccept={Boolean(token && cta.enable_acceptance !== false)}
-        pdfHref={publicPdfHref}
-        isPublicToken={Boolean(token)}
-        waUrl={waUrl}
-        onOpen3D={handleOpen3D}
-        onOpenAccept={() => setShowAcceptModal(true)}
-        onTrackPdf={handleTrackPdfDownload}
-        onTrackWhatsApp={() => handleTrackCTA("whatsapp_bottom")}
-      />
-
-      {/* MAIN CONTAINER — Follows Exact PDF Booklet Page Flow (Pages 1 → 24) */}
-      <main className="relative z-10 max-w-4xl mx-auto px-3 sm:px-4 pt-4 sm:pt-8 space-y-5 sm:space-y-8">
-        {/* PAGE 1: COVER / HERO PATIENT CARD */}
-        <section
-          id="overview"
-          className="scroll-mt-32 xl:scroll-mt-24 relative overflow-hidden rounded-2xl sm:rounded-3xl border bg-white shadow-xs"
-          style={{ borderColor: webTheme.cardBorder }}
-        >
-          <ThemeHeroMotif theme={webTheme} />
-
-          {clinic?.cover_key && (
-            <div className="relative h-44 sm:h-60 lg:h-72 xl:h-80 w-full overflow-hidden bg-slate-100">
-              <img
-                src={`/api/media/${clinic.cover_key}`}
-                alt={clinicDisplayName}
-                className="size-full object-cover"
-              />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-32 bg-gradient-to-t from-white via-white/60 to-transparent" />
-            </div>
+      <main className="mx-auto max-w-5xl px-5 sm:px-8">
+        {/* ── HERO ─────────────────────────────────────────────── */}
+        <section className="pt-16 pb-14 sm:pt-28 sm:pb-24">
+          <p
+            className="text-[12px] font-medium uppercase tracking-[0.18em]"
+            style={{ color: brandPrimary }}
+          >
+            {accepted ? copy.planAcceptedBadge : copy.personalizedBadge}
+          </p>
+          <h1 className="mt-6 max-w-3xl text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] text-neutral-950 sm:text-[72px]">
+            {copy.dearPrefix} {patientDisplayName}
+          </h1>
+          {plan?.title && (
+            <p className="mt-5 max-w-2xl text-xl font-normal leading-snug text-neutral-500 sm:text-2xl">
+              {plan.title}
+            </p>
           )}
 
-          <div className="relative p-4 sm:p-7 xl:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider"
-                  style={{
-                    backgroundColor: webTheme.badgeBg,
-                    color: webTheme.badgeText,
-                  }}
-                >
-                  <Sparkles
-                    className="size-3 sm:size-3.5 shrink-0"
-                    style={{ color: webTheme.accent }}
-                  />
-                  {copy.personalizedBadge}
-                </span>
-                {accepted && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold text-emerald-800">
-                    <CheckCircle2 className="size-3 sm:size-3.5 text-emerald-600" />
-                    {copy.planAcceptedBadge}
-                  </span>
-                )}
-              </div>
-
-              {planDateStr && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-                  <Calendar className="size-3.5" />
-                  {planDateStr}
-                </span>
-              )}
+          <dl className="mt-14 grid grid-cols-3 gap-6 border-t border-neutral-200 pt-8 sm:mt-20 sm:max-w-2xl">
+            <div>
+              <dt className="text-[12px] text-neutral-400">{copy.kpiVisits}</dt>
+              <dd className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-neutral-950 sm:text-3xl">
+                {visits.length}
+              </dd>
             </div>
-
-            <h2 className="mt-3 text-xl sm:text-3xl text-slate-900 font-extrabold tracking-tight break-words">
-              {copy.dearPrefix} {patientDisplayName}
-            </h2>
-            {plan?.title && (
-              <p
-                className="mt-1 text-sm sm:text-base font-semibold"
-                style={{ color: brandPrimary }}
-              >
-                {plan.title}
-              </p>
-            )}
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed font-normal max-w-2xl">
-              {copy.heroSubtitle}
-            </p>
-
-            {/* Desktop subtle doctor attribution (KPI boxes are hidden on xl+ since right rail displays plan metrics) */}
-            {(resolvedDoctors.length > 0 || clinic?.signer_name) && (
-              <div className="hidden xl:flex items-center gap-2 mt-4 pt-3.5 border-t border-slate-100 text-xs text-slate-500">
-                <Stethoscope className="size-3.5 shrink-0" style={{ color: brandPrimary }} />
-                <span className="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">
-                  {resolvedDoctors.length > 1
-                    ? copy.leadCliniciansLabel
-                    : copy.kpiDoctor}:
-                </span>
-                <span className="font-bold text-slate-800">
-                  {resolvedDoctors.length > 0
-                    ? resolvedDoctors
-                        .map((d) => d.name?.trim())
-                        .filter(Boolean)
-                        .join(", ")
-                    : clinic?.signer_name || clinicDisplayName}
-                </span>
-              </div>
-            )}
-
-            <div className="xl:hidden mt-5 sm:mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-4 sm:pt-5 border-t border-slate-100">
-              <div className="rounded-2xl bg-slate-50/80 p-3 sm:p-3.5 border border-slate-100 min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {copy.kpiVisits}
-                </span>
-                <p className="mt-1 text-[13px] sm:text-sm font-bold text-slate-900">
-                  {visits.length > 0
-                    ? `${visits.length} ${copy.sessionsUnit}`
-                    : copy.planning}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-slate-50/80 p-3 sm:p-3.5 border border-slate-100 min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {copy.kpiProcedures}
-                </span>
-                <p className="mt-1 text-[13px] sm:text-sm font-bold text-slate-900">
-                  {allItems.length > 0
-                    ? `${allItems.length} ${copy.proceduresUnit}`
-                    : copy.inReview}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-slate-50/80 p-3 sm:p-3.5 border border-slate-100 min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {resolvedDoctors.length > 1
-                    ? copy.leadCliniciansLabel
-                    : copy.kpiDoctor}
-                </span>
-                <p className="mt-1 text-[13px] sm:text-sm font-bold text-slate-900 leading-snug break-words">
-                  {resolvedDoctors.length > 0
-                    ? resolvedDoctors
-                        .map((d) => d.name?.trim())
-                        .filter(Boolean)
-                        .join(", ")
-                    : clinic?.signer_name || clinicDisplayName}
-                </p>
-              </div>
-
-              <div
-                className="rounded-2xl p-3 sm:p-3.5 shadow-xs min-w-0"
-                style={{
-                  background: webTheme.bannerBg,
-                  color: webTheme.bannerText,
-                }}
-              >
-                <span
-                  className="text-[10px] font-bold uppercase tracking-wider"
-                  style={{ color: webTheme.bannerMuted }}
-                >
-                  {copy.kpiTotal}
-                </span>
-                <p className="mt-1 truncate text-xs font-extrabold tabular-nums sm:text-base">
-                  {formatCurrency(plan?.totals_grand, plan?.currency, locale)}
-                </p>
-              </div>
+            <div>
+              <dt className="text-[12px] text-neutral-400">{copy.kpiProcedures}</dt>
+              <dd className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-neutral-950 sm:text-3xl">
+                {allItems.length}
+              </dd>
             </div>
-          </div>
-        </section>
-
-        {/* PAGES 2 & 3: WELCOME LETTER & COORDINATOR */}
-        {(plan?.welcome_letter ||
-          clinic?.welcome_body ||
-          clinic?.coordinator_key) && (
-          <section
-            id="welcome"
-            className="scroll-mt-32 xl:scroll-mt-24 relative overflow-hidden rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs"
-            style={{ borderColor: webTheme.cardBorder }}
-          >
-            {clinic?.coordinator_key && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 end-0 z-0 flex items-center justify-end overflow-hidden select-none"
-              >
-                <div className="relative h-full">
-                  <img
-                    src={`/api/media/${clinic.coordinator_key}`}
-                    alt=""
-                    className="h-full w-auto max-w-full object-contain object-right opacity-20 sm:opacity-25"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-white via-white/35 to-transparent" />
-                  <div className="absolute inset-y-0 start-0 w-24 sm:w-32 bg-gradient-to-r rtl:bg-gradient-to-l from-white via-white/80 to-transparent" />
-                </div>
-              </div>
-            )}
-
-            <div className="relative z-10 space-y-4">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-200/70">
-                {clinic?.logo_key ? (
-                  <div className="flex h-14 min-w-14 max-w-[140px] shrink-0 items-center justify-center rounded-xl bg-white/90 border border-slate-100 p-1.5 overflow-hidden">
-                    <img
-                      src={`/api/media/${clinic.logo_key}`}
-                      alt={clinicDisplayName}
-                      className="h-full w-auto object-contain"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/90 text-slate-900">
-                    <HeartHandshake
-                      className="size-4.5"
-                      style={{ color: brandPrimary }}
-                    />
-                  </div>
-                )}
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    {copy.welcomeEyebrow}
-                  </span>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    {clinicDisplayName}
-                  </h3>
-                  {localizedSlogan && (
-                    <p className="text-[11px] text-slate-600">
-                      {localizedSlogan}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {(plan?.welcome_letter || clinic?.welcome_body) && (
-                <div className="text-xs sm:text-sm leading-relaxed text-slate-800 whitespace-pre-line font-normal">
-                  {plan?.welcome_letter || clinic?.welcome_body}
-                </div>
-              )}
+            <div>
+              <dt className="text-[12px] text-neutral-400">{copy.kpiTotal}</dt>
+              <dd className="mt-1.5 whitespace-nowrap text-[17px] font-semibold tracking-tight tabular-nums text-neutral-950 sm:text-3xl">
+                {formattedGrandTotal}
+              </dd>
             </div>
-          </section>
-        )}
+          </dl>
 
-        {/* PAGES 4–7: ABOUT CLINIC, STATS & LEAD DOCTOR(S) */}
-        <div id="clinic-team" className="scroll-mt-32 xl:scroll-mt-24 space-y-5 sm:space-y-8">
-        <AboutClinicAndStatsSection
-          clinic={clinic}
-          copy={copy}
-          theme={webTheme}
-        />
-
-        {/* PAGES 6 & 7: LEAD DOCTOR(S) & SPECIALIST TEAM (Resolved via resolvePdfDoctors) */}
-        {resolvedDoctors.length > 0 && (
-          <section
-            className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5"
-            style={{ borderColor: webTheme.cardBorder }}
-          >
-            {resolvedDoctors.length > 1 ? (
-              <div className="space-y-4">
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                  <ShieldCheck className="size-3 text-slate-900" />
-                  {copy.leadCliniciansLabel} ({resolvedDoctors.length})
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {resolvedDoctors.map((doc, dIdx) => (
-                    <div
-                      key={`${doc.name}-${dIdx}`}
-                      className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5 space-y-3"
-                    >
-                      <div className="flex items-center gap-3.5">
-                        {doc.photoUrl ? (
-                          <img
-                            src={doc.photoUrl}
-                            alt={doc.name || copy.doctorAltFallback}
-                            className="size-14 shrink-0 rounded-xl object-cover border border-slate-200"
-                          />
-                        ) : (
-                          <div
-                            className="size-14 shrink-0 rounded-xl text-white flex items-center justify-center font-bold"
-                            style={{ backgroundColor: brandPrimary }}
-                          >
-                            <Stethoscope className="size-6 text-white" />
-                          </div>
-                        )}
-                        <div className="min-w-0 space-y-0.5">
-                          <h4 className="text-sm font-bold text-slate-900 leading-snug truncate">
-                            {doc.name}
-                          </h4>
-                          <p className="text-xs text-slate-500 font-medium">
-                            {doc.title || copy.dentistFallback}{" "}
-                            {doc.subtitle ? `• ${doc.subtitle}` : ""}
-                          </p>
-                        </div>
-                      </div>
-                      {doc.bio && (
-                        <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line pt-3 border-t border-slate-200/60">
-                          {doc.bio}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
-                  {primaryDoctor?.photoUrl ? (
-                    <img
-                      src={primaryDoctor.photoUrl}
-                      alt={primaryDoctor.name || copy.doctorAltFallback}
-                      className="size-16 rounded-2xl object-cover border border-slate-200"
-                    />
-                  ) : (
-                    <div
-                      className="size-16 rounded-2xl text-white flex items-center justify-center font-bold text-lg"
-                      style={{ backgroundColor: brandPrimary }}
-                    >
-                      <Stethoscope className="size-7 text-white" />
-                    </div>
-                  )}
-                  <div className="space-y-1">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                      <ShieldCheck className="size-3 text-slate-900" />
-                      {copy.leadDoctorBadge}
-                    </span>
-                    <h4 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                      {primaryDoctor?.name ||
-                        clinic?.signer_name ||
-                        clinicDisplayName}
-                    </h4>
-                    <p className="text-xs text-slate-500 font-medium">
-                      {primaryDoctor?.title ||
-                        clinic?.signer_title ||
-                        copy.dentistFallback}{" "}
-                      {primaryDoctor?.subtitle
-                        ? `• ${primaryDoctor.subtitle}`
-                        : ""}
-                    </p>
-                  </div>
-                </div>
-
-                {primaryDoctor?.bio && (
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line font-light">
-                    {primaryDoctor.bio}
-                  </p>
-                )}
-
-                {doctorStats.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
-                    {doctorStats.slice(0, 3).map((st, sIdx) => (
-                      <div
-                        key={sIdx}
-                        className="rounded-2xl bg-slate-50 p-3.5 text-center border border-slate-100"
-                      >
-                        <div
-                          className="text-base font-extrabold"
-                          style={{ color: brandPrimary }}
-                        >
-                          {st.value}
-                        </div>
-                        <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mt-0.5">
-                          {st.label}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-        )}
-        </div>
-
-        {/* PAGES 8 & 9: ANATOMICAL FDI ODONTOGRAM + VISIT PROGRESSION + DIAGNOSIS + X-RAY */}
-        <section
-          id="dental-map"
-          className="scroll-mt-32 xl:scroll-mt-24 overflow-hidden rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5 sm:space-y-6"
-          style={{ borderColor: webTheme.cardBorder }}
-        >
-          {/* Section Header + Clean Segmented View Switcher */}
-          <div className="space-y-3.5 sm:space-y-4">
-            <div className="flex items-start gap-3">
-              <span
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white mt-0.5"
-                style={{ backgroundColor: brandPrimary }}
-              >
-                <Layers className="size-4" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                  {copy.dentalMapTitle}
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 leading-relaxed">
-                  {copy.dentalMapSubtitle}
-                </p>
-              </div>
-            </div>
-
-            {/* Progression Filter Segmented Bar (Chronological: Diagnosis → Visits → Final) */}
-            <div className="no-scrollbar flex w-full sm:w-auto sm:inline-flex items-center gap-1 overflow-x-auto sm:flex-wrap rounded-xl bg-slate-100/80 p-1">
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+            {token && cta.enable_acceptance !== false && (
               <button
                 type="button"
-                onClick={() => setSelectedVisitFilter("diagnosis")}
-                className={`shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                  selectedVisitFilter === "diagnosis"
-                    ? "text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
-                }`}
-                style={
-                  selectedVisitFilter === "diagnosis"
-                    ? { backgroundColor: brandPrimary }
-                    : undefined
-                }
+                disabled={accepted}
+                onClick={() => setShowAcceptModal(true)}
+                className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-neutral-950 px-8 text-[14px] font-medium text-white transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500"
               >
-                {copy.currentDiagnosisTab}
+                {accepted ? copy.acceptedBtn : copy.acceptBtn}
               </button>
-              {visits.length > 1 &&
-                visits.map((v, idx) => {
-                  const isCurrent = selectedVisitFilter === v.id;
-                  return (
-                    <button
-                      key={v.id || idx}
-                      type="button"
-                      onClick={() => setSelectedVisitFilter(v.id)}
-                      className={`shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                        isCurrent
-                          ? "text-white shadow-2xs"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
-                      }`}
-                      style={
-                        isCurrent
-                          ? { backgroundColor: brandPrimary }
-                          : undefined
-                      }
-                    >
-                      {localizeVisitLabel(undefined, idx, "visit", locale)}
-                    </button>
-                  );
-                })}
-              {visits.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedVisitFilter("all")}
-                  className={`shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                    selectedVisitFilter === "all"
-                      ? "text-white shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
-                  }`}
-                  style={
-                    selectedVisitFilter === "all"
-                      ? { backgroundColor: brandPrimary }
-                      : undefined
-                  }
-                >
-                  {copy.allPlannedTab}
-                </button>
-              )}
-            </div>
+            )}
+            <a
+              href="#plan"
+              className="inline-flex h-12 items-center justify-center rounded-full border border-neutral-300 px-8 text-[14px] font-medium text-neutral-900 transition hover:border-neutral-900"
+            >
+              {copy.procedureListTitle}
+            </a>
           </div>
-
-          {/* Unified Interactive Odontogram Card (Minimal Legend + Arches + Docked Inspector) */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-slate-50/40">
-            {/* Minimal Inline Legend */}
-            <div className="flex flex-wrap items-center gap-x-3.5 sm:gap-x-4 gap-y-1.5 border-b border-slate-100 bg-white px-3.5 sm:px-6 py-2.5 sm:py-3">
-              {LEGEND_KEYS.filter(
-                (k) => (activeConditionCounts[k] || 0) > 0
-              ).map((k) => {
-                const meta = statusMap[k];
-                const count = activeConditionCounts[k] || 0;
-                return (
-                  <span
-                    key={k}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600"
-                  >
-                    <span
-                      className="size-2 rounded-full shrink-0"
-                      style={{ backgroundColor: meta.dotColor }}
-                    />
-                    <span>{meta.label}</span>
-                    {count > 0 && (
-                      <span className="font-mono text-[10px] font-semibold text-slate-400">
-                        {count}
-                      </span>
-                    )}
-                  </span>
-                );
-              })}
-            </div>
-
-            {/* Mobile horizontal scroll affordance hint */}
-            <div className="sm:hidden flex items-center justify-center gap-1.5 bg-slate-100/70 px-3 py-1.5 text-[10px] font-semibold text-slate-500 border-b border-slate-200/50">
-              <span>←</span>
-              <span>{swipeHintText}</span>
-              <span>→</span>
-            </div>
-
-            {/* Anatomical FDI Arch Canvas */}
-            <div className="overflow-x-auto touch-pan-x px-3 py-3.5 sm:px-6 sm:py-5">
-              <div className="min-w-[540px] sm:min-w-[640px]">
-                <div className="mb-1.5 flex items-center justify-center">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    {copy.upperJaw}
-                  </span>
-                </div>
-
-                {renderAnatomicalArch(UPPER_TEETH_FDI, "upper")}
-
-                <div className="my-3 flex items-center gap-3">
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 shrink-0">
-                    {copy.rightSideLabel}
-                  </span>
-                  <div className="h-px flex-1 bg-slate-200" />
-                  <div className="size-1.5 rounded-full bg-slate-300" />
-                  <div className="h-px flex-1 bg-slate-200" />
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 shrink-0">
-                    {copy.leftSideLabel}
-                  </span>
-                </div>
-
-                {renderAnatomicalArch(LOWER_TEETH_FDI, "lower")}
-
-                <div className="mt-1.5 flex items-center justify-center">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    {copy.lowerJaw}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Docked Selected Tooth Inspector */}
-            <div className="border-t border-slate-200/70 bg-white px-4 py-3.5 sm:px-5">
-              {selectedTooth ? (
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl px-3 text-white font-bold text-xs sm:text-sm whitespace-nowrap shadow-2xs"
-                      style={{ backgroundColor: brandPrimary }}
-                    >
-                      {copy.toothPrefix} {selectedTooth}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {(() => {
-                          const cond = (odontogramVisualMap[selectedTooth]
-                            ?.condition || "intact") as ToothConditionKey;
-                          const meta = statusMap[cond] || statusMap.intact;
-                          return (
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}`}
-                            >
-                              <span
-                                className="size-1.5 rounded-full"
-                                style={{ backgroundColor: meta.dotColor }}
-                              />
-                              {meta.label}
-                            </span>
-                          );
-                        })()}
-                      </div>
-                      {toothFindingsMap[selectedTooth]?.note && (
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {toothFindingsMap[selectedTooth].note}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {toothTreatmentsMap[selectedTooth]?.length ? (
-                      toothTreatmentsMap[selectedTooth].map((proc, pIdx) => (
-                        <div
-                          key={pIdx}
-                          className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 max-w-full rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-1.5 text-xs font-semibold text-slate-800"
-                        >
-                          <CheckCircle2
-                            className="size-3.5 shrink-0"
-                            style={{ color: brandPrimary }}
-                          />
-                          <span className="break-words">{proc.treatmentName}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="text-xs text-slate-400">
-                        {copy.noActiveTreatmentForTooth}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-0.5 text-xs text-slate-400">
-                  {copy.selectToothHint}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Clinical Diagnosis Summary (PDF Page 9) + Panoramic X-Ray (PDF Page 8) */}
-          <ClinicalDiagnosisSummary
-            toothConditions={toothConditions}
-            toothFindingsMap={toothFindingsMap}
-            generalDiagnoses={generalDiagnoses}
-            xrayKey={plan?.situation?.xray_key}
-            statusMap={statusMap}
-            copy={copy}
-            selectedTooth={selectedTooth}
-            onSelectTooth={(t) => setSelectedTooth(t)}
-          />
         </section>
 
-        {/* PAGES 10 & 12: SEQUENCED TREATMENT VISITS TIMELINE */}
-        <section id="visits-plan" className="scroll-mt-32 xl:scroll-mt-24 space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                {copy.visitsSectionTitle}
-              </h3>
-            </div>
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 shadow-2xs">
-              {visits.length > 0
-                ? `${visits.length} ${copy.stagedSessionsUnit}`
-                : `${allItems.length} ${copy.proceduresUnit}`}
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            {visits.length === 0 ? (
-              <div
-                className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-6 shadow-xs space-y-3"
-                style={{ borderColor: webTheme.cardBorder }}
-              >
-                <h4 className="text-sm font-bold text-slate-900">
-                  {copy.procedureListTitle}
-                </h4>
-                {allItems.length === 0 ? (
-                  <p className="text-xs text-slate-400">
-                    {copy.noItemsInPlan}
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {allItems.map((item, iIdx) => {
-                      const teeth = extractTeethFromItem({
-                        name: item.treatment_name || "",
-                        treatmentName: item.treatment_name || "",
-                        toothNumber: item.tooth_number,
-                        teeth: item.teeth,
-                        amount: 0,
-                      });
-                      return (
-                        <div
-                          key={item.id || iIdx}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 sm:p-4 gap-2 text-xs"
-                        >
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                              <span className="font-bold text-slate-900 text-xs sm:text-sm">
-                                {item.treatment_name || copy.treatmentFallback}
-                              </span>
-                              {teeth.length > 0 && (
-                                <span
-                                  className="rounded-md text-white px-2 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-bold"
-                                  style={{ backgroundColor: brandPrimary }}
-                                >
-                                  {copy.toothPrefix} {teeth.join(", ")}
-                                </span>
-                              )}
-                            </div>
-                            <p className="hidden sm:block text-[11px] text-slate-400">
-                              {item.quantity || 1} {copy.qtyUnit} ×{" "}
-                              {formatCurrency(item.unit_price, plan?.currency, locale)}
-                            </p>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 pt-2 mt-0.5 border-t border-slate-200/60 sm:border-0 sm:pt-0 sm:mt-0 sm:justify-end sm:shrink-0">
-                            <span className="sm:hidden text-[11px] text-slate-400">
-                              {item.quantity || 1} {copy.qtyUnit} ×{" "}
-                              {formatCurrency(item.unit_price, plan?.currency, locale)}
-                            </span>
-                            <span className="font-extrabold text-slate-900 text-xs sm:text-sm tabular-nums whitespace-nowrap">
-                              {formatCurrency(
-                                (item.unit_price || 0) * (item.quantity || 1),
-                                plan?.currency,
-                                locale
-                              )}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+        {/* ── WELCOME ─────────────────────────────────────────────── */}
+        {(plan?.welcome_letter || clinic?.welcome_body) && (
+          <section className="grid gap-6 border-t border-neutral-200 py-14 sm:grid-cols-12 sm:gap-10 sm:py-20">
+            <h2 className="text-[12px] font-medium uppercase tracking-[0.18em] text-neutral-400 sm:col-span-3">
+              {copy.welcomeEyebrow}
+            </h2>
+            <div className="sm:col-span-9">
+              <p className="max-w-2xl whitespace-pre-line text-[17px] leading-[1.75] text-neutral-700 sm:text-lg">
+                {plan?.welcome_letter || clinic?.welcome_body}
+              </p>
+              <p className="mt-8 text-[14px] font-medium text-neutral-950">
+                {clinicDisplayName}
+                {localizedSlogan && (
+                  <span className="font-normal text-neutral-400">
+                    {" · "}
+                    {localizedSlogan}
+                  </span>
                 )}
-              </div>
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* ── DOCTORS ─────────────────────────────────────────────── */}
+        {resolvedDoctors.length > 0 && (
+          <section className="grid gap-6 border-t border-neutral-200 py-14 sm:grid-cols-12 sm:gap-10 sm:py-20">
+            <h2 className="text-[12px] font-medium uppercase tracking-[0.18em] text-neutral-400 sm:col-span-3">
+              {copy.leadCliniciansLabel}
+            </h2>
+            <div className="grid gap-10 sm:col-span-9 sm:grid-cols-2">
+              {resolvedDoctors.slice(0, 4).map((doc, dIdx) => (
+                <div key={dIdx} className="flex items-start gap-5">
+                  {doc.photoUrl ? (
+                    <img
+                      src={doc.photoUrl}
+                      alt={doc.name || copy.doctorAltFallback}
+                      className="size-20 shrink-0 rounded-full object-cover grayscale-[20%]"
+                    />
+                  ) : (
+                    <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-lg font-medium text-neutral-400">
+                      {(doc.name || "?").slice(0, 1)}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[17px] font-semibold tracking-tight text-neutral-950">
+                      {doc.name || copy.dentistFallback}
+                    </p>
+                    {(doc.title || doc.subtitle) && (
+                      <p className="mt-1 text-[14px] text-neutral-500">
+                        {doc.title || doc.subtitle}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── PLAN / VISITS ─────────────────────────────────────────────── */}
+        <section id="plan" className="scroll-mt-20 border-t border-neutral-200 py-14 sm:py-20">
+          <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-5xl">
+            {copy.visitsSectionTitle}
+          </h2>
+
+          <div className="mt-12 sm:mt-16">
+            {visits.length === 0 ? (
+              <p className="text-neutral-400">{copy.noItemsInPlan}</p>
             ) : (
               visits.map((visit, vIdx) => {
                 const visitItems = Array.isArray(visit?.items) ? visit.items : [];
                 const visitSubtotal = visitItems.reduce(
                   (acc, it) =>
-                    acc +
-                    (it.is_package ? 0 : (it.unit_price || 0) * (it.quantity || 1)),
+                    acc + (it.is_package ? 0 : (it.unit_price || 0) * (it.quantity || 1)),
                   0
                 );
-
                 const visitDateLabel = formatVisitDate(visit.visit_date, locale);
-                const localizedVisitTitle = localizeVisitLabel(
-                  visit.title,
-                  vIdx,
-                  "visit",
-                  locale
-                );
-
+                const visitTitle = localizeVisitLabel(visit.title, vIdx, "visit", locale);
                 return (
-                  <div
+                  <article
                     key={visit.id || vIdx}
-                    className="overflow-hidden rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs space-y-4"
-                    style={{ borderColor: webTheme.cardBorder }}
+                    className="grid gap-6 border-t border-neutral-200 py-10 first:border-t-0 first:pt-0 sm:grid-cols-12 sm:gap-10"
                   >
-                    <div className="flex flex-wrap items-start justify-between pb-3.5 border-b border-slate-100 gap-2.5 sm:gap-3">
-                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                        <div
-                          className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white font-mono text-sm font-bold"
-                          style={{ backgroundColor: brandPrimary }}
-                        >
-                          {vIdx + 1}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
-                            {localizedVisitTitle}
-                          </h4>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 flex-wrap">
-                        {visitDateLabel && (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 rounded-lg bg-slate-50 px-2.5 py-1 border border-slate-200">
-                            <Calendar className="size-3.5 text-slate-400" />
-                            <span>{visitDateLabel}</span>
-                          </span>
-                        )}
-                        <span className="text-[11px] sm:text-xs font-bold text-slate-600 rounded-lg bg-slate-50 px-2.5 py-1 border border-slate-200">
-                          {visitItems.length} {copy.proceduresUnit}
-                        </span>
-                      </div>
-                    </div>
-
-                    {visit.healing_note && (
-                      <div className="flex items-start gap-2 rounded-xl border border-slate-200/60 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-600">
-                        <Info className="size-3.5 text-slate-400 shrink-0 mt-0.5" />
-                        <p className="leading-relaxed">
+                    <div className="sm:col-span-4">
+                      <p
+                        className="text-[13px] font-medium tabular-nums"
+                        style={{ color: brandPrimary }}
+                      >
+                        {String(vIdx + 1).padStart(2, "0")}
+                      </p>
+                      <h3 className="mt-2 text-xl font-semibold leading-snug tracking-tight text-neutral-950">
+                        {visitTitle}
+                      </h3>
+                      {visitDateLabel && (
+                        <p className="mt-1.5 text-[14px] text-neutral-500">{visitDateLabel}</p>
+                      )}
+                      {visit.healing_note && (
+                        <p className="mt-4 max-w-xs text-[13px] leading-relaxed text-neutral-400">
                           {visit.healing_note}
                         </p>
-                      </div>
-                    )}
-
-                    <div className="space-y-2.5">
-                      {visitItems.length === 0 ? (
-                        <p className="text-xs text-slate-400 py-1">
-                          {copy.noItemsInVisit}
-                        </p>
-                      ) : (
-                        visitItems.map((item, iIdx) => {
-                          const teeth = extractTeethFromItem({
-                            name: item.treatment_name || "",
-                            treatmentName: item.treatment_name || "",
-                            toothNumber: item.tooth_number,
-                            teeth: item.teeth,
-                            amount: 0,
-                          });
-                          return (
-                            <div
-                              key={item.id || iIdx}
-                              className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 sm:p-4 gap-2 text-xs hover:border-slate-200 transition"
-                            >
-                              <div className="space-y-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                  <span className="font-bold text-slate-900 text-xs sm:text-sm">
-                                    {item.treatment_name || copy.treatmentFallback}
-                                  </span>
-                                  {teeth.length > 0 && (
-                                    <span
-                                      className="rounded-md text-white px-2 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-bold"
-                                      style={{ backgroundColor: brandPrimary }}
-                                    >
-                                      {copy.toothPrefix} {teeth.join(", ")}
-                                    </span>
-                                  )}
-                                  {item.is_package && (
-                                    <span className="rounded-md bg-purple-100 text-purple-800 px-2 py-0.5 text-[10px] font-bold">
-                                      {copy.packageIncludedBadge}
-                                    </span>
-                                  )}
-                                </div>
-                                {item.description && (
-                                  <p className="text-[11px] text-slate-500 leading-normal">
-                                    {item.description}
-                                  </p>
-                                )}
-                                <p className="hidden sm:block text-[11px] text-slate-400">
-                                  {item.quantity || 1} {copy.qtyUnit}
-                                  {!item.is_package && item.unit_price
-                                    ? ` · ${copy.unitPriceLabel}: ${formatCurrency(item.unit_price, plan?.currency, locale)}`
-                                    : ""}
-                                </p>
-                              </div>
-
-                              <div className="flex items-center justify-between gap-2 pt-2 mt-0.5 border-t border-slate-200/60 sm:border-0 sm:pt-0 sm:mt-0 sm:justify-end sm:shrink-0">
-                                <span className="sm:hidden text-[11px] text-slate-400">
-                                  {item.quantity || 1} {copy.qtyUnit}
-                                  {!item.is_package && item.unit_price
-                                    ? ` · ${formatCurrency(item.unit_price, plan?.currency, locale)}`
-                                    : ""}
-                                </span>
-                                <span className="font-extrabold text-slate-900 text-xs sm:text-sm tabular-nums whitespace-nowrap">
-                                  {item.is_package
-                                    ? copy.packageIncludedPrice
-                                    : formatCurrency(
-                                        (item.unit_price || 0) * (item.quantity || 1),
-                                        plan?.currency,
-                                        locale
-                                      )}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })
                       )}
                     </div>
 
-                    {visitItems.length > 0 && visitSubtotal > 0 && (
-                      <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
-                        <span className="font-semibold text-slate-500 min-w-0 truncate">
-                          {copy.visitSubtotalLabel}
-                        </span>
-                        <span className="font-extrabold text-slate-900 shrink-0 tabular-nums whitespace-nowrap">
-                          {formatCurrency(visitSubtotal, plan?.currency, locale)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                    <div className="sm:col-span-8">
+                      {visitItems.length === 0 ? (
+                        <p className="text-neutral-400">{copy.noItemsInVisit}</p>
+                      ) : (
+                        <ul className="divide-y divide-neutral-100">
+                          {visitItems.map((item, iIdx) => {
+                            const teeth = extractTeethFromItem({
+                              name: item.treatment_name || "",
+                              treatmentName: item.treatment_name || "",
+                              toothNumber: item.tooth_number,
+                              teeth: item.teeth,
+                              amount: 0,
+                            });
+                            const qty = item.quantity || 1;
+                            return (
+                              <li
+                                key={item.id || iIdx}
+                                className="flex items-baseline justify-between gap-6 py-4 first:pt-0"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-[16px] font-medium text-neutral-950">
+                                    {item.treatment_name || copy.treatmentFallback}
+                                  </p>
+                                  <p className="mt-1 text-[13px] text-neutral-400">
+                                    {teeth.length > 0 && (
+                                      <span>
+                                        {copy.toothPrefix} {teeth.join(", ")}
+                                        {" · "}
+                                      </span>
+                                    )}
+                                    {qty} {copy.qtyUnit}
+                                  </p>
+                                </div>
+                                <p className="shrink-0 text-[16px] tabular-nums text-neutral-950">
+                                  {item.is_package
+                                    ? copy.packageIncludedBadge
+                                    : formatCurrency((item.unit_price || 0) * qty, plan?.currency, locale)}
+                                </p>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {visitSubtotal > 0 && visitItems.length > 1 && (
+                        <div className="mt-2 flex items-baseline justify-between border-t border-neutral-200 pt-4 text-[14px]">
+                          <span className="text-neutral-400">{copy.visitSubtotalLabel}</span>
+                          <span className="font-medium tabular-nums text-neutral-950">
+                            {formatCurrency(visitSubtotal, plan?.currency, locale)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </article>
                 );
               })
             )}
           </div>
-
-          {(() => {
-            const computedSubtotal = allItems.reduce(
-              (acc, it) =>
-                acc +
-                (it.is_package ? 0 : (it.unit_price || 0) * (it.quantity || 1)),
-              0
-            );
-            const subtotalAmount =
-              typeof plan?.totals_subtotal === "number" && plan.totals_subtotal > 0
-                ? plan.totals_subtotal
-                : computedSubtotal;
-            const discountItems = Array.isArray(plan?.discounts)
-              ? plan.discounts.filter((d) => (d?.amount || 0) > 0)
-              : [];
-            const totalDiscountAmount =
-              discountItems.length > 0
-                ? discountItems.reduce((acc, d) => acc + (d.amount || 0), 0)
-                : plan?.totals_discount || 0;
-            const grandTotalAmount =
-              typeof plan?.totals_grand === "number" &&
-              (plan.totals_grand > 0 || totalDiscountAmount > 0)
-                ? plan.totals_grand
-                : Math.max(0, subtotalAmount - totalDiscountAmount);
-
-            if (subtotalAmount <= 0 && grandTotalAmount <= 0) return null;
-
-            return (
-              <div
-                className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 shadow-xs space-y-3"
-                style={{ borderColor: webTheme.cardBorder }}
-              >
-                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100">
-                  <h4 className="text-sm sm:text-base font-bold text-slate-900">
-                    {copy.grandSummaryTitle}
-                  </h4>
-                  <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-                    {visits.length > 0
-                      ? `${visits.length} ${copy.sessionsUnit}`
-                      : `${allItems.length} ${copy.proceduresUnit}`}
-                  </span>
-                </div>
-
-                <div className="space-y-2 text-xs sm:text-sm">
-                  {visits.length > 0 &&
-                    visits.map((v, vIdx) => {
-                      const sub = (v.items || []).reduce(
-                        (acc, it) =>
-                          acc +
-                          (it.is_package
-                            ? 0
-                            : (it.unit_price || 0) * (it.quantity || 1)),
-                        0
-                      );
-                      if (sub <= 0) return null;
-                      return (
-                        <div
-                          key={v.id || vIdx}
-                          className="flex items-center justify-between gap-3 text-xs text-slate-500"
-                        >
-                          <span className="min-w-0 truncate">
-                            {localizeVisitLabel(v.title, vIdx, "visit", locale)}
-                          </span>
-                          <span className="font-semibold text-slate-700 shrink-0 tabular-nums whitespace-nowrap">
-                            {formatCurrency(sub, plan?.currency, locale)}
-                          </span>
-                        </div>
-                      );
-                    })}
-
-                  <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-slate-100 text-xs sm:text-sm text-slate-600">
-                    <span className="font-semibold">{copy.subtotalLabel}</span>
-                    <span className="font-bold text-slate-900 shrink-0 tabular-nums whitespace-nowrap">
-                      {formatCurrency(subtotalAmount, plan?.currency, locale)}
-                    </span>
-                  </div>
-
-                  {discountItems.length > 0 ? (
-                    discountItems.map((d, dIdx) => (
-                      <div
-                        key={d.id || dIdx}
-                        className="flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-700"
-                      >
-                        <span className="font-medium min-w-0">
-                          {d.label || copy.specialDiscountLabel}
-                        </span>
-                        <span className="font-bold shrink-0 tabular-nums whitespace-nowrap">
-                          -{formatCurrency(d.amount, plan?.currency, locale)}
-                        </span>
-                      </div>
-                    ))
-                  ) : totalDiscountAmount > 0 ? (
-                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-700">
-                      <span className="font-medium">{copy.specialDiscountLabel}</span>
-                      <span className="font-bold shrink-0 tabular-nums whitespace-nowrap">
-                        -{formatCurrency(totalDiscountAmount, plan?.currency, locale)}
-                      </span>
-                    </div>
-                  ) : null}
-
-                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200/80">
-                    <span className="text-sm sm:text-base font-bold text-slate-900">
-                      {copy.grandTotalLabel}
-                    </span>
-                    <span
-                      className="text-base sm:text-xl font-extrabold tracking-tight shrink-0 tabular-nums whitespace-nowrap"
-                      style={{ color: brandPrimary }}
-                    >
-                      {formatCurrency(grandTotalAmount, plan?.currency, locale)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
         </section>
 
-        {/* PAGE 14: 3D INTERACTIVE SIMULATION */}
-        <section
-          id="simulation-3d"
-          className="scroll-mt-32 xl:scroll-mt-24 relative overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 p-5 sm:p-8 text-white shadow-lg"
-        >
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-300 border border-cyan-500/25">
-                <Sparkles className="size-3.5" />
-                {copy.simBadge}
-              </span>
-              <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                {copy.simTitle}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-light">
-                {copy.simSubtitle}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                  {copy.simTagAnatomy}
-                </span>
-                <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                  {copy.simTagMoves}
-                </span>
-                <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                  {copy.simTagControl}
-                </span>
-                {allItems.length > 0 && (
-                  <span className="rounded-lg bg-cyan-500/20 px-2.5 py-1 text-[11px] font-semibold text-cyan-300">
-                    {allItems.length} {copy.simPlannedMovesUnit}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={handleOpen3D}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-cyan-400 px-6 py-3.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/25 hover:bg-cyan-300 transition active:scale-95"
-              >
-                <Play className="size-4 fill-slate-950" />
-                <span>{copy.simLaunchBtn}</span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* PAGES 11, 13 & TREATMENT INFO: GUIDES, ALL-ON-4, PERMANENT BRIDGE, MATERIALS & CARE */}
-        <div id="smile-showcase" className="scroll-mt-32 xl:scroll-mt-24 space-y-5 sm:space-y-8">
-        <TreatmentGuidesAndCareSection
-          guides={bookletConfig.treatmentGuides}
-          showAllOn4={bookletConfig.showAllOn4}
-          showPermanentBridge={bookletConfig.showPermanentBridge}
-          copy={copy}
-          theme={webTheme}
-        />
-
-        {/* PAGE 17: TARGET SMILE ARCHITECTURE */}
-        <TargetSmileSection
-          smileResultKey={clinic?.smile_result_key}
-          copy={copy}
-          theme={webTheme}
-        />
-
-        {/* BEFORE & AFTER CASE TRANSFORMATIONS (If available) */}
-        {beforeAfterCases.length > 0 && (
-          <section className="space-y-4">
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                {copy.beforeAfterTitle}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {copy.beforeAfterSubtitle}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {beforeAfterCases.map((c, cIdx) => (
-                <div
-                  key={c.id || cIdx}
-                  className="overflow-hidden rounded-3xl border bg-white p-5 shadow-xs space-y-3"
-                  style={{ borderColor: webTheme.cardBorder }}
-                >
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold text-slate-900">
-                      {c.title || copy.caseResultFallback}
-                    </h4>
-                    {c.tag && (
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-                        {c.tag}
-                      </span>
-                    )}
-                  </div>
-                  {c.description && (
-                    <p className="text-xs text-slate-600 line-clamp-2">
-                      {c.description}
-                    </p>
-                  )}
-
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {copy.beforeLabel}
-                      </span>
-                      <div className="aspect-4/3 overflow-hidden rounded-xl bg-slate-100 border border-slate-200">
-                        {c.before_image_key ? (
-                          <img
-                            src={`/api/media/${c.before_image_key}`}
-                            alt={copy.beforeLabel}
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <div className="size-full flex items-center justify-center text-[10px] text-slate-400">
-                            {copy.beforePhotoPlaceholder}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">
-                        {copy.afterLabel}
-                      </span>
-                      <div className="aspect-4/3 overflow-hidden rounded-xl bg-slate-100 border border-emerald-200">
-                        {c.after_image_key ? (
-                          <img
-                            src={`/api/media/${c.after_image_key}`}
-                            alt={copy.afterLabel}
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <div className="size-full flex items-center justify-center text-[10px] text-emerald-600">
-                            {copy.afterPhotoPlaceholder}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* PAGES 18, 20-21, 22-23: DENTAL LAB, AWARDS & TROPHY, HOTEL & RESIDENCE */}
-        <ClinicExperienceShowcase
-          clinic={clinic}
-          copy={copy}
-          theme={webTheme}
-        />
-        </div>
-
-        {/* INVESTMENT SUMMARY + DIGITAL ACCEPTANCE + PDF DOWNLOAD */}
-        <section
-          id="investment-summary"
-          className="scroll-mt-32 xl:scroll-mt-24 rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-5"
-          style={{ borderColor: webTheme.cardBorder }}
-        >
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className="flex size-7 shrink-0 items-center justify-center rounded-lg text-white"
-                style={{ backgroundColor: brandPrimary }}
-              >
-                <FileText className="size-3.5" />
-              </span>
-              <h3 className="text-base font-bold text-slate-900 truncate">
-                {copy.investmentTitle}
-              </h3>
-            </div>
-            <span className="text-[11px] sm:text-xs font-semibold text-slate-400 shrink-0">
-              {copy.vatIncludedBadge}
-            </span>
-          </div>
-
-          <div className="space-y-2.5 text-xs sm:text-sm">
-            {visits.length > 1 &&
-              visits.map((v, vIdx) => {
-                const sub = (v.items || []).reduce(
-                  (acc, it) =>
-                    acc +
-                    (it.is_package ? 0 : (it.unit_price || 0) * (it.quantity || 1)),
-                  0
-                );
-                if (sub <= 0) return null;
-                return (
-                  <div
-                    key={v.id || vIdx}
-                    className="flex justify-between gap-3 py-0.5 text-slate-500 text-xs"
-                  >
-                    <span className="min-w-0 truncate">
-                      {localizeVisitLabel(v.title, vIdx, "visit", locale)}
-                    </span>
-                    <span className="font-medium text-slate-700 shrink-0 tabular-nums whitespace-nowrap">
-                      {formatCurrency(sub, plan?.currency, locale)}
-                    </span>
-                  </div>
-                );
-              })}
-
-            <div className="flex justify-between gap-3 py-1 text-slate-600 pt-2 border-t border-slate-100">
-              <span>{copy.subtotalLabel}</span>
-              <span className="font-semibold text-slate-900 shrink-0 tabular-nums whitespace-nowrap">
-                {formatCurrency(plan?.totals_subtotal, plan?.currency, locale)}
-              </span>
-            </div>
-
-            {Array.isArray(plan?.discounts) && plan.discounts.length > 0 ? (
-              plan.discounts.map((d, dIdx) => (
-                <div
-                  key={d.id || dIdx}
-                  className="flex justify-between gap-3 py-1 text-emerald-700"
-                >
-                  <span className="min-w-0">{d.label || copy.specialDiscountLabel}</span>
-                  <span className="font-bold shrink-0 tabular-nums whitespace-nowrap">
-                    -{formatCurrency(d.amount, plan?.currency, locale)}
-                  </span>
-                </div>
-              ))
-            ) : Boolean(plan?.totals_discount && plan.totals_discount > 0) ? (
-              <div className="flex justify-between gap-3 py-1 text-emerald-700">
-                <span>{copy.specialDiscountLabel}</span>
-                <span className="font-bold shrink-0 tabular-nums whitespace-nowrap">
-                  -{formatCurrency(plan?.totals_discount, plan?.currency, locale)}
-                </span>
-              </div>
-            ) : null}
-
-            <div
-              className="mt-4 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm"
-              style={{
-                background: webTheme.bannerBg,
-                color: webTheme.bannerText,
-              }}
+        {/* ── 3D SIMULATION ─────────────────────────────────────────────── */}
+        <section className="border-t border-neutral-200 py-14 sm:py-20">
+          <div className="max-w-xl">
+            <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-5xl">
+              {copy.simTitle}
+            </h2>
+            <p className="mt-5 text-[17px] leading-relaxed text-neutral-500">
+              {copy.simSubtitle}
+            </p>
+            <button
+              type="button"
+              onClick={handleOpen3D}
+              className="mt-8 inline-flex h-12 cursor-pointer items-center justify-center rounded-full border border-neutral-300 px-8 text-[14px] font-medium text-neutral-950 transition hover:border-neutral-950 active:scale-[0.98]"
             >
-              <div>
-                <span
-                  className="text-[10px] font-bold tracking-wider uppercase"
-                  style={{ color: webTheme.bannerMuted }}
-                >
-                  {copy.grandTotalVatLabel}
-                </span>
-                <div className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums">
-                  {formatCurrency(plan?.totals_grand, plan?.currency, locale)}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-                {token && cta.enable_acceptance !== false && (
-                  <button
-                    type="button"
-                    disabled={accepted}
-                    onClick={() => setShowAcceptModal(true)}
-                    className={`inline-flex w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 sm:py-2.5 text-xs font-bold transition active:scale-95 ${
-                      accepted
-                        ? "bg-emerald-500/20 text-emerald-700 border border-emerald-400/40 cursor-default"
-                        : webTheme.isLightBanner
-                          ? "bg-slate-900 text-white hover:bg-slate-800 shadow-xs"
-                          : "bg-white text-slate-900 hover:bg-slate-100 shadow-xs"
-                    }`}
-                  >
-                    <CheckCircle2 className="size-4" />
-                    <span>{accepted ? copy.acceptedBtn : copy.acceptBtn}</span>
-                  </button>
-                )}
-
-                <a
-                  href={publicPdfHref}
-                  target={token ? "_blank" : undefined}
-                  rel={token ? "noreferrer" : undefined}
-                  onClick={handleTrackPdfDownload}
-                  className={`inline-flex w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 sm:py-2.5 text-xs font-bold transition active:scale-95 border ${
-                    webTheme.isLightBanner
-                      ? "bg-white/80 hover:bg-white text-slate-900 border-slate-900/15"
-                      : "bg-white/10 hover:bg-white/20 text-white border-white/15"
-                  }`}
-                >
-                  <Download className="size-4" />
-                  <span>
-                    {token ? copy.downloadOfficialPdf : copy.previewPdfTemplate}
-                  </span>
-                </a>
-              </div>
-            </div>
+              {copy.simLaunchBtn}
+            </button>
           </div>
         </section>
 
-        {/* VERIFIED PATIENT REVIEWS */}
-        {reviews.length > 0 && (
-          <section
-            className="rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-8 shadow-xs space-y-4"
-            style={{ borderColor: webTheme.cardBorder }}
-          >
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              {copy.reviewsTitle}
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {reviews.slice(0, 2).map((rev, rIdx) => (
-                <div
-                  key={rIdx}
-                  className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-2 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900">
-                      {rev.author}
-                    </span>
-                    <div className="flex text-amber-500">
-                      {Array.from({ length: rev.rating || 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className="size-3 fill-amber-400 text-amber-400"
-                        />
-                      ))}
+        {/* ── INVESTMENT ─────────────────────────────────────────────── */}
+        {(() => {
+          const computedSubtotal = allItems.reduce(
+            (acc, it) =>
+              acc + (it.is_package ? 0 : (it.unit_price || 0) * (it.quantity || 1)),
+            0
+          );
+          const subtotalAmount =
+            typeof plan?.totals_subtotal === "number" && plan.totals_subtotal > 0
+              ? plan.totals_subtotal
+              : computedSubtotal;
+          const discountItems = Array.isArray(plan?.discounts)
+            ? plan.discounts.filter((d) => (d?.amount || 0) > 0)
+            : [];
+          const totalDiscountAmount =
+            discountItems.length > 0
+              ? discountItems.reduce((acc, d) => acc + (d.amount || 0), 0)
+              : plan?.totals_discount || 0;
+          const grandTotalAmount =
+            typeof plan?.totals_grand === "number" &&
+            (plan.totals_grand > 0 || totalDiscountAmount > 0)
+              ? plan.totals_grand
+              : Math.max(0, subtotalAmount - totalDiscountAmount);
+          return (
+            <section
+              id="investment-summary"
+              className="scroll-mt-20 border-t border-neutral-200 py-14 sm:py-20"
+            >
+              <div className="grid gap-10 sm:grid-cols-12">
+                <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:col-span-5 sm:text-5xl">
+                  {copy.investmentTitle}
+                </h2>
+                <div className="sm:col-span-7">
+                  <dl className="space-y-4 text-[16px]">
+                    <div className="flex items-baseline justify-between gap-6">
+                      <dt className="text-neutral-500">{copy.subtotalLabel}</dt>
+                      <dd className="tabular-nums text-neutral-950">
+                        {formatCurrency(subtotalAmount, plan?.currency, locale)}
+                      </dd>
                     </div>
+                    {discountItems.length > 0 ? (
+                      discountItems.map((d, dIdx) => (
+                        <div key={d.id || dIdx} className="flex items-baseline justify-between gap-6">
+                          <dt className="text-neutral-500">{d.label || copy.specialDiscountLabel}</dt>
+                          <dd className="tabular-nums" style={{ color: brandPrimary }}>
+                            −{formatCurrency(d.amount, plan?.currency, locale)}
+                          </dd>
+                        </div>
+                      ))
+                    ) : totalDiscountAmount > 0 ? (
+                      <div className="flex items-baseline justify-between gap-6">
+                        <dt className="text-neutral-500">{copy.specialDiscountLabel}</dt>
+                        <dd className="tabular-nums" style={{ color: brandPrimary }}>
+                          −{formatCurrency(totalDiscountAmount, plan?.currency, locale)}
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+
+                  <div className="mt-8 border-t border-neutral-950 pt-8">
+                    <p className="text-[13px] text-neutral-400">{copy.grandTotalVatLabel}</p>
+                    <p className="mt-2 text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-neutral-950 sm:text-7xl">
+                      {formatCurrency(grandTotalAmount, plan?.currency, locale)}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-600 italic">
-                    &ldquo;{rev.text}&rdquo;
-                  </p>
+
+                  <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    {token && cta.enable_acceptance !== false && (
+                      <button
+                        type="button"
+                        disabled={accepted}
+                        onClick={() => setShowAcceptModal(true)}
+                        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-neutral-950 px-8 text-[14px] font-medium text-white transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500"
+                      >
+                        {accepted ? copy.acceptedBtn : copy.acceptBtn}
+                      </button>
+                    )}
+                    <a
+                      href={publicPdfHref}
+                      target={token ? "_blank" : undefined}
+                      rel={token ? "noreferrer" : undefined}
+                      onClick={handleTrackPdfDownload}
+                      className="inline-flex h-12 items-center justify-center rounded-full border border-neutral-300 px-8 text-[14px] font-medium text-neutral-950 transition hover:border-neutral-950"
+                    >
+                      {token ? copy.downloadOfficialPdf : copy.previewPdfTemplate}
+                    </a>
+                  </div>
                 </div>
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* ── REVIEWS ─────────────────────────────────────────────── */}
+        {reviews.length > 0 && (
+          <section className="border-t border-neutral-200 py-14 sm:py-20">
+            <h2 className="text-[12px] font-medium uppercase tracking-[0.18em] text-neutral-400">
+              {copy.reviewsTitle}
+            </h2>
+            <div className="mt-10 grid gap-10 sm:grid-cols-2">
+              {reviews.slice(0, 2).map((rev, rIdx) => (
+                <figure key={rIdx}>
+                  <blockquote className="text-xl leading-snug tracking-tight text-neutral-950">
+                    &ldquo;{rev.text}&rdquo;
+                  </blockquote>
+                  <figcaption className="mt-4 text-[14px] text-neutral-400">
+                    {rev.author}
+                  </figcaption>
+                </figure>
               ))}
             </div>
           </section>
         )}
 
-        {/* PAGE 24: BACK COVER — CONTACT & LEGAL FOOTER */}
-        <ContactAndLegalFooter
-          clinic={clinic}
-          copy={copy}
-          theme={webTheme}
-        />
+        {/* ── FOOTER ─────────────────────────────────────────────── */}
+        <footer className="border-t border-neutral-200 py-12 text-[14px] text-neutral-500">
+          <p className="text-[16px] font-medium text-neutral-950">{clinicDisplayName}</p>
+          {clinic?.address && <p className="mt-2 max-w-md leading-relaxed">{clinic.address}</p>}
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+            {cleanPhone && (
+              <a href={`tel:${cleanPhone}`} className="transition hover:text-neutral-950">
+                {clinic?.phone || cleanPhone}
+              </a>
+            )}
+            {waUrl && (
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => handleTrackCTA("whatsapp_footer")}
+                className="transition hover:text-neutral-950"
+              >
+                {copy.whatsappCta}
+              </a>
+            )}
+          </div>
+        </footer>
       </main>
+
+      {/* Mobile sticky action bar */}
+      {token && cta.enable_acceptance !== false && !accepted && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/90 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl sm:hidden">
+          <button
+            type="button"
+            onClick={() => setShowAcceptModal(true)}
+            className="inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[14px] font-medium text-white active:scale-[0.98]"
+          >
+            {copy.acceptBtn}
+          </button>
+        </div>
+      )}
 
       {/* DIGITAL ACCEPTANCE MODAL */}
       {showAcceptModal && (
