@@ -22,6 +22,7 @@ import {
   FileCheck2,
   FileText,
   Globe,
+  Info,
   Layers,
   Loader2,
   Lock,
@@ -168,6 +169,26 @@ export function OverviewModule({
   const [showShareModal, setShowShareModal] = useState(false);
   const [showQrInline, setShowQrInline] = useState(true);
   const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
+  const [showLinkInfo, setShowLinkInfo] = useState(false);
+  const linkInfoRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showLinkInfo) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (linkInfoRef.current && !linkInfoRef.current.contains(e.target as Node)) {
+        setShowLinkInfo(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowLinkInfo(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showLinkInfo]);
   const [shareToast, setShareToast] = useState<string | null>(null);
 
   // Phone preview mode: "pdf" (PDF Sunumu) or "web" (İnteraktif Web Sunumu)
@@ -1435,7 +1456,7 @@ export function OverviewModule({
                 </div>
               </div>
             ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3.5">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white shadow-xs">
@@ -1454,8 +1475,13 @@ export function OverviewModule({
                   </div>
                 </div>
 
-                {!loadingLinks && !activeLink && effectivePlanId && (
-                  <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
+                  {loadingLinks ? (
+                    <div className="flex items-center gap-2 px-2 text-slate-400">
+                      <Loader2 className="size-4 animate-spin text-cyan-600" />
+                      <span className="text-xs font-medium">Bağlantılar yükleniyor...</span>
+                    </div>
+                  ) : !activeLink && effectivePlanId ? (
                     <button
                       type="button"
                       disabled={isPending}
@@ -1474,71 +1500,78 @@ export function OverviewModule({
                         </>
                       )}
                     </button>
-                  </div>
-                )}
-              </div>
+                  ) : (
+                    <>
+                      {/* Bilgi (i) Butonu: görüntülenme, son görüntülenme ve silme */}
+                      <div ref={linkInfoRef} className="relative">
+                        <button
+                          type="button"
+                          onClick={() => setShowLinkInfo((v) => !v)}
+                          aria-expanded={showLinkInfo}
+                          aria-label="Sunum bilgileri"
+                          title="Sunum bilgileri"
+                          className={`flex size-[38px] cursor-pointer items-center justify-center rounded-xl border shadow-2xs transition active:scale-95 ${
+                            showLinkInfo
+                              ? "border-cyan-200 bg-cyan-50 text-cyan-700"
+                              : "border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                          }`}
+                        >
+                          <Info className="size-4" />
+                          {totalViews > 0 && (
+                            <span className="absolute -right-1 -top-1 flex size-2.5">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
+                              <span className="relative inline-flex size-2.5 rounded-full border border-white bg-cyan-500" />
+                            </span>
+                          )}
+                        </button>
 
-              {loadingLinks ? (
-                <div className="flex items-center justify-center py-6 text-slate-400">
-                  <Loader2 className="size-5 animate-spin text-cyan-600" />
-                  <span className="ml-2 text-xs font-medium">Bağlantılar yükleniyor...</span>
-                </div>
-              ) : activeLink || !effectivePlanId ? (
-                <div className="space-y-3.5 pt-1">
-                  {/* Paylaş Butonu (link bu kartta gösterilmez) */}
-                  <div className="flex items-center justify-end gap-2">
-                    {/* Paylaş Butonu (Popup Açar) */}
-                    <button
-                      type="button"
-                      onClick={() => setShowShareModal(true)}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-100 hover:text-slate-900 transition active:scale-95 shrink-0"
-                      title="Sunumu Paylaş"
-                    >
-                      <Share2 className="size-3.5 text-slate-500" />
-                      <span>{presCopy.share}</span>
-                    </button>
-                  </div>
+                        {showLinkInfo && (
+                          <div className="absolute right-0 top-full z-30 mt-2 w-64 space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium text-slate-500">Görüntülenme</span>
+                              <span className={`font-bold ${totalViews > 0 ? "text-cyan-800" : "text-slate-500"}`}>
+                                {presCopy.viewsCount(totalViews)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 text-xs">
+                              <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
+                                <Clock className="size-3 text-slate-400" />
+                                Son görüntülenme
+                              </span>
+                              <span className="font-bold text-slate-700">{formattedLastViewed || "—"}</span>
+                            </div>
+                            {activeLink && (
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => {
+                                  setShowLinkInfo(false);
+                                  setShowRevokeConfirm(true);
+                                }}
+                                className="mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50"
+                              >
+                                <Trash2 className="size-3.5" />
+                                <span>Paylaşım linkini sil</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
 
-                  {/* Hasta Etkileşim & Takip Şeridi */}
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 px-3.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {totalViews > 0 ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200/80 bg-cyan-50/80 px-2.5 py-1 text-[11px] font-bold text-cyan-800">
-                          <span className="relative flex size-2">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
-                            <span className="relative inline-flex size-2 rounded-full bg-cyan-500" />
-                          </span>
-                          <span>{presCopy.viewsCount(totalViews)}</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500">
-                          <span className="size-1.5 rounded-full bg-slate-300" />
-                          <span>{presCopy.viewsCount(0)}</span>
-                        </span>
-                      )}
-
-                      {formattedLastViewed && (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600">
-                          <Clock className="size-3 text-slate-400" />
-                          <span>{presCopy.lastViewedPrefix} {formattedLastViewed}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    {activeLink && (
+                      {/* Paylaş Butonu (Popup Açar) */}
                       <button
                         type="button"
-                        disabled={isPending}
-                        onClick={() => setShowRevokeConfirm(true)}
-                        title="Paylaşım linkini sil"
-                        className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition active:scale-95 shadow-2xs disabled:opacity-50"
+                        onClick={() => setShowShareModal(true)}
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800 active:scale-95 sm:flex-none"
+                        title="Sunumu Paylaş"
                       >
-                        <Trash2 className="size-3.5" />
+                        <Share2 className="size-3.5 text-cyan-400" />
+                        <span>{presCopy.share}</span>
                       </button>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </div>
-              ) : null}
+              </div>
             </div>
             )}
 
