@@ -1459,8 +1459,8 @@ export function OverviewModule({
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3.5">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white shadow-xs">
-                    <Globe className="size-5" />
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-xs">
+                    <Globe className="size-5 text-cyan-400" />
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
