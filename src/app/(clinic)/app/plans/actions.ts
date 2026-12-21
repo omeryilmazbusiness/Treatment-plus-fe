@@ -940,6 +940,20 @@ export async function getPlanAnalyticsAction(
   }
 }
 
+// apiErrorMessage turns the API's {"error":{"message"}} body into text a
+// patient can read, instead of showing raw JSON.
+async function apiErrorMessage(res: Response, fallback: string): Promise<string> {
+  const text = await res.text().catch(() => "");
+  try {
+    const body = JSON.parse(text) as { error?: { message?: unknown } | string };
+    const msg = typeof body.error === "string" ? body.error : body.error?.message;
+    if (typeof msg === "string" && msg.trim()) return msg;
+  } catch {
+    // not JSON
+  }
+  return fallback;
+}
+
 export async function getPublicPlanAction(
   token: string
 ): Promise<ActionResult<UltimatePlanDTO>> {
@@ -952,40 +966,13 @@ export async function getPublicPlanAction(
     });
 
     if (!res.ok) {
-      const errText = await res.text();
-      return { success: false, error: errText || "Tedavi planı bulunamadı" };
+      return { success: false, error: await apiErrorMessage(res, "Tedavi planı bulunamadı") };
     }
 
     const data: UltimatePlanDTO = await res.json();
     return { success: true, data };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Plan yüklenemedi";
-    return { success: false, error: msg };
-  }
-}
-
-export async function acceptPublicPlanAction(
-  token: string,
-  signature: string
-): Promise<ActionResult<{ status: string; accepted_at: string }>> {
-  try {
-    const runtime = getRuntime();
-    const backendUrl = runtime.config.api.url;
-    const res = await fetch(`${backendUrl}/v1/public/plans/${token}/accept`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ signature }),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      return { success: false, error: errText || "Onay kaydedilemedi" };
-    }
-
-    const data = await res.json();
-    return { success: true, data };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Bağlantı hatası oluştu";
     return { success: false, error: msg };
   }
 }

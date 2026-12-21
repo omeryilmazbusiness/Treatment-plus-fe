@@ -1531,13 +1531,6 @@ export function OverviewModule({
                           <span>{presCopy.lastViewedPrefix} {formattedLastViewed}</span>
                         </span>
                       )}
-
-                      {analytics?.accepted_signature && (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
-                          <CheckCircle2 className="size-3 text-emerald-600" />
-                          <span>İmza: {analytics.accepted_signature}</span>
-                        </span>
-                      )}
                     </div>
 
                     {activeLink && (

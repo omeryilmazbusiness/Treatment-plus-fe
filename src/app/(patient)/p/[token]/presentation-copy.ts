@@ -522,7 +522,6 @@ export interface PresentationCopy {
   verified: string;
   whatsappCta: string;
   personalizedBadge: string;
-  planAcceptedBadge: string;
   dearPrefix: string;
   heroSubtitle: string;
   kpiVisits: string;
@@ -591,13 +590,6 @@ export interface PresentationCopy {
   hotelPerks: Array<{ value: string; label: string }>;
   visitSubtotalLabel: string;
   unitPriceLabel: string;
-  acceptBtn: string;
-  acceptedBtn: string;
-  acceptModalTitle: string;
-  acceptModalDesc: string;
-  acceptInputLabel: string;
-  acceptConfirmBtn: string;
-  acceptCancelBtn: string;
   contactEyebrow: string;
   contactTitle: string;
   addressLabel: string;
@@ -654,7 +646,6 @@ export interface PresentationCopy {
   previewPdfTemplate: string;
   reviewsTitle: string;
   closeLabel: string;
-  acceptErrorDefault: string;
   whatsappGreetingTemplate: (clinic: string, patient: string) => string;
 }
 
@@ -674,7 +665,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       verified: "Verified",
       whatsappCta: "WhatsApp",
       personalizedBadge: "Personalized Treatment Plan",
-      planAcceptedBadge: "Plan Approved",
       dearPrefix: "Dear",
       heroSubtitle:
         "Your personalized digital diagnosis and treatment plan.",
@@ -792,14 +782,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       ],
       visitSubtotalLabel: "Visit Subtotal",
       unitPriceLabel: "Unit",
-      acceptBtn: "Approve Plan Digitally",
-      acceptedBtn: "Plan Approved",
-      acceptModalTitle: "Digital Treatment Plan Approval",
-      acceptModalDesc:
-        "Enter your full name below to confirm that you have reviewed and approved this treatment plan.",
-      acceptInputLabel: "Full Name (Digital Signature)",
-      acceptConfirmBtn: "Confirm Approval",
-      acceptCancelBtn: "Cancel",
       contactEyebrow: "Clinic Contact",
       contactTitle: "Reach Us Anytime",
       addressLabel: "Address",
@@ -858,7 +840,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       previewPdfTemplate: "Preview PDF Template",
       reviewsTitle: "Verified Patient Reviews",
       closeLabel: "Close",
-      acceptErrorDefault: "Could not save approval.",
       whatsappGreetingTemplate: (clinic, patient) =>
         `Hello ${clinic}, this is ${patient}. I have reviewed my treatment plan and would like to get in touch.`,
     };
@@ -879,7 +860,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       verified: "موثّق",
       whatsappCta: "واتساب",
       personalizedBadge: "خطة علاج مخصصة",
-      planAcceptedBadge: "تمت الموافقة على الخطة",
       dearPrefix: "عزيزي",
       heroSubtitle:
         "ملخص خطة التشخيص والعلاج الرقمية المخصصة لك.",
@@ -997,14 +977,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       ],
       visitSubtotalLabel: "المجموع الفرعي للجلسة",
       unitPriceLabel: "سعر الوحدة",
-      acceptBtn: "الموافقة الرقمية على الخطة",
-      acceptedBtn: "تمت الموافقة على الخطة",
-      acceptModalTitle: "الموافقة الرقمية على خطة العلاج",
-      acceptModalDesc:
-        "أدخل اسمك الكامل أدناه لتأكيد مراجعتك وموافقتك على خطة العلاج هذه.",
-      acceptInputLabel: "الاسم الكامل (التوقيع الرقمي)",
-      acceptConfirmBtn: "تأكيد الموافقة",
-      acceptCancelBtn: "إلغاء",
       contactEyebrow: "التواصل مع العيادة",
       contactTitle: "تواصل معنا في أي وقت",
       addressLabel: "العنوان",
@@ -1062,7 +1034,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       previewPdfTemplate: "معاينة قالب PDF",
       reviewsTitle: "تقييمات المرضى الموثّقة",
       closeLabel: "إغلاق",
-      acceptErrorDefault: "تعذر حفظ الموافقة.",
       whatsappGreetingTemplate: (clinic, patient) =>
         `مرحبًا ${clinic}، أنا ${patient}. لقد اطلعت على خطة العلاج الخاصة بي وأود التواصل معكم.`,
     };
@@ -1083,7 +1054,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       verified: "Проверено",
       whatsappCta: "WhatsApp",
       personalizedBadge: "Персональный план лечения",
-      planAcceptedBadge: "План подтвержден",
       dearPrefix: "Уважаемый(ая)",
       heroSubtitle:
         "Ваш персональный цифровой план диагностики и лечения.",
@@ -1201,14 +1171,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       ],
       visitSubtotalLabel: "Промежуточный итог",
       unitPriceLabel: "За ед.",
-      acceptBtn: "Подтвердить план онлайн",
-      acceptedBtn: "План подтвержден",
-      acceptModalTitle: "Цифровое подтверждение плана лечения",
-      acceptModalDesc:
-        "Введите ваше полное имя ниже, чтобы подтвердить ознакомление и согласие с планом лечения.",
-      acceptInputLabel: "Полное имя (цифровая подпись)",
-      acceptConfirmBtn: "Подтвердить",
-      acceptCancelBtn: "Отмена",
       contactEyebrow: "Контакты клиники",
       contactTitle: "Свяжитесь с нами в любое время",
       addressLabel: "Адрес",
@@ -1266,7 +1228,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
       previewPdfTemplate: "Посмотреть шаблон PDF",
       reviewsTitle: "Проверенные отзывы пациентов",
       closeLabel: "Закрыть",
-      acceptErrorDefault: "Не удалось сохранить подтверждение.",
       whatsappGreetingTemplate: (clinic, patient) =>
         `Здравствуйте, ${clinic}! Я ${patient}. Я ознакомился(ась) с планом лечения и хотел(а) бы связаться с вами.`,
     };
@@ -1286,7 +1247,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
     verified: "Doğrulandı",
     whatsappCta: "WhatsApp İletişim",
     personalizedBadge: "Kişiye Özel Tedavi Planı",
-    planAcceptedBadge: "Plan Onaylandı",
     dearPrefix: "Sayın",
     heroSubtitle:
       "Size özel dijital tanı ve tedavi planı özeti.",
@@ -1404,14 +1364,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
     ],
     visitSubtotalLabel: "Seans Ara Toplamı",
     unitPriceLabel: "Birim",
-    acceptBtn: "Planı Dijital Olarak Onayla",
-    acceptedBtn: "Tedavi Planı Onaylandı",
-    acceptModalTitle: "Tedavi Planı Dijital Onayı",
-    acceptModalDesc:
-      "Tedavi planını incelediğinizi ve onayladığınızı doğrulamak için adınızı ve soyadınızı girin.",
-    acceptInputLabel: "Ad Soyad (Dijital İmza)",
-    acceptConfirmBtn: "Onayı Tamamla",
-    acceptCancelBtn: "Vazgeç",
     contactEyebrow: "Klinik İletişim",
     contactTitle: "Bize Dilediğiniz Zaman Ulaşın",
     addressLabel: "Adres",
@@ -1470,7 +1422,6 @@ export function getPresentationCopy(locale: PdfLocale): PresentationCopy {
     previewPdfTemplate: "PDF Şablonunu İncele",
     reviewsTitle: "Doğrulanmış Hasta Değerlendirmeleri",
     closeLabel: "Kapat",
-    acceptErrorDefault: "Onay kaydedilemedi.",
     whatsappGreetingTemplate: (clinic, patient) =>
       `Merhaba ${clinic}, ben ${patient}. Bana iletilen tedavi planımı inceledim, görüşmek istiyorum.`,
   };

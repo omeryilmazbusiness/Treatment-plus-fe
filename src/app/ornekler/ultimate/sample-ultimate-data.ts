@@ -234,11 +234,7 @@ export const SAMPLE_ULTIMATE_PLAN: UltimatePlanDTO = {
       whatsapp_message: "Merhaba, tedavi planım hakkında bilgi almak istiyorum.",
       phone_number: "+902125550199",
       booking_url: "",
-      enable_acceptance: true,
     },
   },
   before_after: [],
-  accepted: false,
-  accepted_at: null,
-  signature: "",
 };
