@@ -9,7 +9,6 @@ import {
   HeartHandshake,
   Info,
   Layers,
-  Loader2,
   MessageCircle,
   Phone,
   Play,
@@ -22,7 +21,6 @@ import {
 
 import type { UltimatePlanDTO } from "@/modules/share/domain/share";
 import {
-  acceptPublicPlanAction,
   recordPublicEventAction,
 } from "@/app/(clinic)/app/plans/actions";
 import {
@@ -187,7 +185,6 @@ export function PatientPresentationClient({ data, token }: Props) {
     () => data?.clinic || ({} as UltimatePlanDTO["clinic"]),
     [data?.clinic]
   );
-  const initialAccepted = Boolean(data?.accepted);
 
   const locale = resolvePresentationLocale(plan?.locale, clinic?.locale);
   const copy = useMemo(() => getPresentationCopy(locale), [locale]);
@@ -339,15 +336,7 @@ export function PatientPresentationClient({ data, token }: Props) {
     whatsapp_message: "",
     phone_number: "",
     booking_url: "",
-    enable_acceptance: true,
   };
-
-  // Acceptance state
-  const [accepted, setAccepted] = useState(initialAccepted);
-  const [showAcceptModal, setShowAcceptModal] = useState(false);
-  const [signatureInput, setSignatureInput] = useState(plan?.patient_name || "");
-  const [acceptLoading, setAcceptLoading] = useState(false);
-  const [acceptError, setAcceptError] = useState("");
 
   // 3D Viz Modal state
   const [show3DModal, setShow3DModal] = useState(false);
@@ -653,30 +642,13 @@ export function PatientPresentationClient({ data, token }: Props) {
     setShow3DModal(true);
   };
 
-  const handleAcceptSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const sig = signatureInput.trim();
-    if (!sig || !token) return;
-    setAcceptLoading(true);
-    setAcceptError("");
-    const res = await acceptPublicPlanAction(token, sig);
-    setAcceptLoading(false);
-    if (res.success) {
-      setAccepted(true);
-      setShowAcceptModal(false);
-    } else {
-      setAcceptError(res.error || copy.acceptErrorDefault);
-    }
-  };
-
   useEffect(() => {
-    if (!show3DModal && !showAcceptModal) return;
+    if (!show3DModal) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (show3DModal) setShow3DModal(false);
-        if (showAcceptModal && !acceptLoading) setShowAcceptModal(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -684,7 +656,7 @@ export function PatientPresentationClient({ data, token }: Props) {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [show3DModal, showAcceptModal, acceptLoading]);
+  }, [show3DModal]);
 
   const mappedVisits = useMemo<StudioVisit[]>(() => {
     return visits.map((v, idx) => ({
@@ -977,7 +949,7 @@ export function PatientPresentationClient({ data, token }: Props) {
         <div className="pointer-events-none absolute -top-40 end-[-10%] size-[520px] rounded-full bg-[#F28C38]/10 blur-3xl" />
         <div className="relative mx-auto max-w-5xl px-5 pb-16 pt-14 sm:px-8 sm:pb-28 sm:pt-24">
           <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-[#F28C38]">
-            {accepted ? copy.planAcceptedBadge : copy.personalizedBadge}
+            {copy.personalizedBadge}
           </p>
           <h1 className="mt-5 max-w-3xl text-[38px] font-semibold leading-[1.05] tracking-[-0.03em] text-white sm:text-[72px]">
             {copy.dearPrefix} {patientDisplayName}
@@ -1023,16 +995,6 @@ export function PatientPresentationClient({ data, token }: Props) {
               }}
             />
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              {token && cta.enable_acceptance !== false && (
-                <button
-                  type="button"
-                  disabled={accepted}
-                  onClick={() => setShowAcceptModal(true)}
-                  className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-[#F28C38] px-8 text-[14px] font-semibold text-[#0B1F3F] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-default disabled:bg-white/15 disabled:text-white/60"
-                >
-                  {accepted ? copy.acceptedBtn : copy.acceptBtn}
-                </button>
-              )}
               <button
                 type="button"
                 onClick={handleOpen3D}
@@ -1274,16 +1236,6 @@ export function PatientPresentationClient({ data, token }: Props) {
                   </div>
 
                   <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-                    {token && cta.enable_acceptance !== false && (
-                      <button
-                        type="button"
-                        disabled={accepted}
-                        onClick={() => setShowAcceptModal(true)}
-                        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-[#0B1F3F] px-8 text-[14px] font-medium text-white transition hover:bg-[#12305f] active:scale-[0.98] disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500"
-                      >
-                        {accepted ? copy.acceptedBtn : copy.acceptBtn}
-                      </button>
-                    )}
                     <a
                       href={publicPdfHref}
                       target={token ? "_blank" : undefined}
@@ -1345,82 +1297,6 @@ export function PatientPresentationClient({ data, token }: Props) {
           </div>
         </footer>
       </main>
-
-      {/* Mobile sticky action bar */}
-      {token && cta.enable_acceptance !== false && !accepted && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/90 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl sm:hidden">
-          <button
-            type="button"
-            onClick={() => setShowAcceptModal(true)}
-            className="inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[14px] font-medium text-white active:scale-[0.98]"
-          >
-            {copy.acceptBtn}
-          </button>
-        </div>
-      )}
-
-      {/* DIGITAL ACCEPTANCE MODAL */}
-      {showAcceptModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
-          onClick={() => !acceptLoading && setShowAcceptModal(false)}
-        >
-          <form
-            onSubmit={handleAcceptSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
-                {copy.acceptModalTitle}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAcceptModal(false)}
-                className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {copy.acceptModalDesc}
-            </p>
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                {copy.acceptInputLabel}
-              </label>
-              <input
-                type="text"
-                required
-                value={signatureInput}
-                onChange={(e) => setSignatureInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base sm:text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none transition"
-              />
-            </div>
-            {acceptError && (
-              <p className="text-xs font-medium text-rose-600">{acceptError}</p>
-            )}
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowAcceptModal(false)}
-                className="cursor-pointer rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
-              >
-                {copy.acceptCancelBtn}
-              </button>
-              <button
-                type="submit"
-                disabled={acceptLoading || !signatureInput.trim()}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition disabled:opacity-50"
-                style={{ backgroundColor: brandPrimary }}
-              >
-                {acceptLoading && <Loader2 className="size-3.5 animate-spin" />}
-                {copy.acceptConfirmBtn}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
 
       {/* 3D SIMULATION MODAL */}
       {show3DModal && (

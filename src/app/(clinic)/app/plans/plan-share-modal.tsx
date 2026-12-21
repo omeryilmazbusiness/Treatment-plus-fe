@@ -4,7 +4,6 @@ import React, { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
-  CheckCircle2,
   Clock,
   Copy,
   Crown,
@@ -293,12 +292,7 @@ export function PlanShareModal({
                 Plan Sunumu & Dokümanlar
               </h3>
               {activeLink && (
-                analytics?.accepted ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                    <CheckCircle2 className="size-3 text-emerald-600" />
-                    Onaylandı
-                  </span>
-                ) : (analytics?.total_views ?? activeLink.views_count) > 0 ? (
+                (analytics?.total_views ?? activeLink.views_count) > 0 ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700">
                     <Eye className="size-3 text-cyan-600" />
                     İncelendi
@@ -306,7 +300,7 @@ export function PlanShareModal({
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
                     <Clock className="size-3 text-amber-600" />
-                    Onay Bekliyor
+                    Henüz Açılmadı
                   </span>
                 )
               )}
@@ -431,14 +425,6 @@ export function PlanShareModal({
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-100 bg-slate-50/80 px-2.5 py-1 text-[11px] font-medium text-slate-600">
                         <Clock className="size-3 text-slate-400" />
                         <span>Son: {formattedLastViewed}</span>
-                      </span>
-                    )}
-
-                    {/* Dijital İmza Varsa */}
-                    {analytics?.accepted_signature && (
-                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
-                        <CheckCircle2 className="size-3 text-emerald-600" />
-                        <span>İmza: {analytics.accepted_signature}</span>
                       </span>
                     )}
                   </div>

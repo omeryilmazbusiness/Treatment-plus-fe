@@ -977,32 +977,6 @@ export async function getPublicPlanAction(
   }
 }
 
-export async function acceptPublicPlanAction(
-  token: string,
-  signature: string
-): Promise<ActionResult<{ status: string; accepted_at: string }>> {
-  try {
-    const runtime = getRuntime();
-    const backendUrl = runtime.config.api.url;
-    const res = await fetch(`${backendUrl}/v1/public/plans/${token}/accept`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ signature }),
-    });
-
-    if (!res.ok) {
-      // No text: the patient page shows its own message in the patient's language.
-      return { success: false };
-    }
-
-    const data = await res.json();
-    return { success: true, data };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Bağlantı hatası oluştu";
-    return { success: false, error: msg };
-  }
-}
-
 export async function recordPublicEventAction(
   token: string,
   kind: string,

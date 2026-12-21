@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  CheckCircle2,
   ChevronDown,
   Download,
   Play,
@@ -36,13 +35,10 @@ interface ScrollExperienceProps {
   itemCount: number;
   treatedTeethCount: number;
   totalLabel: string;
-  accepted: boolean;
-  canAccept: boolean;
   pdfHref: string;
   isPublicToken: boolean;
   waUrl?: string;
   onOpen3D: () => void;
-  onOpenAccept: () => void;
   onTrackPdf: () => void;
   onTrackWhatsApp?: () => void;
 }
@@ -55,8 +51,6 @@ interface ScrollCopy {
   proceduresShort: string;
   totalShort: string;
   launch3D: string;
-  acceptPlan: string;
-  acceptedLabel: string;
   downloadPdf: string;
 }
 
@@ -71,8 +65,6 @@ function getScrollCopy(locale: PdfLocale): ScrollCopy {
         proceduresShort: "Procedures",
         totalShort: "Total Plan",
         launch3D: "Launch 3D View",
-        acceptPlan: "Approve Plan",
-        acceptedLabel: "Plan Approved",
         downloadPdf: "Download PDF",
       };
     case "ar":
@@ -84,8 +76,6 @@ function getScrollCopy(locale: PdfLocale): ScrollCopy {
         proceduresShort: "إجراءات",
         totalShort: "الإجمالي",
         launch3D: "تشغيل العرض ثلاثي الأبعاد",
-        acceptPlan: "الموافقة على الخطة",
-        acceptedLabel: "تمت الموافقة",
         downloadPdf: "تحميل PDF",
       };
     case "ru":
@@ -97,8 +87,6 @@ function getScrollCopy(locale: PdfLocale): ScrollCopy {
         proceduresShort: "Процедуры",
         totalShort: "Итого",
         launch3D: "Открыть 3D",
-        acceptPlan: "Подтвердить план",
-        acceptedLabel: "План подтвержден",
         downloadPdf: "Скачать PDF",
       };
     default:
@@ -110,8 +98,6 @@ function getScrollCopy(locale: PdfLocale): ScrollCopy {
         proceduresShort: "Prosedür",
         totalShort: "Toplam Tutar",
         launch3D: "3D Simülasyonu Aç",
-        acceptPlan: "Planı Onayla",
-        acceptedLabel: "Plan Onaylandı",
         downloadPdf: "PDF İndir",
       };
   }
@@ -160,7 +146,7 @@ export function buildPresentationChapters(
       },
       "investment-summary": {
         label: "Yatırım Özeti",
-        caption: "Şeffaf fiyatlandırma, dijital onay ve resmi PDF teklif",
+        caption: "Şeffaf fiyatlandırma ve resmi PDF teklif",
       },
     },
     en: {
@@ -194,7 +180,7 @@ export function buildPresentationChapters(
       },
       "investment-summary": {
         label: "Investment",
-        caption: "Transparent total, digital approval & official PDF",
+        caption: "Transparent total & official PDF",
       },
     },
     ar: {
@@ -228,7 +214,7 @@ export function buildPresentationChapters(
       },
       "investment-summary": {
         label: "ملخص التكلفة",
-        caption: "التكلفة الشفافة والموافقة الرقمية وملف PDF",
+        caption: "التكلفة الشفافة وملف PDF",
       },
     },
     ru: {
@@ -262,7 +248,7 @@ export function buildPresentationChapters(
       },
       "investment-summary": {
         label: "Стоимость",
-        caption: "Прозрачный расчет, подтверждение и PDF-версия",
+        caption: "Прозрачный расчет и PDF-версия",
       },
     },
   };
@@ -738,13 +724,10 @@ export function PresentationScrollExperience({
   itemCount,
   treatedTeethCount,
   totalLabel,
-  accepted,
-  canAccept,
   pdfHref,
   isPublicToken,
   waUrl,
   onOpen3D,
-  onOpenAccept,
   onTrackPdf,
   onTrackWhatsApp,
 }: ScrollExperienceProps) {
@@ -1120,23 +1103,6 @@ export function PresentationScrollExperience({
                 <Play className="size-3.5 fill-slate-950" />
                 <span>{scrollCopy.launch3D}</span>
               </button>
-            ) : canAccept ? (
-              <button
-                type="button"
-                disabled={accepted}
-                onClick={onOpenAccept}
-                className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition ${
-                  accepted
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
-                    : "cursor-pointer text-white shadow-xs hover:brightness-110 active:scale-95"
-                }`}
-                style={accepted ? undefined : { backgroundColor: theme.primary }}
-              >
-                <CheckCircle2 className="size-3.5" />
-                <span>
-                  {accepted ? scrollCopy.acceptedLabel : scrollCopy.acceptPlan}
-                </span>
-              </button>
             ) : null}
 
             <a
@@ -1236,23 +1202,6 @@ export function PresentationScrollExperience({
               >
                 <Play className="size-3.5 fill-slate-950" />
                 <span>{scrollCopy.launch3D}</span>
-              </button>
-            ) : canAccept ? (
-              <button
-                type="button"
-                disabled={accepted}
-                onClick={onOpenAccept}
-                className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap transition ${
-                  accepted
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
-                    : "cursor-pointer text-white shadow-xs hover:brightness-110 active:scale-95"
-                }`}
-                style={accepted ? undefined : { backgroundColor: theme.primary }}
-              >
-                <CheckCircle2 className="size-3.5 shrink-0" />
-                <span>
-                  {accepted ? scrollCopy.acceptedLabel : scrollCopy.acceptPlan}
-                </span>
               </button>
             ) : waUrl ? (
               <a

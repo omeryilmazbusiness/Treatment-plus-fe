@@ -23,9 +23,6 @@ export type ShareLink = {
   revoked_at?: string | null;
   views_count: number;
   last_viewed_at?: string | null;
-  accepted_at?: string | null;
-  accepted_signature?: string;
-  accepted_ip?: string;
   created_at: string;
   updated_at: string;
 };
@@ -50,9 +47,6 @@ export type PlanAnalytics = {
   active_links: number;
   total_views: number;
   last_viewed_at?: string | null;
-  accepted: boolean;
-  accepted_at?: string | null;
-  accepted_signature?: string;
   events_count: number;
   recent_events: ShareEvent[];
 };
@@ -213,7 +207,6 @@ export type UltimatePlanDTO = {
       whatsapp_message: string;
       phone_number: string;
       booking_url: string;
-      enable_acceptance: boolean;
     };
   };
   viz?: {
@@ -234,7 +227,4 @@ export type UltimatePlanDTO = {
     before_image_key: string;
     after_image_key: string;
   }>;
-  accepted: boolean;
-  accepted_at?: string | null;
-  signature?: string;
 };

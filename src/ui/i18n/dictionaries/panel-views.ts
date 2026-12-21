@@ -214,13 +214,13 @@ export const PANEL_VIEWS_DICT: Readonly<Record<Locale, PanelViewsDictionary>> = 
       ],
       commLocked: [
         "İnteraktif Web Sunumu oluşturma (Kilitli)",
-        "Hasta portalı & dijital onay takibi (Kilitli)",
+        "Hasta portalı (Kilitli)",
       ],
       proFeatures: [
         "Communication Paketteki tüm PDF ve 3D özellikleri dahil",
         "İnteraktif Web Sunumu oluşturma ve link paylaşımı",
         "3D diş tedavisi simülasyonu ve mobil hasta deneyimi",
-        "Canlı hasta görüntüleme takibi ve dijital imza onayı",
+        "Canlı hasta görüntüleme takibi",
         "WhatsApp, QR kod ve tek tıkla sunum paylaşımı",
       ],
       addonsTitle: "Ek Plan Kredisi Paketleri",
@@ -334,13 +334,13 @@ export const PANEL_VIEWS_DICT: Readonly<Record<Locale, PanelViewsDictionary>> = 
       ],
       commLocked: [
         "Interactive Web Presentation & link sharing (Locked)",
-        "Patient portal & digital acceptance tracking (Locked)",
+        "Patient portal (Locked)",
       ],
       proFeatures: [
         "Everything in Communication (PDF & 3D) included",
         "Interactive Web Presentation & shareable link",
         "3D dental simulation & mobile patient experience",
-        "Live patient view analytics & digital signature",
+        "Live patient view analytics",
         "WhatsApp, QR code, and one-click sharing",
       ],
       addonsTitle: "Extra Plan Credit Packs",
@@ -454,13 +454,13 @@ export const PANEL_VIEWS_DICT: Readonly<Record<Locale, PanelViewsDictionary>> = 
       ],
       commLocked: [
         "إنشاء عرض ويب تفاعلي ومشاركة الرابط (مقفل)",
-        "بوابة المريض وتتبع الموافقة الرقمية (مقفل)",
+        "بوابة المريض (مقفل)",
       ],
       proFeatures: [
         "تشمل جميع مزايا PDF و3D في باقة Communication",
         "إنشاء عرض ويب تفاعلي ومشاركة الرابط",
         "محاكاة ثلاثية الأبعاد وتجربة جوال للمريض",
-        "تتبع مشاهدات المريض المباشر والتوقيع الرقمي",
+        "تتبع مشاهدات المريض المباشر",
         "مشاركة بنقرة واحدة عبر واتساب ورمز QR",
       ],
       addonsTitle: "باقات رصيد إضافي",
@@ -574,13 +574,13 @@ export const PANEL_VIEWS_DICT: Readonly<Record<Locale, PanelViewsDictionary>> = 
       ],
       commLocked: [
         "Интерактивная веб-презентация и ссылка (Закрыто)",
-        "Портал пациента и цифровая подпись (Закрыто)",
+        "Портал пациента (Закрыто)",
       ],
       proFeatures: [
         "Все функции PDF и 3D тарифа Communication включены",
         "Интерактивная веб-презентация и отправка ссылки",
         "3D-симуляция и мобильный интерфейс для пациента",
-        "Отслеживание просмотров и цифровая подпись",
+        "Отслеживание просмотров пациента",
         "Отправка в 1 клик через WhatsApp и QR-код",
       ],
       addonsTitle: "Дополнительные пакеты кредитов",
