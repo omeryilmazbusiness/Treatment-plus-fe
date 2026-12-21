@@ -1485,16 +1485,8 @@ export function OverviewModule({
                 </div>
               ) : activeLink || !effectivePlanId ? (
                 <div className="space-y-3.5 pt-1">
-                  {/* URL Girişi ve Paylaş Butonu */}
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={shareUrl}
-                      onClick={(e) => (e.target as HTMLInputElement).select()}
-                      className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-mono text-slate-700 select-all focus:outline-hidden"
-                    />
-
+                  {/* Paylaş Butonu (link bu kartta gösterilmez) */}
+                  <div className="flex items-center justify-end gap-2">
                     {/* Paylaş Butonu (Popup Açar) */}
                     <button
                       type="button"
