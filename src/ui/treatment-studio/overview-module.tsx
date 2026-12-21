@@ -1517,12 +1517,6 @@ export function OverviewModule({
                           }`}
                         >
                           <Info className="size-4" />
-                          {totalViews > 0 && (
-                            <span className="absolute -right-1 -top-1 flex size-2.5">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
-                              <span className="relative inline-flex size-2.5 rounded-full border border-white bg-cyan-500" />
-                            </span>
-                          )}
                         </button>
 
                         {showLinkInfo && (
